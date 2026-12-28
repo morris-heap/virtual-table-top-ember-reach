@@ -302,6 +302,12 @@ export function screens(ids) {
       add(`game-turn-${shape}`, 'game', s.shaping, `/games/${s.shaping}`, ['player'], { click })
       if (shape === 'cone' || shape === 'strip') add(`game-turn-${shape}-phone`, 'game', s.shaping, `/games/${s.shaping}`, ['player'], { view: PHONE, click })
     }
+    // What only the GM reads of a foe until they show it (VTTER-370), and what may be put right by hand.
+    for (const field of ['secret', 'revealed']) {
+      add(`game-foe-${field}`, 'game', s[field], `/games/${s[field]}`, BOTH, { click: ['Table'] })
+      add(`game-foe-${field}-phone`, 'game', s[field], `/games/${s[field]}`, BOTH, { view: PHONE, click: ['Table'] })
+    }
+    add('game-foe-secret-by-hand', 'game', s.secret, `/games/${s.secret}`, ['gm'], { click: ['GM', 'Fight', BY_HAND] })
     // A wall that stands on the map (VTTER-372), and the list of tokens that says what it is.
     add('game-turn-standing', 'game', s.standing, `/games/${s.standing}`, ['gm', 'player'], { click: [TOKENS] })
     add('game-turn-standing-close', 'game', s.standing, `/games/${s.standing}`, ['player'], { click: [ZOOM, ZOOM, ZOOM, ZOOM] })

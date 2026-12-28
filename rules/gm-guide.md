@@ -1,4 +1,4 @@
-# Emberreach — GM Guide (v0.17)
+# Emberreach — GM Guide (v0.18)
 
 ## 1. The GM's job
 
@@ -34,6 +34,7 @@ targeted hero rolls in Storyteller style. It explodes only when you gamble a whi
 | **Moves** | How many zones |
 | **Attributes** | Might, Grace, Wits, Lore, Spirit, Presence. Wits sets the hand (core rules §6.1) |
 | **Traits** | Passive abilities |
+| **Counter** | What turns the fight against it, the skill to study it with, and three clues (§2.3) |
 | **Dread** | Abilities that cost you a chip: (white) or (red). A higher colour can pay, and two chips never add up |
 
 **How far an attack reaches.** A foe's attack reaches Reach unless its block says otherwise: *(Near)* or *(Far)* after the
@@ -111,10 +112,31 @@ a Success at a cost *(provisional)*.
 - **Telegraph the new phase.** Give the table something it can see coming and plan around, such as an attack shown a
   turn early, a rising tide, or a door about to close.
 
+**Counters.** Every Boss and rival has a **counter**: one thing the heroes can do that changes the fight. Any other foe has one only if
+its block says so. Heroes earn it (core rules §6.2). No chip reveals it.
+
+- **Write four things:** what the counter is, what it does, the skill that studies it (Insight, Notice, Arcana or Nature), and **three clues**.
+- **Studying** is an Action and a Test: DC **16** for a Boss, or a rival in its final fight, and **12** for any other foe. A Success or a
+  Success at a cost earns 1 clue and a Strong success 2. At **3 clues**, tell the table the counter.
+- **Give a clue as something they see,** never as a rule: "He holds his coat shut when he's jostled."
+- **Plant clues before the fight.** A level 1 party with a Test bonus of +5 needs about 3.7 Actions to find a Boss's counter from
+  nothing, and 2.5 with one clue in hand. Put one or two in the scenes that lead there.
+- **Give 1 clue for free** the first time the foe changes phase, and 1 if someone hits the counter by luck.
+- **Let a good guess work.** Clues inform the players and never unlock anything.
+- **Make it matter.** A counter lasts until the end of the foe's next turn unless its block says otherwise.
+
+The starter adventure's Boss has his in his block (§3). These are the bestiary's other Bosses:
+
+| Boss | Study with | Clues | Counter | Until the end of its next turn |
+|---|---|---|---|---|
+| **Queen of the Upside Lake** | Notice or Arcana | The lake ripples each time her bell rings · She never lets go of it · When it's muffled, water drips the right way | **Silence her bell:** an Action in Reach, Athletics or Craft DC 14 | *Upside Court* stops, and she can't use her Dread abilities |
+| **The Unraveler** | Arcana or Insight | It never unpicks a promise · It flinches when someone swears an oath · A rule spoken aloud holds a little longer | **Hold it to a rule:** an Action, speak your Oath aloud, Spirit DC 16 | One rule it unpicked comes back, and it can't use its Dread abilities |
+| **The Sore Loser** | Insight | He keeps restaging one battle · He corrects anyone who mentions the score · His crown slips when he's laughed at | **Make him admit he lost:** an Action, Presence DC 16 | He can't use his Dread abilities, and if he drops to 0 Grit there is no *Rematch* |
+
 **Rivals.** A rival is a recurring Ember-bearer who advances alongside the party.
 
 - **Build** them as an **Elite one level above the party**, and as a **Boss** for the final fight. Give them a Spark,
-  an Oath (often a Dark Oath) and a Flame of their own.
+  an Oath (often a Dark Oath), a Flame of their own and a counter, which can be the counter to their Spark.
 - **At 0 Grit before the finale,** the first time, a rival **escapes** (smoke, a fall, a Reach rift) unless the heroes
   have cut off every exit. They return a tier step closer to Boss.
 - **Clashes.** A hero who holds a Grudge against a rival can Clash them (core rules §6.13).
@@ -212,6 +234,9 @@ Defense 14 · Grit 105 · Attack DC 13, 2d8 + 2 damage · Will DC 13 · Moves 2\
 - **Counter: upend him.** Knock him Prone (any hero can try: an Action, Athletics DC 14, or DC 16 Inside Out), then a
   hero in Reach spends an Action to shake him, with no Test. The island's heart and any pocketed hero fall out, and he
   can't pocket anything until the end of his next turn.
+  - **Study with** Insight or Notice (DC 16).
+  - **Clues:** things slip out of his coat whenever he stumbles · he never bends down, not even for something he wants · he holds his
+    coat shut when he is jostled.
 - **Inside a pocket.** A pocketed hero takes no damage and can't affect anything outside. On their turn they either
   climb out (Athletics or Grace Test, DC 13; an ally in Reach can instead spend an Action to pull, Athletics DC 13) or
   rummage (Wits Test, DC 12) for something useful the GM chooses: a rope, a lantern, a goat.
@@ -304,8 +329,8 @@ hailstone, Null pockets something from the Pocketwarden. A Spark moment needs no
   again. Talking them round (Wary → Friendly) makes them allies or guides; fighting them is an Easy encounter for four
   heroes (4 threat, §4), but it costs them their allies and moves the Drift up 1.
 - **As allies** (core rules §6.10): each hero can take one into the boss fight. It acts on one of that hero's cards each round, attacks
-  and dodges at d20 + 2, and flees at 0 Grit. Guides give away the counter: upside down, he can't keep hold of
-  anything.
+  and dodges at d20 + 2, and flees at 0 Grit. Guides give away the counter, worth all 3 clues: upside down, he can't keep
+  hold of anything.
 
 ### Scene 5: The Pocketwarden (boss)
 - A cavern heaped with everything Hollis ever pocketed. **Junk drifts** are Difficult terrain; **chains** swing a

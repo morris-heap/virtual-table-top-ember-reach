@@ -1,7 +1,7 @@
 # The Pocketwarden
 
 *An Emberreach one-shot for 3–5 level 1 heroes, 3–4 hours. **For the GM only.*** It follows
-[GM guide v0.17 §5](../../rules/gm-guide.md) and core rules v0.47 and ships in the app as a built-in adventure; change them together.
+[GM guide v0.18 §5](../../rules/gm-guide.md) and core rules v0.48 and ships in the app as a built-in adventure; change them together.
 
 ---
 
@@ -332,7 +332,7 @@ again," food, a promise they can keep the sliver. No Test makes them fight him a
   hero's cards each round (1 Move and 1 Action, no Reaction) and draws no cards. That hero's player rolls for it:
   **attack at d20 + 2** for **2d4** damage, **dodge at d20 + 2**. It flees at 0 Grit. It can't use Scald Pot.
 - Any left over guide the heroes down and tell them what they know: *"Upside down, he can't keep hold of nothing. I
-  fell out when he tripped."* **This is the counter. Make sure the players hear it.**
+  fell out when he tripped."* **This is his counter, worth all 3 clues. Make sure the players hear it.**
 
 **Fighting (the harder way):** 4 Grubbins, an Easy encounter for four heroes. It's harder because it costs the
 party its allies and time. **Move the Drift track up 1.**
@@ -414,6 +414,14 @@ two attacks, and a Fast action for something quick that isn't an attack.
 
 Everything comes out: the heart, any pocketed hero, and a great deal of junk. He can't pocket anything until the end
 of his next turn. Standing costs him his Move.
+
+**If nobody has told them,** they can work it out. A hero spends an Action to **study** him: an **Insight or Notice** Test, **DC 16**. A
+Success, or a Success at a cost, earns the party 1 clue, and a Strong success 2. At **3 clues**, tell them the counter. They earn 1 clue for
+free when he turns *Inside Out*, and 1 if they topple him by luck. A player who guesses it can do it at once.
+
+1. Things slip out of his coat whenever he stumbles.
+2. He never bends down, not even for something he wants.
+3. He holds his coat shut when he is jostled.
 
 ### Inside Out (phase 2)
 

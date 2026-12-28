@@ -4,7 +4,7 @@
 each scene and each combat round starts, and tick the tallies as things happen. The players fill in the
 [feedback form](feedback.md) afterwards; this log holds the numbers nobody remembers by then.*
 
-**Date:** __________  **GM:** ____________________  **Scribe:** ____________________  **Rules:** v0.47 (Storyteller)
+**Date:** __________  **GM:** ____________________  **Scribe:** ____________________  **Rules:** v0.48 (Storyteller)
 
 **Heroes** (name, Calling, Spark): ____________________ · ____________________ · ____________________ ·
 ____________________ · ____________________
@@ -113,7 +113,7 @@ Tick each time it happens.
 |---|---|---|---|---|
 | A Strong success or Triumph | | | 1: a Plunder on a Test | |
 | A Wound | | | 1: +1 weapon die of damage | |
-| An Oath | | | 1: learn a foe's weakness or Grit | |
+| An Oath | | | 1: learn a foe's Grit | |
 | A GM award, a random chip (combo, great play) | | | 1: steady a Wayflame | |
 | A won Dread gamble | | | 2: an extra Move | |
 | | | | 2: success at a cost → Success | |

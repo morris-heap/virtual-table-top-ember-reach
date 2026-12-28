@@ -93,8 +93,12 @@
           - listitem: "Trait: Ringing Shell. Takes double damage from Shatter and other thunder effects."
       - listitem:
         - text: The Pocketwarden Boss
-        - paragraph: Defense 14 · Grit 105 · Attack DC 13 · Damage 2d8 + 2 · Will DC 13 · Moves 2
+        - paragraph: "Defense 14 · Grit 105 · Attack DC 13 · Damage 2d8 + 2 · Will DC 13 · Moves 2 · Counter Upend him: knock him Prone, then someone in Reach shakes him. The heart and anyone he pocketed fall out, and he can't pocket anything until the end of his next turn. · Studied with Insight or Notice"
         - paragraph: "Attributes: Might +3 · Grace +1 · Wits +2 · Lore +1 · Spirit +4 · Presence +3"
+        - list:
+          - listitem: "Clue: Things slip out of his coat whenever he stumbles."
+          - listitem: "Clue: He never bends down, not even for something he wants."
+          - listitem: "Clue: He holds his coat shut when he is jostled."
         - list:
           - listitem: "Trait: Ember-bearer with a broken Oath. Not Soulless."
           - listitem: "Trait: He draws his hand plus 1 card for every two heroes, rounded up, and every card is a full turn."

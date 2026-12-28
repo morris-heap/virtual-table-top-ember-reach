@@ -129,6 +129,8 @@ describe('what is in a section', () => {
     ['a library foe missing a number', (d) => {
       delete d.library.enemies.entries[0][d.adventure.foe.fields.find((f: Obj) => f.type === 'number' && !f.optional).id]
     }, /library\.enemies\.entries\[0\]: needs/],
+    ['more of a library foe that isn\'t there', (d) => { d.library.enemies.adds = { nobody: {} } }, /library\.enemies\.adds\.nobody: is no foe/],
+    ['more of a library foe with a field no stat block has', (d) => { d.library.enemies.adds = { [d.library.enemies.entries[0].id]: { luck: 1 } } }, /library\.enemies\.adds.*luck/],
     ['two library foes with one id', (d) => { d.library.enemies.entries[1].id = d.library.enemies.entries[0].id }, /is listed twice/],
     ['a migration of a field the sheet hasn\'t got', (d) => { d.migrations.sheet[0].field = 'luck' }, /migrations\.sheet\[0\]: the sheet has no field "luck"/],
     ['a migration to nothing', (d) => { d.migrations.sheet[0].values = { Old: 3 } }, /migrations\.sheet\[0\]\.values\.Old: must be text/],

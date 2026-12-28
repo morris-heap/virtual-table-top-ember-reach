@@ -284,6 +284,19 @@ describe('checkCombat', () => {
     expect(problems((g) => withKnown(g, { gmOnly: true })).join()).toMatch(/show\.drone\.1\.gmOnly/)
   })
 
+  it('takes a value everyone is sent once it is known, and one shown only of a fighter that has it (VTTER-370)', () => {
+    const secret = (more: object, fix: object = {}) => problems((g) => {
+      Object.assign(g.version.tables.drone.properties, { flaw: { type: 'string' }, found: { type: 'boolean', default: false } })
+      g.combat.show.drone.push({ value: 'flaw', label: 'Flaw', gmOnly: true, has: 'flaw', once: 'found', ...more } as never)
+      Object.assign(g.combat, { correct: { drone: [{ value: 'hull', of: 'armour', label: 'Hull', has: 'flaw', ...fix }] } })
+    }).join()
+    expect(secret({})).toBe('')
+    expect(secret({ has: 'luck' })).toMatch(/\.has/)
+    expect(secret({ once: 'luck' })).toMatch(/\.once/)
+    expect(secret({ gmOnly: undefined })).toMatch(/once: is for a gmOnly value/)
+    expect(secret({}, { has: 'luck' })).toMatch(/correct\.drone\.0\.has/)
+  })
+
   it('passes every shipped GameSet that has fights', () => {
     const sets = (fights as { gameSets: Record<string, { combat: unknown; version: unknown }> }).gameSets
     const all = shipped.gameSets as Record<string, { map?: unknown; character?: { live?: { properties?: { id: string }[] }; table?: { properties?: { id: string }[] } } }>

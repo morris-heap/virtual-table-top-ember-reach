@@ -69,6 +69,7 @@ seeing only what is theirs to see: never a foe's hidden cards, a foe's numbers o
   - a foe's values the GameSet marks `gmOnly` (Emberreach: Grit, Defense and phase, so foe Grit is the GM's alone);
   - a value that `knows` a condition (Emberreach: how hurt a foe looks), unless a character of theirs has it, and never of a fighter whose token
     they can't see. One with no token reads the same (VTTER-359);
+  - a `gmOnly` value with `once` (Emberreach: a foe's counter), until the GM has done what makes it everyone's (VTTER-370);
   - a roll's target number or margin;
   - a foe's rolls or a rule's note on a foe;
   - a change to a value the GameSet doesn't show or follow;

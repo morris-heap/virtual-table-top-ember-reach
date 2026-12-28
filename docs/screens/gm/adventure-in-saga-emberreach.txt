@@ -391,6 +391,10 @@
         - spinbutton "Resolve (optional)"
         - text: Moves
         - textbox "Moves": "2"
+        - text: Counter
+        - textbox "Counter"
+        - text: Studied with
+        - textbox "Studied with"
         - group "Attributes (Wits sets a foe's hand)":
           - text: Attributes (Wits sets a foe's hand) Might
           - spinbutton "Enemy 1 Might": "-1"
@@ -404,6 +408,8 @@
           - spinbutton "Enemy 1 Spirit": "0"
           - text: Presence
           - spinbutton "Enemy 1 Presence": "-1"
+        - text: Clues (one per line)
+        - textbox "Clues (one per line)"
         - text: Traits (one per line)
         - textbox "Traits (one per line)": Deflate. Each mouse that drops lowers the swarm's damage by 1. A hit drops one mouse, and a Strong success drops a second.
         - text: Dread abilities (one per line)
@@ -434,6 +440,10 @@
         - spinbutton "Resolve (optional)"
         - text: Moves
         - textbox "Moves": "2"
+        - text: Counter
+        - textbox "Counter"
+        - text: Studied with
+        - textbox "Studied with"
         - group "Attributes (Wits sets a foe's hand)":
           - text: Attributes (Wits sets a foe's hand) Might
           - spinbutton "Enemy 2 Might": "0"
@@ -447,6 +457,8 @@
           - spinbutton "Enemy 2 Spirit": "-1"
           - text: Presence
           - spinbutton "Enemy 2 Presence": "0"
+        - text: Clues (one per line)
+        - textbox "Clues (one per line)"
         - text: Traits (one per line)
         - textbox "Traits (one per line)": Skulk. Gains Hidden when in darkness.
         - text: Dread abilities (one per line)
@@ -477,6 +489,10 @@
         - spinbutton "Resolve (optional)"
         - text: Moves
         - textbox "Moves": 2, flies
+        - text: Counter
+        - textbox "Counter"
+        - text: Studied with
+        - textbox "Studied with"
         - group "Attributes (Wits sets a foe's hand)":
           - text: Attributes (Wits sets a foe's hand) Might
           - spinbutton "Enemy 3 Might": "-1"
@@ -490,6 +506,8 @@
           - spinbutton "Enemy 3 Spirit": "1"
           - text: Presence
           - spinbutton "Enemy 3 Presence": "2"
+        - text: Clues (one per line)
+        - textbox "Clues (one per line)"
         - text: Traits (one per line)
         - textbox "Traits (one per line)": Borrowed Shape. It looks like Hollis. Fog-bodied. Ordinary weapons pass through it for half damage. Reach Leak, Soulless. It can be dispersed, never killed.
         - text: Dread abilities (one per line)
@@ -520,6 +538,10 @@
         - spinbutton "Resolve (optional)"
         - text: Moves
         - textbox "Moves": "1"
+        - text: Counter
+        - textbox "Counter"
+        - text: Studied with
+        - textbox "Studied with"
         - group "Attributes (Wits sets a foe's hand)":
           - text: Attributes (Wits sets a foe's hand) Might
           - spinbutton "Enemy 4 Might": "2"
@@ -533,6 +555,8 @@
           - spinbutton "Enemy 4 Spirit": "1"
           - text: Presence
           - spinbutton "Enemy 4 Presence": "-1"
+        - text: Clues (one per line)
+        - textbox "Clues (one per line)"
         - text: Traits (one per line)
         - textbox "Traits (one per line)": Last Order. Immune to poison and fear. Ringing Shell. Takes double damage from Shatter and other thunder effects.
         - text: Dread abilities (one per line)
@@ -563,6 +587,10 @@
         - spinbutton "Resolve (optional)"
         - text: Moves
         - textbox "Moves": "2"
+        - text: Counter
+        - textbox "Counter": "Upend him: knock him Prone, then someone in Reach shakes him. The heart and anyone he pocketed fall out, and he can't pocket anything until the end of his next turn."
+        - text: Studied with
+        - textbox "Studied with": Insight or Notice
         - group "Attributes (Wits sets a foe's hand)":
           - text: Attributes (Wits sets a foe's hand) Might
           - spinbutton "Enemy 5 Might": "3"
@@ -576,6 +604,8 @@
           - spinbutton "Enemy 5 Spirit": "4"
           - text: Presence
           - spinbutton "Enemy 5 Presence": "3"
+        - text: Clues (one per line)
+        - textbox "Clues (one per line)": Things slip out of his coat whenever he stumbles. He never bends down, not even for something he wants. He holds his coat shut when he is jostled.
         - text: Traits (one per line)
         - textbox "Traits (one per line)": "Ember-bearer with a broken Oath. Not Soulless. He draws his hand plus 1 card for every two heroes, rounded up, and every card is a full turn. Two attacks. On each of his turns he can Move and attack twice. Inside Out. At half Grit (52) every zone becomes Difficult, and once a round he shows a big attack that lands on his next turn, on top of his two attacks: 3d8 + 2 damage. Clash. A hero who holds a Grudge against him can call one. Knock him Prone. Any hero can try with an Action: Athletics, DC 14 (DC 16 Inside Out). Shake him. Before he stands, a hero in Reach spends an Action. No Test. He can't pocket anything until the end of his next turn. Climb out: an Athletics or Grace Test, DC 13. Rummage: a Wits Test, DC 12."
         - text: Dread abilities (one per line)

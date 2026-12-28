@@ -1,9 +1,12 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.46",
+  "version": "0.35.47",
   "notes": [
-    {"about":["action.reachglass","action.hearthline","spell-names.reachglass","spell-names.hearthline","section.sheet"],"text":"Two new spells raise walls. Reachglass (Arcane, 2 Ember): a 15 ft wall nobody can move through for 3 rounds. Hearthline (Divine, 1 Ember): a 15 ft wall that is Difficult terrain for foes until the scene ends."},
-    {"about":["action.barricade","section.combat"],"text":"Barricade is a 15 ft wall starting beside you, placed on the map. It is still cover, and Difficult terrain for foes, until the scene ends."}
+    {"about":["action.study","section.combat","character.notice","character.insight","character.arcana","character.nature","foe.byNotice","foe.byInsight","foe.byArcana","foe.byNature","foe.byAny","foe.studyDc","foe.cluesNeeded"],"text":"A new Action, Study: a Test to learn a clue to a foe's counter, vs 16 for a Boss and 12 for any other. It uses Notice, Insight, Arcana or Nature, whichever suits the foe and you best. Three clues, and the GM shows everyone the counter."},
+    {"about":["action.show-counter","section.adventure","section.library","foe.counter","foe.cluesFound","foe.counterKnown"],"text":"Every Boss has a counter in its stat block, with its clues. In a fight the GM alone sees it, and how many clues you have, until they show it."},
+    {"about":["action.upend","action.shake"],"text":"Upending the Pocketwarden is offered once the GM has shown everyone his counter."},
+    {"about":["effect.phase"],"text":"A Boss gives you a clue to its counter for free the first time it changes phase."},
+    {"about":["action.flare-weakness","section.tokens"],"text":"No chip tells you a foe's weakness any more. 1 Heat still tells you how much Grit it has left."}
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -225,6 +228,10 @@
         "athletics": {"type":"int","min":0,"max":4,"default":0},
         "medicine": {"type":"int","min":0,"max":4,"default":0},
         "stealth": {"type":"int","min":0,"max":4,"default":0},
+        "notice": {"type":"int","min":0,"max":4,"default":0},
+        "insight": {"type":"int","min":0,"max":4,"default":0},
+        "arcana": {"type":"int","min":0,"max":4,"default":0},
+        "nature": {"type":"int","min":0,"max":4,"default":0},
         "spellcraft": {"type":"int","min":0,"max":4,"default":0},
         "level": {"type":"int","min":1,"max":10,"default":1},
         "signature": {"type":"string","default":""},
@@ -639,7 +646,17 @@
         "taunter": {"type":"string","default":"","live":true},
         "taken": {"type":"boolean","default":false,"live":true},
         "crawl": {"type":"int","min":0,"default":0,"live":true},
-        "redeemed": {"type":"boolean","default":false,"live":true}
+        "redeemed": {"type":"boolean","default":false,"live":true},
+        "counter": {"type":"string","default":""},
+        "byNotice": {"type":"boolean","default":false},
+        "byInsight": {"type":"boolean","default":false},
+        "byArcana": {"type":"boolean","default":false},
+        "byNature": {"type":"boolean","default":false},
+        "byAny": {"type":"formula","value":"not (byNotice or byInsight or byArcana or byNature)"},
+        "studyDc": {"type":"formula","value":"if(boss, 16, 12)"},
+        "cluesNeeded": {"type":"int","min":1,"default":3},
+        "cluesFound": {"type":"int","min":0,"max":3,"default":0,"live":true},
+        "counterKnown": {"type":"boolean","default":false,"live":true}
       },
       "rows": {
         "unwoken-sentry": {"defense":14,"grit":14,"attackDc":12,"damageDice":"2d4","damageBonus":1,"soulless":true,"thunderWeak":true},
@@ -1231,6 +1248,8 @@
     ],
     "phase": [
       {"do":"set","property":"phase","value":2},
+      {"do":"add","property":"cluesFound","value":1,"when":"counter != ''"},
+      {"do":"note","text":"They earn a clue to its counter.","when":"counter != '' and not counterKnown"},
       {"do":"note","text":"Inside Out: every zone is Difficult. Knocking him Prone takes DC 16, redemption has a Plunder, and once a round he shows a big attack that lands on his next turn."}
     ],
     "up-again": [{"do":"apply","effect":"revive"}],
@@ -2226,7 +2245,7 @@
       "when": "self.side == 'characters' and heat >= 1",
       "steps": [
         {"do":"apply","effect":"pay","with":{"owed":1}},
-        {"do":"note","text":"Learn a foe's weakness or remaining Grit"}
+        {"do":"note","text":"Learn a foe's remaining Grit"}
       ]
     },
     "flare-wayflame": {
@@ -4431,9 +4450,30 @@
         {"do":"note","text":"One character's success becomes an outright failure."}
       ]
     },
+    "study": {
+      "grantedBy": "basic",
+      "when": "self.side == 'characters' and target.side == 'foes' and not target.counterKnown and canAct",
+      "cost": {"pay":{"actions":1}},
+      "steps": [
+        {"do":"set","as":"byWits","value":"wits + max(if(target.byNotice or target.byAny, notice, -20), if(target.byInsight or target.byAny, insight, -20))"},
+        {"do":"set","as":"byLore","value":"lore + max(if(target.byArcana or target.byAny, arcana, -20), if(target.byNature or target.byAny, nature, -20))"},
+        {"do":"apply","effect":"test","with":{"bonus":"max(byWits, byLore)","dc":"target.studyDc","attribute":"if(byWits >= byLore, 'wits', 'lore')"}},
+        {"do":"add","target":"target","property":"cluesFound","value":"if(degree == 'strong' or degree == 'triumph', 2, 1)","when":"target.counter != '' and degree != 'failure' and degree != 'fumble'"},
+        {"do":"note","text":"The GM gives you a clue to its counter.","when":"target.counter != '' and (degree == 'cost' or degree == 'success')"},
+        {"do":"note","text":"The GM gives you two clues to its counter.","when":"target.counter != '' and (degree == 'strong' or degree == 'triumph')"},
+        {"do":"note","target":"target","text":"They have clues enough: tell the table its counter, with Show counter.","when":"target.counter != '' and target.cluesFound >= target.cluesNeeded and degree != 'failure' and degree != 'fumble'"},
+        {"do":"note","text":"It has no counter to find.","when":"target.counter == '' and degree != 'failure' and degree != 'fumble'"}
+      ]
+    },
+    "show-counter": {
+      "timing": "any-time",
+      "grantedBy": "basic",
+      "when": "self.side == 'foes' and counter != '' and not counterKnown",
+      "steps": [{"do":"set","property":"counterKnown","value":true}]
+    },
     "upend": {
       "grantedBy": "basic",
-      "when": "self.side == 'characters' and target.side == 'foes' and target.trick == 'pockets' and not has(target, prone) and canAct",
+      "when": "self.side == 'characters' and target.side == 'foes' and target.trick == 'pockets' and (target.counterKnown or target.counter == '') and not has(target, prone) and canAct",
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"test","with":{"bonus":"might + athletics","dc":"if(target.phase == 2, 16, 14)","attribute":"'might'"}},
@@ -4442,7 +4482,7 @@
     },
     "shake": {
       "grantedBy": "basic",
-      "when": "self.side == 'characters' and target.side == 'foes' and target.trick == 'pockets' and has(target, prone) and canAct",
+      "when": "self.side == 'characters' and target.side == 'foes' and target.trick == 'pockets' and (target.counterKnown or target.counter == '') and has(target, prone) and canAct",
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","condition":"emptied","target":"target","until":"end-of-turn"},

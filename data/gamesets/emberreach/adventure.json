@@ -22,6 +22,9 @@
       { "id": "willDc", "label": "Will DC", "type": "number", "min": 1, "max": 200, "optional": true },
       { "id": "resolve", "label": "Resolve", "type": "number", "min": 1, "max": 200, "optional": true },
       { "id": "moves", "label": "Moves", "type": "text", "max": 200, "default": "2" },
+      { "id": "counter", "label": "Counter", "type": "text", "max": 300, "optional": true },
+      { "id": "studiedWith", "label": "Studied with", "type": "text", "max": 200, "optional": true },
+      { "id": "clues", "label": "Clues", "item": "Clue", "type": "lines", "optional": true },
       { "id": "traits", "label": "Traits", "item": "Trait", "type": "lines" },
       { "id": "dread", "label": "Dread abilities", "item": "Dread", "type": "lines" }
     ]

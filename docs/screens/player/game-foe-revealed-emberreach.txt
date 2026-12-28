@@ -1,0 +1,97 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Library":
+      - /url: /library
+    - link "Friends":
+      - /url: /friends
+  - heading "A secret the GM showed (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000046/settings
+  - button "Robin Hart"
+  - group "Turn":
+    - text: Your move Round 1
+    - list "Still to draw":
+      - listitem:
+        - 'button "Bram Ashguard: still to draw"'
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (1)
+      - text: The first map
+    - group "Your dice":
+      - button "Add a d4": d4
+      - button "Add a d6": d6
+      - button "Add a d8": d8
+      - button "Add a d10": d10
+      - button "Add a d12": d12
+      - button "Add a d20": d20
+      - button "Add a d100": d100
+      - status: Tap a die to add it
+      - button "Roll" [disabled]
+      - button "Clear"
+      - button "Fold your dice away": ▾
+    - status
+    - button "Others"
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table" [pressed]
+    - button "People"
+  - group "Table":
+    - region "Table":
+      - heading "Table" [level=2]
+      - status: Catching up…
+      - button "Portraits" [pressed]
+      - list "At the table":
+        - listitem "Bram Ashguard":
+          - paragraph:
+            - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
+            - text: you
+          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 6 / 6 Dodge 5
+        - listitem "The Pocketwarden":
+          - paragraph: The Pocketwarden
+          - paragraph: "Counter Upend him: knock him Prone, then someone in Reach shakes him. The heart and anyone he pocketed fall out, and he can't pocket anything until the end of his next turn."
+        - listitem "Game Master":
+          - paragraph: Game Master
+          - paragraph: Dread 1
+      - group: › Adventure and settings Session 1
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you: open the sheet"'
+  - group "Your sleeve": Empty
+  - group "Your chips":
+    - text: Chips 6 / 6 · 7 Heat
+    - 'button "White: 5"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 0"'
+    - 'button "Mythic: 0"'
+  - group "Dread":
+    - text: Dread
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 1" [disabled]'
+    - 'button "Blue: 0" [disabled]'
+  - group "Your hand":
+    - button "Draw your cards"
+  - group "Bram Ashguard's attacks":
+    - text: In hand
+    - button "Sword · d20 + 6 · d8 + 4" [pressed]
+  - group: Any time

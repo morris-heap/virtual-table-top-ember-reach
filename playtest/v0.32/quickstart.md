@@ -1,4 +1,4 @@
-# Emberreach Quickstart (rules v0.47)
+# Emberreach Quickstart (rules v0.48)
 
 *The Reach is pure chaos: islands drift, rivers run through the sky, and sea beasts swallow fleets. A rare few are
 born with an **Ember**, a soul that burns brighter than other people's. You are one of them. When Embers gather, they
@@ -209,7 +209,7 @@ Each hero holds their own **Heat** as **chips**. Gaining it is **Stoking**; spen
 |---|---|
 | 1 | Add a Plunder to any Test (declare before rolling) |
 | 1 | +1 weapon die of damage on a hit |
-| 1 | Learn a foe's weakness or remaining Grit |
+| 1 | Learn a foe's remaining Grit |
 | 1 | Steady a Wayflame lantern in a storm |
 | 2 | Take an extra Move |
 | 2 | Turn a Success-at-a-cost into a clean Success |

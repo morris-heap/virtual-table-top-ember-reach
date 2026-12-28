@@ -10,7 +10,7 @@ import tokens from '../../../../data/gamesets/emberreach/tokens.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
 import creation from '../../../../data/creation.json'
 import pregens from '../../../../data/pregens.json'
-import published from '../../../../data/gamesets/emberreach/versions/0.35.46.json'
+import published from '../../../../data/gamesets/emberreach/versions/0.35.47.json'
 import bestiary from '../../../../data/bestiary.json'
 import { act, newBattle, offers, read, setCondition, setValue } from './battle.ts'
 import { publishVersion } from '../../../../tools/importer/src/gameset/publish.ts'
@@ -693,7 +693,10 @@ describe('Supply and rests (§8.1, §8.2)', () => {
 })
 
 describe('the Pocketwarden (GM guide §3 and §5)', () => {
-  const boss = (grit = 105, hero: Record<string, Value> = {}) => fight('hero', { hero: { might: 3, athletics: 2, ...hero }, foe: { grit }, foeRow: 'pocketwarden' })
+  /** `known` is whether the GM has shown his counter; null is a stat block with none written down. */
+  const boss = (grit = 105, hero: Record<string, Value> = {}, known: boolean | null = true) => fight('hero', {
+    hero: { might: 3, athletics: 2, ...hero }, foe: { grit, ...(known === null ? {} : { counter: 'Upend him', counterKnown: known }) }, foeRow: 'pocketwarden',
+  })
 
   it('turns Inside Out at half Grit, once', () => {
     const state = take(boss(55), 'hero', 'attack', { target: 'foe', rng: faces([14, 20], [2, 8]) })
@@ -717,6 +720,18 @@ describe('the Pocketwarden (GM guide §3 and §5)', () => {
     state.turn.active = 'ally'
     state = take(state, 'ally', 'shake', { target: 'foe' })
     expect([state.game.heartOut, has(state, 'foe', 'emptied')]).toEqual([true, true])
+  })
+
+  it('is not upended while his counter is unknown, and is once the GM shows it', () => {
+    const state = boss(105, { }, false)
+    expect(offered(state, 'hero')).not.toContain('upend')
+    state.turn.active = 'foe'
+    const shown = take(state, 'foe', 'show-counter')
+    shown.turn.active = 'hero'
+    expect(offered(shown, 'hero')).toContain('upend')
+    expect(offered(shown, 'foe')).not.toContain('show-counter')
+    // A fight begun before counters were written down has nothing to show, so it goes on as it did.
+    expect(offered(boss(105, {}, null), 'hero')).toContain('upend')
   })
 
   it('needs DC 16 to knock down once Inside Out', () => {
@@ -806,5 +821,51 @@ describe('what the table says of each action (VTTER-354)', () => {
       const feat = (engine.actions[name] as { points?: { budget?: string } }).points?.budget === 'feat'
       expect(cost, name).toBe(feat ? `${owed} chips` : takes ? `${takes} Ember` : undefined)
     }
+  })
+})
+
+describe('studying a foe for its counter (§6.2, VTTER-370)', () => {
+  const foe = { counter: 'Ring the bell', byInsight: true, byArcana: true }
+  const studied = (d20: number, more: { hero?: Record<string, Value>; foe?: Record<string, Value> } = {}) =>
+    take(fight('hero', { hero: { wits: 2, insight: 1, ...more.hero }, foe: { ...foe, ...more.foe } }), 'hero', 'study', { target: 'foe', rng: faces([d20, 20]) })
+  const clues = (state: BattleState) => value(state, 'foe', 'cluesFound')
+  const notes = (state: BattleState, id: string) => state.log.filter((l) => l.kind === 'note' && l.entity === id).length
+
+  // +3 against DC 12: a miss by up to 3 is a Success at a cost, and 5 over is a Strong success.
+  it.each([[1, 0, 'fumble'], [5, 0, 'failure'], [6, 1, 'cost'], [8, 1, 'cost'], [9, 1, 'success'], [13, 1, 'success'], [14, 2, 'strong'], [20, 2, 'triumph']])(
+    'on a %i earns %i clues, a %s', (d20, found, degree) => {
+      const state = studied(d20)
+      expect([value(state, 'hero', 'degree'), clues(state), value(state, 'hero', 'actions')]).toEqual([degree, found, 0])
+    })
+
+  it('is DC 16 for a Boss and 12 for any other foe', () => {
+    expect([false, true].map((boss) => rolls(studied(10, { foe: { boss } }))[0]!.against)).toEqual([12, 16])
+  })
+
+  it('uses the best skill its stat block allows, with its Attribute, and any of the four when it names none', () => {
+    const bonus = (state: BattleState) => Number(rolls(state)[0]!.total) - 10
+    const hero = { wits: 1, lore: 3, notice: 5, insight: 1, arcana: 1, nature: 4 }
+    expect(bonus(studied(10, { hero }))).toBe(4)
+    expect(bonus(studied(10, { hero, foe: { byInsight: false, byArcana: false } }))).toBe(7)
+    expect(bonus(studied(10, { hero, foe: { byArcana: false } }))).toBe(2)
+  })
+
+  it('stops at the clues it needs, tells the GM alone, and never says the counter in the log', () => {
+    const state = studied(20, { foe: { cluesFound: 2 } })
+    expect([clues(state), value(state, 'foe', 'counterKnown'), notes(state, 'foe')]).toEqual([value(state, 'foe', 'cluesNeeded'), false, 1])
+    expect(JSON.stringify(state.log)).not.toContain(foe.counter)
+    expect(notes(studied(10), 'foe')).toBe(0)
+  })
+
+  it('finds nothing on a foe with no counter, and isn\'t offered once the counter is shown', () => {
+    expect(clues(studied(20, { foe: { counter: '' } }))).toBe(0)
+    expect(offered(fight('hero', { foe: { ...foe, counterKnown: true } }), 'hero')).not.toContain('study')
+    expect(offered(fight('hero', { foe }), 'hero')).toContain('study')
+  })
+
+  it('gets a clue for free when a Boss with a counter changes phase, once', () => {
+    const boss = (over: Record<string, Value>) => emit(fight('hero', { foe: { grit: 50, ...over }, foeRow: 'pocketwarden' }), 'changed:grit', 'foe')
+    expect(clues(boss(foe))).toBe(1)
+    expect(clues(boss({}))).toBe(0)
   })
 })

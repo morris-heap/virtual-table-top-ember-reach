@@ -80,7 +80,7 @@ export interface FoeField {
   type: 'number' | 'text' | 'lines'
   min?: number
   max?: number
-  /** A number that may be left blank (null). */
+  /** It may be left blank: a number is then null, and text or lines empty. */
   optional?: boolean
   default?: number | string
   /** What one line of a `lines` field is called ("Trait"). */

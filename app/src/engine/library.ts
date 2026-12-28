@@ -11,6 +11,8 @@ export interface LibraryNpc extends Npc { tags: string[] }
 
 /** `hint` is the search box's example. */
 export interface Library<T> { hint: string; entries: T[] }
+/** `adds` gives a foe of the library more of its stat block's fields, by its id (VTTER-370). */
+type SavedLibrary = Omit<GameSetLibrary, 'enemies'> & { enemies: Library<LibraryEnemy> & { adds?: Record<string, Partial<Enemy>> } }
 export interface GameSetLibrary { enemies: Library<LibraryEnemy>; npcs: Library<LibraryNpc> }
 
 const LIBRARIES = new Map<string, GameSetLibrary>()
@@ -22,7 +24,9 @@ export function registerLibrary(id: string, library: GameSetLibrary): () => void
 }
 
 for (const [id, entry] of Object.entries(shipped.gameSets) as [string, { library?: unknown }][]) {
-  if (entry.library) registerLibrary(id, entry.library as GameSetLibrary)
+  if (!entry.library) continue
+  const { enemies: { adds = {}, ...enemies }, npcs } = entry.library as SavedLibrary
+  registerLibrary(id, { npcs, enemies: { ...enemies, entries: enemies.entries.map(e => ({ ...e, ...adds[e.id] }) as LibraryEnemy) } })
 }
 
 /** The library of a GameSet, or undefined when it has none: the editor then offers none. */

@@ -1,4 +1,4 @@
-# GM Cheat Sheet (rules v0.47)
+# GM Cheat Sheet (rules v0.48)
 
 **You roll nothing** (the Storyteller style). Foes have fixed numbers; the players roll against them, roll their
 damage, and roll your foes' hand Tests. Call for a Test only when failure would matter. On a success at a cost or a
@@ -96,6 +96,8 @@ then it's yours to award again.
 - **A Minion swarm** makes **one** attack a round, dodged once.
 - **An area attack:** every hero in it dodges once.
 - **Mental attacks:** d20 + Will vs the foe's Will DC.
+- **Studying a foe:** an Action and an Insight, Notice, Arcana or Nature Test, vs **16** for a Boss and **12** for any other. A Success (or at a
+  cost) earns the party 1 clue, a Strong success 2. **3 clues** and you tell them its **counter**. Hollis: Insight or Notice. A good guess works at once.
 - **Combos:** two heroes with the same J, Q, K or A play them together as one turn; the quickstart has the suit table.
   Award a chip for a good one.
 - **Every Wound a hero takes Stokes 1 Heat** (a white chip). Remind them.
@@ -183,7 +185,7 @@ Note these as they happen in the [session log](session-log.md); your answers go 
   hoarded for the boss? Did you award a Mythic chip?
 - **Damage dice:** did rolling foe damage slow the table? Did any critical feel unfair?
 - **The Pocketwarden:** count the rounds, his cards each round, and how many heroes go Down. Did they work out how to
-  upend him, and how? Did they try to bring him back?
+  upend him, and how? How many clues did they earn, and did anyone spend an Action to study him? Did they try to bring him back?
 - **Inside Out:** when did it start? Did the table see the big attack coming and plan around it (dodge, Bulwark, an
   interrupt)? Did it feel fair?
 - **Pockets:** was being inside fun or just waiting? Climb out or rummage?

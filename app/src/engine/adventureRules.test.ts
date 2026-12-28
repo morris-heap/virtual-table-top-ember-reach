@@ -112,7 +112,7 @@ describe("a made-up GameSet's adventure", () => {
 describe('the default GameSet', () => {
   it("starts a foe exactly as before: gm-guide §2.2's level-1 numbers, blank optional DCs, no lines", () => {
     const e = emptyEnemy([], rulesOf(), rand)
-    expect(Object.keys(e)).toEqual(['id', 'name', 'tier', 'attributes', 'defense', 'grit', 'attackDc', 'damage', 'willDc', 'resolve', 'moves', 'traits', 'dread'])
+    expect(Object.keys(e)).toEqual(['id', 'name', 'tier', 'attributes', 'defense', 'grit', 'attackDc', 'damage', 'willDc', 'resolve', 'moves', 'counter', 'studiedWith', 'clues', 'traits', 'dread'])
     expect(e).toMatchObject({ tier: 'standard', defense: 12, grit: 9, attackDc: 12, damage: '2d4', willDc: null, resolve: null, moves: '2', traits: [], dread: [] })
   })
 

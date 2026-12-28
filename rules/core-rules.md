@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.47)
+# Emberreach — Core Rules (v0.48)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -538,6 +538,7 @@ You can trade your Action for a second Fast action.
 | **Help** | Say how you help, and give an ally a Plunder on a Test (§2.3) |
 | **Hide** | If there is something to hide behind, make a **Stealth** Test vs **10 + the highest Wits among the foes**. On a success you're Hidden (§6.9) |
 | **Pick a lock** | Beside a locked door, gate or chest, make a Test vs its DC to open it (§6.3) |
+| **Study** | Pick a foe you can see and make a Test to learn a clue to its counter (see *Studying a foe* below) |
 | **Ready** | Say what you will do and what sets it off. When it happens, do it as your Reaction |
 
 You also get **1 Reaction per round**, not per card: on anyone's turn, used for talents, Spark Tricks and
@@ -547,6 +548,18 @@ Free: talk, drop an item, glance around, pass a card, open or shut an unlocked d
 
 **A foe's turn** is an Action, a Move and **1 Fast action** too. A foe uses its Fast action for something quick, never an attack:
 open a door, drink a potion, or use an ability that says it costs one. A bonus attack (§6.1) isn't a turn, so it brings none.
+
+#### Studying a foe
+
+A big foe has a **counter**: the one thing that turns the fight against it. You earn it. No chip tells you.
+
+- **Study** takes your Action. Pick a foe you can see and make a Test with the skill that suits it: **Insight, Notice, Arcana or
+  Nature**. The GM says which. The DC is **16** for a Boss, or a rival in its final fight, and **12** for any other foe.
+- **Clues.** A Success, or a Success at a cost, earns **1 clue**. A Strong success earns **2**. A failure earns none.
+- **3 clues** and the GM tells the table the counter. The whole party shares its clues, and keeps them until the adventure ends.
+- **Before the fight,** talk to people, scout or do some research. Each can earn clues the same way.
+- **In the fight,** you earn **1 clue** with no Test the first time the foe changes phase, and **1** if someone hits its counter by luck.
+- **Guess.** Clues only inform you. If you work the counter out early, use it at once.
 
 ### 6.3 Zones, not squares
 
@@ -724,7 +737,7 @@ Gaining Heat is called **Stoking**; spending it is a **Flare**.
 |---|---|
 | 1 | Add a Plunder to any Test (declare before rolling) |
 | 1 | +1 weapon die of damage on a hit |
-| 1 | Learn a foe's weakness or remaining Grit |
+| 1 | Learn a foe's remaining Grit |
 | 2 | Take an extra Move |
 | 2 | Turn a Success-at-a-cost into a clean Success |
 | 3 | Take an extra Action |
@@ -887,7 +900,9 @@ The GM guide has the full rules ([§2.3](gm-guide.md#23-bosses-rivals-and-swarms
 - **Reach Leaks.** Places where the Reach seeps through and the world's rules stop holding. Bringing a
   Leak to 0 Grit disperses it for the scene, but it re-forms later (the GM decides when) unless a
   Flamekeeper seals it with *Seal the Breach* (§5.3). Sealing is the only permanent fix.
-- **Counters.** Foes and terrain can exploit a hero's Spark counter (§10.1). Use it in about one fight
+- **A foe's counter.** Every Boss and rival has one, and using it changes the fight. Heroes earn it by studying the foe
+  (§6.2). Any other foe has one only if its block says so. A rival's can be the counter to its Spark.
+- **A hero's counter.** Foes and terrain can exploit a hero's Spark counter (§10.1). Use it in about one fight
   in three, so it reads as a challenge, not a punishment.
 
 ### 6.13 Clashes: Ember against Ember
@@ -1223,7 +1238,7 @@ ridiculous, and all of them can grow world-breaking.
   for each Calling.
 - **Cost.** Every Spark has a mechanical cost for using it.
 - **Counter.** Every Spark has a counter: a weakness that weakens or shuts it off (salt ruins Soup).
-  Discovering a foe's counter is part of the fight.
+  Discovering a foe's counter is part of the fight (§6.2).
 - **Spark-stealing** is a GM-only power for villains. The Reach does not allow it, but some have found a way.
   Heroes can never steal Sparks.
 

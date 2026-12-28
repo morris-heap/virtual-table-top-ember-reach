@@ -139,6 +139,7 @@ Treat the results as a floor for how hard a fight is. The simulator plays a plai
   Flare chips except a blue chip on a Boss. They don't pass cards except to make a combo. Shield Wall, Taunt, Mockery,
   Pinning Shot, Called Shot, Inspire, Spark Tricks, card-quality talents and Mythic chips aren't modeled. Spades riders
   are always Prone.
+- **Nobody studies a foe,** and nobody uses its counter (core rules §6.2, VTTER-370).
 - **Few Boss and scene mechanics:** nobody uses the heart, and there's no Oswin or redemption Test (nor *Inside Out*'s
   Plunder on it), Drift track, hail, or broken rules in the leak. No allies, no Clashes.
 - **Level 1 only.**

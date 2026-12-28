@@ -1516,7 +1516,9 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
   // whose token this member can't see, nor of one that has none: the two read the same, so neither gives the other away.
   const found = (e: Entity, condition: string) => !viewer.gm && e.inPlay && (!tokens || tokens[e.id] !== undefined)
     && s.entities.some((x) => x.inPlay && fight.owners[x.id] === viewer.id && x.conditions.some((c) => c.name === condition))
-  const tells = (e: Entity, r: ShowRule) => (r.knows === undefined ? viewer.gm || !r.gmOnly : found(e, r.knows)) && (!r.when || holds(engine, s, r.when))
+  const own = (e: Entity, property: string) => read(engine, s, space, e.id, property)
+  const tells = (e: Entity, r: ShowRule) => (r.knows === undefined ? viewer.gm || !r.gmOnly || (r.once !== undefined && own(e, r.once) === true) : found(e, r.knows))
+    && (r.has === undefined || !!own(e, r.has)) && (!r.when || holds(engine, s, r.when))
   const shown = (e: Entity) => (def.show[e.table] ?? []).filter((r) => tells(e, r)).map((r) => {
     const v = read(engine, s, space, e.id, r.value)
     let text: string
@@ -1689,7 +1691,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
     turn: spends ? { entity: s.turn.active!, spends, ...(groups ? { groups } : {}), ...(moves === undefined ? {} : { move: moves }), ...(beside ? { beside } : {}) } : null, order: turnOrder(engine, s, space, seen), can: canView, waiting, game,
     byHand: viewer.gm ? def.byHand.map((b) => ({ game: b.game, label: b.label, value: gameValue(b.game) as boolean | string | number | null })) : [],
     conditions: viewer.gm ? Object.keys(engine.conditions).sort() : [],
-    correct: !viewer.gm ? [] : s.entities.flatMap((e) => (def.correct?.[e.table] ?? []).map((r) => ({
+    correct: !viewer.gm ? [] : s.entities.flatMap((e) => (def.correct?.[e.table] ?? []).filter((r) => r.has === undefined || !!own(e, r.has)).map((r) => ({
       entity: e.id, property: r.value, label: r.label, value: Number(read(engine, s, space, e.id, r.value)), max: highest(engine, s, e, r),
     }))),
     attacks,

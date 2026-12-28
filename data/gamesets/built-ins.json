@@ -201,7 +201,7 @@
           "title": "The Grubbin camp",
           "type": "choice",
           "readAloud": "Four Grubbins crouch round a lantern that glows warm and gold. Inside it is a sliver of crystal, the same light as the Tether. They're arguing in whispers. When you move your hand toward your pocket, all four flinch.",
-          "gmNotes": "A choice, about 30 minutes. The Grubbins are Wary. They chipped that sliver off the heart years ago, which is the only reason they're still warm. (If the party has no Tether, leave it out when you read.) All four have been inside a pocket. They serve the Pocketwarden so he won't put them back.\n\nTalking (the better way): a Persuade, Deceive or Intimidate Test with a reasonable pitch moves them one step (Wary, Neutral, Friendly), and a Strong success moves them two. The rules set no DC, so pick one: 12 suits a fair pitch. Good pitches: \"we'll stop him\", \"he'll pocket you again\", food, a promise that they can keep the sliver. No Test makes them fight him alone.\n\nAt Friendly, they're allies. Each character can take one Grubbin into the boss fight. It acts on one of that character's cards each round (1 Move and 1 Action, no Reaction) and draws no cards. The character's player rolls for it: attack at d20 + 2 for 2d4 damage, dodge at d20 + 2. It flees at 0 Grit, and can't use Scald Pot.\n\nTHE COUNTER. Any left over guide the party down and tell them what they know: \"Upside down, he can't keep hold of nothing. I fell out when he tripped.\" Make sure the players hear it.\n\nFighting (the harder way): 4 Grubbins, an Easy encounter for four characters. It costs the party its allies, and time: Drift up 1 more.\n\nSpark moments: Foulwind can make the Grubbins flee in disgust.\n\nEnding this scene in the app moves Drift up 1.",
+          "gmNotes": "A choice, about 30 minutes. The Grubbins are Wary. They chipped that sliver off the heart years ago, which is the only reason they're still warm. (If the party has no Tether, leave it out when you read.) All four have been inside a pocket. They serve the Pocketwarden so he won't put them back.\n\nTalking (the better way): a Persuade, Deceive or Intimidate Test with a reasonable pitch moves them one step (Wary, Neutral, Friendly), and a Strong success moves them two. The rules set no DC, so pick one: 12 suits a fair pitch. Good pitches: \"we'll stop him\", \"he'll pocket you again\", food, a promise that they can keep the sliver. No Test makes them fight him alone.\n\nAt Friendly, they're allies. Each character can take one Grubbin into the boss fight. It acts on one of that character's cards each round (1 Move and 1 Action, no Reaction) and draws no cards. The character's player rolls for it: attack at d20 + 2 for 2d4 damage, dodge at d20 + 2. It flees at 0 Grit, and can't use Scald Pot.\n\nTHE COUNTER. Any left over guide the party down and tell them what they know: \"Upside down, he can't keep hold of nothing. I fell out when he tripped.\" Make sure the players hear it: that is all 3 clues to his counter.\n\nFighting (the harder way): 4 Grubbins, an Easy encounter for four characters. It costs the party its allies, and time: Drift up 1 more.\n\nSpark moments: Foulwind can make the Grubbins flee in disgust.\n\nEnding this scene in the app moves Drift up 1.",
           "checks": [],
           "rewards": [
             {
@@ -352,6 +352,27 @@
               "text": "The front hits. Hail starts smashing the village above. In the heart cavern, see Hail through the roof (Scene 5)."
             }
           ]
+        },
+        {
+          "id": "clues",
+          "label": "Clues to his counter",
+          "max": 3,
+          "rests": {},
+          "sceneEnd": 0,
+          "notes": [
+            {
+              "at": 1,
+              "text": "Things slip out of his coat whenever he stumbles."
+            },
+            {
+              "at": 2,
+              "text": "He never bends down, not even for something he wants."
+            },
+            {
+              "at": 3,
+              "text": "They work it out: turned upside down, he can't keep hold of anything. In his fight, use Show counter, under Any time."
+            }
+          ]
         }
       ],
       "prompts": [
@@ -381,7 +402,7 @@
         {
           "id": "upend-him",
           "title": "The counter: upend him",
-          "text": "A character knocks him Prone with an Action: Upend, Athletics DC 14 (DC 16 once he is Inside Out). Then, before he stands, one in Reach spends an Action to shake him, with no Test. If the players haven't heard it from the Grubbins, let them notice that things slip out whenever he stumbles.",
+          "text": "A character knocks him Prone with an Action: Upend, Athletics DC 14 (DC 16 once he is Inside Out). Then, before he stands, one in Reach spends an Action to shake him, with no Test. The app offers both once you use Show counter, under Any time: do it at 3 clues, when the Grubbins have told them, or when a player guesses it. Study earns clues in the fight (DC 16, Insight or Notice). If they had some already, set Clues to its counter under By hand.",
           "when": {
             "foe": {
               "id": "pocketwarden",
@@ -443,7 +464,7 @@
         {
           "id": "inside-out-gm",
           "title": "He turned Inside Out: read this",
-          "text": "It took no turn, and he gets no extra Grit. Read: \"Every pocket he has turns out at once. The cavern floor heaves with junk, and something enormous is coming out last.\"\nKnocking him Prone now takes DC 16, and Oswin's redemption Test gets a Plunder.",
+          "text": "It took no turn, and he gets no extra Grit. Read: \"Every pocket he has turns out at once. The cavern floor heaves with junk, and something enormous is coming out last.\"\nThey earn 1 clue to his counter: tell them that he holds his coat shut when he is jostled. The app counts it.\nKnocking him Prone now takes DC 16, and Oswin's redemption Test gets a Plunder.",
           "when": {
             "foe": {
               "id": "pocketwarden",
@@ -661,6 +682,13 @@
           "willDc": 13,
           "resolve": null,
           "moves": "2",
+          "counter": "Upend him: knock him Prone, then someone in Reach shakes him. The heart and anyone he pocketed fall out, and he can't pocket anything until the end of his next turn.",
+          "studiedWith": "Insight or Notice",
+          "clues": [
+            "Things slip out of his coat whenever he stumbles.",
+            "He never bends down, not even for something he wants.",
+            "He holds his coat shut when he is jostled."
+          ],
           "traits": [
             "Ember-bearer with a broken Oath. Not Soulless.",
             "He draws his hand plus 1 card for every two heroes, rounded up, and every card is a full turn.",
