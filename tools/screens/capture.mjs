@@ -54,10 +54,10 @@ async function fence(context, stack) {
 
 /** Takes pictures until two in a row are the same, so a map that is still being drawn is never caught halfway.
  * Now and then Chromium repeats the top of a long page further down, and that goes with the next picture too. */
-async function steadyPicture(page) {
+async function steadyPicture(page, fullPage) {
   let last = null
   for (let tries = 0; tries < 20; tries++) {
-    const now = await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide' })
+    const now = await page.screenshot({ fullPage, animations: 'disabled', caret: 'hide' })
     if (last && sameToTheEye(last, now)) return now
     last = now
     await page.waitForTimeout(150)
@@ -66,11 +66,11 @@ async function steadyPicture(page) {
 }
 
 /** Writes down how the page looks now: its outline and its picture. */
-async function record(page, file) {
+async function record(page, file, fullPage) {
   // The browser makes up a new address for each file a page offers.
   const outline = (await page.locator('body').ariaSnapshot()).replace(/blob:\S+/g, 'blob:')
   await writeFile(`${file}.txt`, `${outline}\n`)
-  await writeFile(`${file}.png`, await steadyPicture(page))
+  await writeFile(`${file}.png`, await steadyPicture(page, fullPage))
 }
 
 /** Presses each button or tab in turn. Returns the first one that isn't there, if any. */
@@ -126,7 +126,8 @@ export async function capture({ root, stack, dir }) {
           if (job.view) await page.setViewportSize(job.view)
           await openScreen(page, stack.site + job.path)
           const missing = await press(page, job.click ?? [])
-          await record(page, join(dir, job.id))
+          if (job.halfway) await page.evaluate(() => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) / 2))
+          await record(page, join(dir, job.id), !job.halfway)
           // The picture still shows how far it got: on main, how the app looks before this branch adds the button.
           if (missing) Object.assign(row, { failed: `there is no "${missing}" to press`, pictured: true })
         } catch (err) {

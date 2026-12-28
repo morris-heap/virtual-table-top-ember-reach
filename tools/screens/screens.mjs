@@ -13,7 +13,8 @@ export const rawImports = (path, code) =>
 // has one. `who` is the people whose view of it is pictured, or 'visitor' for someone who isn't signed in. `route` is the
 // screen's name in the router. `click` presses tabs or buttons, by their visible name, before the picture, or by
 // `{ css, name }` where the name comes from a GameSet, such as a card's. `view` is the
-// window's size, for a screen laid out another way on a phone.
+// window's size, for a screen laid out another way on a phone. `halfway` pictures only the window, scrolled halfway down,
+// for something that stays in view.
 const BOTH = ['gm', 'player']
 const PEEK = { css: '.ts-peek', name: 'peeking hand' }
 const CARD = { css: '.fan button', name: 'card in the hand' }
@@ -49,6 +50,7 @@ const MORE = { css: '.play-fold > summary', name: 'More on the sheet' }
 const NPC = { css: '.gallery:last-child .gallery-pick', name: 'an NPC in the People tab' }
 const REST = { css: '.table-panel > .table-fold:last-child > summary', name: 'what is folded in the Table panel' }
 const ADD = { css: '.play-tags button[aria-expanded]', name: 'Add beside what applies' }
+const STEPS = { css: '.cs-progress-bar', name: 'progress of the creation guide' }
 const PREMADE = { css: '.premade summary', name: 'Start from a pre-made character' }
 const DOORS = { css: '.stage-doors summary', name: 'doors' }
 const TOKENS = { css: '.stage-pieces summary', name: 'Tokens' }
@@ -96,6 +98,10 @@ export function screens(ids) {
     { name: 'character-edit', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], click: ['Edit'] },
     { name: 'character-phone', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], view: PHONE },
     { name: 'character-edit-phone', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], view: PHONE, click: ['Edit'] },
+    // The creation guide's progress, in view halfway down the sheet (VTTER-356), and its steps opened on a phone.
+    { name: 'character-edit-halfway', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], click: ['Edit'], halfway: true },
+    { name: 'character-edit-halfway-phone', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], view: PHONE, click: ['Edit'], halfway: true },
+    { name: 'character-edit-steps-phone', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], view: PHONE, click: ['Edit', STEPS] },
     // The rulebook over the page (VTTER-316), from its button and from the sheet's help.
     { name: 'character-new-rules', route: 'character', path: '/characters/new', who: ['player'], click: ['Rules', RULES_TOP] },
     { name: 'character-edit-rule', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], click: ['Edit', HELP, HELP_RULE, RULES_TOP] },

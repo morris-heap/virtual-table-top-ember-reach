@@ -26,16 +26,7 @@
   - button "Done"
   - paragraph: Level 1 · Stoneborn Anchor
   - heading "Bram Ashguard" [level=1]
-  - navigation "Character creation steps":
-    - button "1 Ancestry (done) ✓ Stoneborn"
-    - button "2 Calling (done) ✓ Anchor"
-    - button "3 Attributes (done) ✓ 0 points left"
-    - button "4 Background (done) ✓ Convoy marine"
-    - button "5 Skills (done) ✓ 7 of 7 ranks"
-    - button "6 Gear (done) ✓ Versatile weapon"
-    - button "7 Numbers (done) ✓ fill Grit & Ember"
-    - button "8 Oath (done) ✓ written"
-    - button "9 Spark (done) ✓ Gnaw"
+  - button "9 of 9 done."
   - region "Character":
     - text: Name
     - 'button "Help: Name"': "?"

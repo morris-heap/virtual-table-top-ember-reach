@@ -4,11 +4,12 @@
 import { useId, useState, type ReactNode } from 'react'
 import { evaluate } from '../../../api/src/sheet-formula.ts'
 import {
-  blankRow, canAct, canLower, canLowerRank, canRaise, canRaiseRank, creationSteps, isGuided, offeredItems, pointBuy, rankGrants, scopeOf, signed, tableOptions, topRank,
+  blankRow, canAct, canLower, canLowerRank, canRaise, canRaiseRank, isGuided, offeredItems, pointBuy, rankGrants, scopeOf, signed, tableOptions, topRank,
   withBonus, withItem, withPick, withRoll, withTableRow, type CharacterSheet, type Picked, type Row,
 } from '../engine/sheet.ts'
 import { fieldOf, sheetRules, type AddFrom, type Block, type Input, type Section, type SheetRules } from '../engine/sheetScreen.ts'
 import { holds, say, sayRow, type Scope, type Text } from '../engine/sheetText.ts'
+import CreationSteps from './CreationSteps.tsx'
 import { RowsField } from './GenericField.tsx'
 import Help from './Help.tsx'
 import { Entries, Line } from './SheetParts.tsx'
@@ -27,22 +28,6 @@ function F({ label, topic, at, className, id: fixed, children }: {
       <div className="cs-flabel"><label htmlFor={id}>{label}</label>{topic && <Help topic={topic} sheet={at.sheet} label={label} rules={at.rules} />}</div>
       {children(id)}
     </div>
-  )
-}
-
-function Steps({ sheet, rules }: { sheet: CharacterSheet; rules: SheetRules }) {
-  const steps = creationSteps(sheet, rules)
-  const next = steps.find(s => !s.done)?.id
-  return (
-    <nav className="cs-steps" aria-label="Character creation steps">
-      {steps.map((s, i) => (
-        <button key={s.id} type="button" className={`cs-step${s.done ? ' done' : ''}${s.id === next ? ' now' : ''}`}
-          aria-current={s.id === next ? 'step' : undefined}
-          onClick={() => document.getElementById(`cs-${s.id}`)?.focus()}>
-          <b>{i + 1} {s.title}{s.done && <span className="sr-only"> (done)</span>}</b>{s.summary}
-        </button>
-      ))}
-    </nav>
   )
 }
 
@@ -373,7 +358,7 @@ export default function SheetEdit({ sheet, change, error, portrait, rules = shee
 
   return (
     <div className="cs">
-      {guided && rules.steps.length > 0 && <Steps sheet={sheet} rules={rules} />}
+      {guided && rules.steps.length > 0 && <CreationSteps sheet={sheet} rules={rules} />}
 
       <section className="cs-panel cs-character" aria-label="Character">
         <div className="cs-identity">
