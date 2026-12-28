@@ -11,7 +11,7 @@ import { act, newBattle, offers, read, refusals } from './battle.ts'
 import { characterRow, loadFightRules } from './fight.ts'
 import { loadGameSet } from './load.ts'
 import { Run } from './run.ts'
-import { openSpace } from './space.ts'
+import { tableSpace } from './space.ts'
 import type { Answer, BattleState, LogEntry, Rng, Value } from './types.ts'
 
 type Obj = Record<string, unknown>
@@ -29,6 +29,8 @@ function definition(): Obj {
   return out
 }
 const engine = loadGameSet(definition())
+// A fight at the table with no map up: a rule that would move a token moves nobody.
+const space = tableSpace()
 const sides = turns.sides.fixed
 const DEFENSE = draft.tables.foe.rows['drift-raider'].defense
 const GRACE = 3
@@ -61,20 +63,20 @@ function fight(hero: Values = {}, foes: Values[] = [{}, {}], ally: Values = {}):
   return state
 }
 const of = (state: BattleState, id: string) => state.entities.find(e => e.id === id)!
-const value = (state: BattleState, id: string, name: string) => read(engine, state, openSpace, id, name)
+const value = (state: BattleState, id: string, name: string) => read(engine, state, space, id, name)
 const has = (state: BattleState, id: string, name: string) => of(state, id).conditions.some(c => c.name === name)
 const put = (state: BattleState, id: string, name: string) => { of(state, id).conditions.push({ name, carried: {} }); return state }
-const offered = (state: BattleState) => offers(engine, state, openSpace, 'hero').map(o => o.action)
+const offered = (state: BattleState) => offers(engine, state, space, 'hero').map(o => o.action)
 const notes = (state: BattleState) => state.log.filter((l): l is Extract<LogEntry, { kind: 'note' }> => l.kind === 'note' && l.text !== '').map(l => l.text)
 function take(state: BattleState, action: string, more: { target?: string; targets?: string[]; dice?: Dice; answers?: Answer[] } = {}): BattleState {
   const rng = faces(...more.dice ?? [])
-  const out = act(engine, state, openSpace, { entity: 'hero', action, target: more.target, targets: more.targets }, rng, more.answers)
+  const out = act(engine, state, space, { entity: 'hero', action, target: more.target, targets: more.targets }, rng, more.answers)
   if (out.pending) throw new Error(`Asked ${JSON.stringify(out.pending)}`)
   expect(rng.left(), 'dice left over').toBe(0)
   return out.state
 }
 function emit(state: BattleState, event: string, id: string): BattleState {
-  const run = new Run(engine, state, openSpace, faces())
+  const run = new Run(engine, state, space, faces())
   run.emit(event, run.entity(id))
   run.settle()
   return run.state
@@ -243,8 +245,9 @@ describe('the other Sparks\' Tricks (VTTER-359)', () => {
   const others = data.sparks.filter(s => s.name !== weave.name)
   // What a Trick can also do, where its text offers two things.
   const besides: Record<string, string[]> = { Foulwind: ['waft-back'], Shrimpfist: ['claw-strike'], Gnaw: ['eat-wood'] }
-  const actions = draft.actions as unknown as Record<string, { grantedBy: unknown; when: string; cost: { pay: Record<string, number> } }>
-  const ofSpark = (name: string) => Object.keys(actions).filter(id => (actions[id]!.grantedBy as { spark?: string }).spark === name)
+  const actions = draft.actions as unknown as Record<string, { grantedBy: unknown; when: string; points?: { budget: string }; cost: { pay: Record<string, number> } }>
+  const everything = (name: string) => Object.keys(actions).filter(id => (actions[id]!.grantedBy as { spark?: string }).spark === name)
+  const ofSpark = (name: string) => everything(name).filter(id => actions[id]!.points?.budget === 'trick' || id === 'claw-strike')
   const withSpark = (spark: string, more: Values = {}, foes?: Values[], ally?: Values) => fight({ spark, sparkStage: KINDLED, spirit: 2, might: 2, ...more }, foes, ally)
   /** The state once a turn of someone's is over. */
   const turnOver = (state: BattleState, id = 'hero') => { const next = emit(state, 'end-of-turn', id); next.turn.active = null; return next }
@@ -335,7 +338,7 @@ describe('the other Sparks\' Tricks (VTTER-359)', () => {
       expect(value(put(state, 'hero', 'countered'), 'hero', 'dodge')).toBe(dodge)
       const again = out({ fast: 2 })
       expect(offered(again)).not.toContain('carapace')
-      expect(refusals(engine, again, openSpace, 'hero', combat.turns.character.needs).find(r => r.action === 'carapace')?.why).toEqual(['Your claws are out already'])
+      expect(refusals(engine, again, space, 'hero', combat.turns.character.needs).find(r => r.action === 'carapace')?.why).toEqual(['Your claws are out already'])
     })
 
     it('makes a bare hand a d8, a better one stays as it is, and a weapon is no claw', () => {
@@ -386,13 +389,403 @@ describe('the other Sparks\' Tricks (VTTER-359)', () => {
     const slow = take(turnOf(withSpark('idle'), 'ally'), 'lull', { target: 'ally' })
     expect(value(slow, 'ally', 'stride')).toBe(-1)
     expect(value(turnOver(slow, 'ally'), 'ally', 'stride')).toBe(0)
-    const moved = act(engine, slow, openSpace, { entity: 'ally', action: 'move' }, faces()).state
+    const moved = act(engine, slow, space, { entity: 'ally', action: 'move' }, faces()).state
     expect(value(moved, 'ally', 'stride')).toBe(0)
     expect(offered(withSpark('idle')).includes('lull')).toBe(true)
   })
 
   it('has a range for everything it aims', () => {
     const aims = combat.aims.actions as Record<string, unknown>
-    for (const { name } of others) for (const id of ofSpark(name)) if (/\btarget\b/.test(actions[id]!.when)) expect(aims[id], id).toBeDefined()
+    for (const { name } of others) for (const id of everything(name)) if (/\b(target|hurt)\b/.test(actions[id]!.when)) expect(aims[id], id).toBeDefined()
+  })
+})
+
+describe('the other Sparks\' Techniques (VTTER-359)', () => {
+  const others = data.sparks.filter(s => s.name !== weave.name)
+  const actions = draft.actions as unknown as Record<string, { grantedBy: { spark?: string }; when: string; points?: { budget: string; extra: number; pieces: Record<string, number> }; cost?: { pay: Record<string, number> } }>
+  // Those that answer something the rules do are asked about there and then, so nobody has to find a button in time.
+  const asked = ['brace', 'push-on', 'rise-again']
+  // What a Technique can also do, where its text offers two things, and what ends a cost that says how it ends.
+  const besides: Record<string, string[]> = { Soup: ['pour-on-a-thing'], Gnaw: ['gnaw-it-down'] }
+  const ofSpark = (name: string) => Object.keys(actions).filter(id => actions[id]!.grantedBy.spark === name && (actions[id]!.points?.budget.startsWith('technique') || id === 'gnaw-it-down'))
+  const about = (id: string) => others.flatMap(s => s.techniques).find(t => slug(t.name) === id)!
+  const spends = (id: string) => Number(/(\d+) Ember/.exec(about(id).cost)![1])
+  const EMBER = 6
+  /** A Burning character with this Spark, every Attribute the same so one roll fits any Spark. */
+  const withSpark = (spark: string, more: Values = {}, foes?: Values[], ally?: Values) =>
+    fight({ spark, lore: GRACE, spirit: GRACE, presence: GRACE, might: GRACE, wits: GRACE, actions: 1, fast: 1, ...more }, foes, { grit: 10, ...ally })
+  const at = (over: number, dc = DEFENSE) => d20(dc, over)
+  const turnOver = (state: BattleState, id = 'hero') => { const next = emit(state, 'end-of-turn', id); next.turn.active = null; return next }
+  const turnStarts = (state: BattleState, id = 'hero') => { state.turn.active = id; return emit(state, 'start-of-turn', id) }
+  const grit = (state: BattleState, id: string) => Number(value(state, id, 'grit'))
+  const woundsIn = (...attributes: string[]) => attributes.map(attribute => ({ attribute })) as unknown as Value
+  /** Runs someone else's action, or an effect on someone, with chosen dice and answers. */
+  function run(state: BattleState, effect: string, on: string, dice: Dice, answers: Answer[] = [], by = 'foe1', amount?: number): BattleState {
+    const rng = faces(...dice)
+    const r = new Run(engine, state, space, rng, answers)
+    r.applyEffect(effect, { self: r.entity(on), actor: r.entity(by), locals: new Map(), ...(amount === undefined ? {} : { amount }) })
+    r.settle()
+    expect(rng.left(), 'dice left over').toBe(0)
+    return r.state
+  }
+
+  it.each(others)('$name has each of its Techniques from Burning on, for nobody else, and none while it is countered', ({ name, techniques }) => {
+    const mine = ofSpark(name)
+    expect([...mine, ...techniques.map(t => slug(t.name)).filter(id => asked.includes(id))].sort()).toEqual([...techniques.map(t => slug(t.name)), ...besides[name] ?? []].sort())
+    const open = (state: BattleState) => offered(state).filter(a => mine.includes(a)).sort()
+    const all = mine.filter(a => a !== 'gnaw-it-down').sort()
+    for (const stage of [BURNING, IGNITED]) expect(open(withSpark(slug(name), { sparkStage: stage }))).toEqual(all)
+    expect(open(withSpark(slug(name), { sparkStage: KINDLED }))).toEqual([])
+    expect(open(withSpark(weave.name.toLowerCase()))).toEqual([])
+    expect(open(put(withSpark(slug(name)), 'hero', 'countered'))).toEqual([])
+    expect(open(put(withSpark(slug(name)), 'hero', 'stunned'))).toEqual([])
+  })
+
+  it.each(others)('$name\'s Techniques take what the catalogue says, and keep to its budget', ({ name, techniques }) => {
+    const slots: Record<string, string> = { Action: 'actions', Fast: 'fast', Reaction: 'reactions' }
+    for (const t of techniques.filter(x => !asked.includes(slug(x.name)))) {
+      const { cost, points } = actions[slug(t.name)]!
+      expect(cost!.pay, t.name).toEqual({ [slots[t.cost.split(' · ')[0]!]!]: 1 })
+      expect(points!.budget, t.name).toBe(`technique-${spends(slug(t.name))}`)
+      const total = Object.values(points!.pieces).reduce((a, b) => a + b, 0)
+      expect(total, t.name).toBeLessThanOrEqual((draft.budgets as Record<string, number>)[points!.budget]! + points!.extra)
+      const none = withSpark(slug(name), { [slots[t.cost.split(' · ')[0]!]!]: 0 })
+      expect(offered(none), t.name).not.toContain(slug(t.name))
+    }
+  })
+
+  // Each that tests against one foe: its dice after the d20 on a clean hit, the damage it deals, and the dice its cost rolls.
+  const single: [string, string, 'resolve' | 'defense', Dice, number, Dice, Answer[]][] = [
+    ['soup', 'quench', 'defense', [], 0, [], []],
+    ['foulwind', 'choke', 'resolve', [], 0, [], []],
+    ['foulwind', 'souring', 'resolve', [], 0, [], []],
+    ['null', 'hollow', 'resolve', [], 0, [], ['warmth']],
+    ['null', 'severance', 'resolve', [], 0, [], ['warmth']],
+    ['rebirth', 'pyre', 'defense', [[3, 8], [4, 8]], 7, [], []],
+    ['shrimpfist', 'shockwave', 'defense', [[3, 8], [4, 8]], 7, [[2, 4]], []],
+    ['shrimpfist', 'cavitation', 'defense', [[3, 8], [4, 8]], 7, [[2, 4]], []],
+    ['overdrive', 'follow-through', 'defense', [[3, 8], [4, 8]], 7, [], []],
+    ['overdrive', 'desperation', 'defense', [[3, 8], [4, 8]], 7, [], []],
+    ['gnaw', 'rend', 'defense', [[3, 8], [4, 8]], 7, [], []],
+    ['gnaw', 'lockjaw', 'defense', [[3, 6], [4, 6]], 7, [], []],
+    ['idle', 'drag', 'resolve', [], 0, [[4, 6]], []],
+    ['idle', 'lag', 'resolve', [], 0, [[4, 6]], []],
+  ]
+  const lands: Record<string, string> = {
+    quench: 'rooted', choke: 'frightened', hollow: 'blinded', severance: 'severed', rend: 'rent', lockjaw: 'grabbed', drag: 'pinned', lag: 'stunned',
+  }
+
+  it.each(single)('%s: %s against its %s, on a hit, a Glancing hit, a miss and a critical', (spark, action, against, damage, dealt, after, answers) => {
+    // A Resolve apart from the Defense, so the wrong one would show.
+    const dc = against === 'resolve' ? DEFENSE + 2 : DEFENSE
+    const use = (d: [number, number], dice: Dice) => take(withSpark(spark, {}, [{ resolve: DEFENSE + 2 }, {}]), action, { target: 'foe1', dice: [d, ...dice, ...after], answers })
+    const hit = use(at(0, dc), damage)
+    expect([40 - grit(hit, 'foe1'), value(hit, 'hero', 'ember')]).toEqual([dealt, EMBER - spends(action)])
+    if (lands[action]) expect(has(hit, 'foe1', lands[action]!)).toBe(true)
+    const glancing = use(at(-1, dc), damage)
+    expect(40 - grit(glancing, 'foe1')).toBe(Math.floor(dealt / 2))
+    if (lands[action]) expect(has(glancing, 'foe1', lands[action]!)).toBe(false)
+    const miss = use(at(-4, dc), [])
+    expect([grit(miss, 'foe1'), notes(miss).join()]).toEqual([40, expect.stringContaining('misses')])
+    if (lands[action]) expect(has(miss, 'foe1', lands[action]!)).toBe(false)
+    if (dealt) expect(40 - grit(use([20, 20], damage), 'foe1')).toBe(dealt * 2)
+    expect(value(miss, 'hero', 'ember')).toBe(EMBER - spends(action))
+  })
+
+  it.each([['choke', 'foulwind', 'frightened'], ['hollow', 'null', 'blinded'], ['quench', 'soup', 'rooted'], ['drag', 'idle', 'pinned'], ['lag', 'idle', 'stunned'], ['severance', 'null', 'severed']])(
+    '%s lasts to the end of the foe\'s next turn', (action, spark, condition) => {
+      const state = take(withSpark(spark), action, { target: 'foe1', dice: [at(0), ...(spark === 'idle' ? [[4, 6]] as Dice : [])], answers: spark === 'null' ? ['voice'] : [] })
+      expect(has(turnOver(state), 'foe1', condition)).toBe(true)
+      expect(has(turnOver(turnOver(state), 'foe1'), 'foe1', condition)).toBe(false)
+    })
+
+  // Each that catches everyone in an area: one roll, each foe against its own number.
+  const zones: [string, string, 'resolve' | 'defense', number, string | null, Dice, Answer[]][] = [
+    ['foulwind', 'miasma', 'resolve', 0, 'blinded', [], []], ['rebirth', 'flashover', 'defense', 2, 'blinded', [], []],
+    ['shrimpfist', 'concussion', 'defense', 2, 'prone', [[2, 4]], []], ['gnaw', 'splinters', 'defense', 2, null, [], []],
+    ['idle', 'stillness', 'resolve', 0, 'rooted', [[4, 6]], []],
+  ]
+  it.each(zones)('%s: %s makes one Spark Test for everyone caught', (spark, action, against, dice, condition, after) => {
+    const foes = [{}, { [against]: DEFENSE + 1 }]
+    const state = take(withSpark(spark, {}, foes), action, { targets: ['foe1', 'foe2'], dice: [at(0), ...Array.from({ length: dice }, (): [number, number] => [3, 6]), ...after] })
+    expect([grit(state, 'foe1'), grit(state, 'foe2')]).toEqual([40 - dice * 3, 40])
+    if (condition) expect([has(state, 'foe1', condition), has(state, 'foe2', condition)]).toEqual([true, false])
+    expect(value(state, 'hero', 'ember')).toBe(EMBER - spends(action))
+  })
+
+  it.each(zones)('%s: %s takes seven foes, each on a critical', (spark, action, _against, dice, _condition, after) => {
+    const foes = Array.from({ length: 7 }, () => ({}))
+    const state = take(withSpark(spark, { white: 3 }, foes), action, {
+      targets: foes.map((_, i) => `foe${i + 1}`), dice: [[20, 20], ...Array.from({ length: dice * 7 }, (): [number, number] => [3, 6]), ...after],
+    })
+    expect(grit(state, 'foe7')).toBe(40 - dice * 3 * 2)
+    // A Strong success Stokes one chip, however many it catches.
+    expect(Number(value(state, 'hero', 'heat'))).toBeGreaterThan(3)
+  })
+
+  // Every one of them made a clean hit: the most any level can hold the Heat for.
+  const CLEAN = 7
+  it.each(zones)('%s: %s asks about each near miss of seven foes, and still fits in one go', (spark, action, against, dice, _condition, after) => {
+    const foes = Array.from({ length: 7 }, () => ({ [against]: DEFENSE + 1 }))
+    const state = take(withSpark(spark, { white: CLEAN * 2, bet: 'white', bettor: 'hero' }, foes), action, {
+      targets: foes.map((_, i) => `foe${i + 1}`), dice: [at(-1), [1, 4], ...Array.from({ length: dice * CLEAN }, (): [number, number] => [3, 6]), ...after], answers: Array.from({ length: CLEAN }, () => 'clean'),
+    })
+    expect([grit(state, 'foe1'), grit(state, 'foe7')]).toEqual([40 - dice * 3, 40 - dice * 3])
+    expect(value(state, 'hero', 'white')).toBe(0)
+  })
+
+  it('drops Minions from a swarm: one a hit, two on a Strong success, and all of them from an area', () => {
+    const swarm = { swarm: true, grit: 5 }
+    const hit = (over: number) => grit(take(withSpark('rebirth', {}, [swarm]), 'pyre', { target: 'foe1', dice: [at(over), [8, 8], [8, 8]] }), 'foe1')
+    expect([hit(0), hit(5)]).toEqual([4, 3])
+    const burst = take(withSpark('rebirth', {}, [swarm, {}]), 'flashover', { targets: ['foe1', 'foe2'], dice: [at(0), [1, 6], [1, 6], [1, 6], [1, 6]] })
+    expect([burst.entities.some(e => e.id === 'foe1' && e.inPlay), grit(burst, 'foe2')]).toEqual([false, 38])
+  })
+
+  it('Gutters: a Technique with too little Ember costs a Wound for each point', () => {
+    const state = take(withSpark('null', { ember: 1 }), 'severance', { target: 'foe1', dice: [[2, 6], at(4)], answers: ['warmth'] })
+    expect([value(state, 'hero', 'ember'), (value(state, 'hero', 'wounds') as unknown as unknown[]).length]).toEqual([0, 1])
+  })
+
+  it.each([
+    ['soup', 'pour-on-a-thing', 'a door or a cart wheel', [], []], ['soup', 'slick', 'Difficult terrain', [], []], ['null', 'unmake', 'falls into the void', [], ['warmth']],
+    ['gnaw', 'through', 'crawl through', [], []], ['gnaw', 'barricade', 'cover', [], []], ['idle', 'drift', 'ranged attacks', [[4, 6]], []],
+  ] as [string, string, string, Dice, Answer[]][])('%s: %s says what the table applies, and still takes its Ember', (spark, action, says, dice, answers) => {
+    const state = take(withSpark(spark), action, { dice, answers })
+    expect(notes(state)[0]).toContain(says)
+    expect(value(state, 'hero', 'ember')).toBe(EMBER - (action === 'pour-on-a-thing' ? spends('pour') : spends(action)))
+    expect(state.entities.filter(e => e.id !== 'hero')).toEqual(withSpark(spark).entities.filter(e => e.id !== 'hero'))
+  })
+
+  describe('Soup', () => {
+    it('Pour: -2 Defense, with no Test', () => {
+      const state = take(withSpark('soup'), 'pour', { target: 'foe1' })
+      expect([value(state, 'foe1', 'defense'), value(state, 'foe2', 'defense')]).toEqual([DEFENSE - 2, DEFENSE])
+      expect(value(turnOver(turnOver(state), 'foe1'), 'foe1', 'defense')).toBe(DEFENSE - 2)
+    })
+
+    it.each([['d4', 'd6'], ['d6', 'd8'], ['d8', 'd8'], ['out', 'd4']])('Broth: 2d6 + Lore, and a Supply die at %s goes to %s', (supply, next) => {
+      const state = take(withSpark('soup', {}, undefined, { supply }), 'broth', { target: 'ally', dice: [[3, 6], [4, 6]] })
+      expect([grit(state, 'ally'), value(state, 'ally', 'supply')]).toEqual([10 + 7 + GRACE, next])
+      // Whoever cooks goes hungry.
+      expect(value(state, 'hero', 'supply')).toBe('d6')
+    })
+
+    it('Reduce: everyone in the zone falls Prone, friends and yourself too', () => {
+      const state = take(withSpark('soup'), 'reduce', { targets: ['foe1', 'ally', 'hero'] })
+      expect(['foe1', 'foe2', 'ally', 'hero'].map(id => has(state, id, 'prone'))).toEqual([true, false, true, true])
+      expect(value(state, 'hero', 'supply')).toBe('d6')
+    })
+
+    it('Always hungry: a step a Technique, and a Peril on Might and Grace Tests until it is back at d8', () => {
+      let state = take(withSpark('soup', { actions: 5, weapon: 'light' }), 'slick')
+      take(state, 'attack', { target: 'foe1', dice: [[2, 20], [1, 4]] })
+      take(state, 'test', { answers: ['grace', 0, 12], dice: [[2, 20], [1, 4]] })
+      take(state, 'test', { answers: ['wits', 0, 12], dice: [[2, 20]] })
+      for (const left of ['d4', 'out', 'out']) { state = take(state, 'slick'); expect(value(state, 'hero', 'supply')).toBe(left) }
+      take(withSpark('soup', { supply: 'd8', weapon: 'light' }), 'attack', { target: 'foe1', dice: [[2, 20]] })
+      // Only this Spark's cost makes a short Supply die hurt.
+      take(withSpark('gnaw', { supply: 'd4', weapon: 'light' }), 'attack', { target: 'foe1', dice: [[2, 20]] })
+    })
+  })
+
+  describe('Foulwind', () => {
+    const dodges = (state: BattleState, id: string, plunder: boolean) => run(state, 'dodge', id, [[19, 20], ...(plunder ? [[1, 4]] as Dice : [])])
+
+    it('Shroud: attacks from outside take a Peril until the end of your next turn, and one in Reach doesn\'t', () => {
+      const cloud = (attackRange: string) => take(withSpark('foulwind', {}, [{ attackRange }]), 'shroud', { targets: ['hero', 'ally'] })
+      for (const id of ['hero', 'ally']) { dodges(cloud('far'), id, true); dodges(cloud('reach'), id, false) }
+      const later = turnOver(cloud('far'))
+      expect(has(later, 'ally', 'shrouded')).toBe(true)
+      later.turn.active = 'hero'
+      expect(has(turnOver(later), 'ally', 'shrouded')).toBe(false)
+    })
+
+    it('Choke: a Frightened foe attacks with a Peril', () => {
+      dodges(take(withSpark('foulwind'), 'choke', { target: 'foe1', dice: [at(0)] }), 'ally', true)
+    })
+
+    it('Souring: each ally\'s next Test against that foe gains a Plunder, once, and yours don\'t', () => {
+      const state = take(withSpark('foulwind', { actions: 2, weapon: 'light' }, undefined, { weapon: 'light', actions: 3 }), 'souring', { target: 'foe1', dice: [at(0)] })
+      take(structuredClone(state), 'attack', { target: 'foe1', dice: [[2, 20]] })
+      state.turn.active = 'ally'
+      const swing = (s: BattleState, target: string, dice: Dice) => act(engine, s, space, { entity: 'ally', action: 'attack', target }, faces(...dice)).state
+      const other = swing(structuredClone(state), 'foe2', [[2, 20]])
+      const first = swing(other, 'foe1', [[2, 20], [1, 4]])
+      swing(first, 'foe1', [[2, 20]])
+    })
+
+    it('Everyone smells you: a Peril on Presence Tests, and no hiding, for the scene', () => {
+      const state = take(withSpark('foulwind', { fast: 2, talents: ['vanish'], actions: 2 }), 'blast')
+      expect(offered(state)).not.toContain('hide')
+      expect(offered(state)).not.toContain('vanish')
+      expect(offered(withSpark('foulwind'))).toContain('hide')
+      take(state, 'test', { answers: ['presence', 0, 12], dice: [[2, 20], [1, 4]] })
+      take(state, 'choke', { target: 'foe1', dice: [[2, 20], [1, 4]] })
+      take(state, 'test', { answers: ['wits', 0, 12], dice: [[2, 20]] })
+      expect(refusals(engine, state, space, 'hero', combat.turns.character.needs).find(r => r.action === 'hide')?.why).toEqual(['Everyone can smell you'])
+    })
+  })
+
+  describe('Null', () => {
+    it.each([['null', 'swallow'], ['idle', 'slack']])('%s: %s is +3 Dodge against one attack, on anyone\'s turn, for you or an ally', (spark, action) => {
+      for (const target of ['hero', 'ally']) {
+        const before = withSpark(spark)
+        before.turn.active = 'foe1'
+        const state = take(before, action, { target, dice: spark === 'idle' ? [[4, 6]] : [], answers: spark === 'null' ? ['warmth'] : [] })
+        expect(Number(value(state, target, 'dodge'))).toBe(Number(value(before, target, 'dodge')) + 3)
+        expect([value(state, 'hero', 'reactions'), value(state, 'hero', 'ember')]).toEqual([0, EMBER - 1])
+        expect(value(run(state, 'dodge', target, [[19, 20]]), target, 'dodge')).toBe(value(before, target, 'dodge'))
+        // One nobody attacked is gone when the round is.
+        expect(value(emit(state, 'end-of-round', target), target, 'dodge')).toBe(value(before, target, 'dodge'))
+      }
+    })
+
+    it('takes your warmth or your voice, whichever you pick, then the other, then nothing more', () => {
+      let state = take(withSpark('null', { actions: 3 }), 'unmake', { answers: ['warmth'] })
+      expect([has(state, 'hero', 'warmth-gone'), has(state, 'hero', 'voice-gone')]).toEqual([true, false])
+      state = take(state, 'unmake')
+      expect(has(state, 'hero', 'voice-gone')).toBe(true)
+      expect(notes(take(state, 'unmake')).at(-1)).toContain('already')
+    })
+
+    it('no voice, no spells, unless you know Quiet Casting', () => {
+      const silent = (talents: string[]) => put(withSpark('null', { casting: 'lore', spells: ['ember-bolt'], talents }), 'hero', 'voice-gone')
+      expect(offered(silent([]))).not.toContain('ember-bolt')
+      expect(offered(silent(['quiet-casting']))).toContain('ember-bolt')
+    })
+  })
+
+  describe('Rebirth', () => {
+    it('Cauterize: 2d6 + Spirit, or one Wound off an ally with no Grit missing, and nobody who needs neither', () => {
+      expect(grit(take(withSpark('rebirth'), 'cauterize', { target: 'ally', dice: [[3, 6], [4, 6]] }), 'ally')).toBe(10 + 7 + GRACE)
+      const whole = { grit: 30, maxGrit: 30 }
+      const state = take(withSpark('rebirth', {}, undefined, { ...whole, wounds: woundsIn('might', 'wits') }), 'cauterize', { target: 'ally', answers: ['wits'] })
+      expect(value(state, 'ally', 'wounds')).toEqual(woundsIn('might'))
+      expect(offered(withSpark('rebirth', {}, undefined, whole))).not.toContain('cauterize')
+    })
+
+    const falls = (more: Values, answers: Answer[], dice: Dice = []) =>
+      run(withSpark('rebirth', { grit: 0, wounds: woundsIn('might', 'might'), ...more }), 'damage', 'hero', [[1, 6], ...dice], answers, 'foe1', 5)
+
+    it('Rise Again: up at Spirit + stage with a Wound slot clear, once an adventure', () => {
+      const state = falls({}, ['yes'])
+      expect([has(state, 'hero', 'down'), grit(state, 'hero'), value(state, 'hero', 'ember'), value(state, 'hero', 'reactions')]).toEqual([false, GRACE + BURNING, EMBER - 2, 0])
+      expect([value(state, 'hero', 'wounds'), value(state, 'hero', 'riseSpent')]).toEqual([woundsIn('might', 'might'), true])
+    })
+
+    it.each([[{ ember: 1 }], [{ reactions: 0 }], [{ riseSpent: true }], [{ sparkStage: KINDLED }], [{ spark: 'gnaw' }]])('Rise Again isn\'t asked about with %j', more => {
+      expect(has(falls(more, []), 'hero', 'down')).toBe(true)
+    })
+
+    it('goes Down when you say no', () => {
+      const state = falls({}, ['no'])
+      expect([has(state, 'hero', 'down'), value(state, 'hero', 'ember'), value(state, 'hero', 'riseSpent')]).toEqual([true, EMBER, false])
+    })
+  })
+
+  describe('Shrimpfist', () => {
+    const struck = (more: Values, dice: Dice, answers: Answer[] = []) => run(withSpark('shrimpfist', more, [{ damageDice: 'd8', damageBonus: 0 }]), 'dodge', 'hero', dice, answers)
+
+    it('Brace: half the damage of an attack that hits you, rounded down, then the cost', () => {
+      const state = struck({}, [[2, 20], [7, 8], [2, 4]], ['yes'])
+      expect([grit(state, 'hero'), value(state, 'hero', 'ember'), value(state, 'hero', 'reactions')]).toEqual([30 - 3 - 2, EMBER - 1, 0])
+      expect(grit(struck({}, [[2, 20], [7, 8]], ['no']), 'hero')).toBe(23)
+    })
+
+    it.each([[{ reactions: 0 }], [{ sparkStage: KINDLED }], [{ spark: 'gnaw' }]])('Brace isn\'t asked about with %j', more => {
+      expect(grit(struck(more, [[2, 20], [7, 8]]), 'hero')).toBe(23)
+    })
+
+    it('Pistol Strike: 3d8 with a Plunder', () => {
+      const state = take(withSpark('shrimpfist'), 'pistol-strike', { target: 'foe1', dice: [at(-1), [1, 4], [1, 8], [2, 8], [3, 8], [1, 4]] })
+      expect(grit(state, 'foe1')).toBe(40 - 6)
+    })
+
+    it('Hands crack: 1d4 Grit that no healing gives back until you rest, and never a Wound', () => {
+      const state = take(withSpark('shrimpfist', { grit: 20 }), 'shockwave', { target: 'foe1', dice: [at(-4), [3, 4]] })
+      expect(grit(state, 'hero')).toBe(17)
+      expect(grit(run(state, 'heal', 'hero', [], [], 'ally', 30), 'hero')).toBe(27)
+      const rested = take(state, 'long-rest', { answers: ['outdoors'] })
+      expect([grit(rested, 'hero'), value(rested, 'hero', 'cracks')]).toEqual([30, 0])
+      const empty = take(withSpark('shrimpfist', { grit: 0 }), 'shockwave', { target: 'foe1', dice: [at(-4), [3, 4]] })
+      expect([grit(empty, 'hero'), value(empty, 'hero', 'wounds')]).toEqual([0, []])
+    })
+  })
+
+  describe('Overdrive', () => {
+    it('Push On: 1d6 + Grace back and +1 Dodge to the end of your next turn, when you take damage', () => {
+      const before = withSpark('overdrive')
+      const state = run(before, 'damage', 'hero', [[4, 6]], ['yes'], 'foe1', 10)
+      expect([grit(state, 'hero'), value(state, 'hero', 'ember'), value(state, 'hero', 'reactions')]).toEqual([30 - 10 + 4 + GRACE, EMBER - 1, 0])
+      expect(value(state, 'hero', 'dodge')).toBe(GRACE + 1)
+      expect(grit(run(before, 'damage', 'hero', [], ['no'], 'foe1', 10), 'hero')).toBe(20)
+      expect(grit(run(withSpark('overdrive', { reactions: 0 }), 'damage', 'hero', [], [], 'foe1', 10), 'hero')).toBe(20)
+    })
+
+    it('Desperation: a damage die more for each Wound', () => {
+      const state = take(withSpark('overdrive', { wounds: woundsIn('might', 'wits') }), 'desperation', { target: 'foe1', dice: [at(0), [1, 8], [2, 8], [3, 8], [4, 8]] })
+      expect(grit(state, 'foe1')).toBe(40 - 10)
+    })
+
+    it('Afterimage: attacks on you take a Peril and you pass through foes, until the end of your next turn', () => {
+      const state = take(withSpark('overdrive'), 'afterimage')
+      run(state, 'dodge', 'hero', [[19, 20], [1, 4]])
+      run(state, 'dodge', 'ally', [[19, 20]])
+      expect(value(state, 'hero', 'passes')).toBe(true)
+      const next = turnOver(state)
+      next.turn.active = 'hero'
+      expect([value(next, 'hero', 'passes'), value(turnOver(next), 'hero', 'passes')]).toEqual([true, false])
+    })
+
+    it('Rush needs your feet under you', () => {
+      for (const c of ['rooted', 'pinned', 'grabbed', 'prone']) expect(offered(put(withSpark('overdrive'), 'hero', c)), c).not.toContain('rush')
+    })
+
+    it('You crash: the next Action goes, this turn\'s if it is still there, or the next turn\'s', () => {
+      expect(value(take(withSpark('overdrive'), 'rush'), 'hero', 'actions')).toBe(0)
+      const swung = take(withSpark('overdrive'), 'follow-through', { target: 'foe1', dice: [at(-4)] })
+      expect(notes(swung).at(-1)).toContain('next Action')
+      const next = turnStarts(turnOver(swung))
+      expect(['actions', 'fast', 'moves', 'crashes'].map(p => value(next, 'hero', p))).toEqual([0, 1, 1, 0])
+      expect(value(turnStarts(turnOver(next)), 'hero', 'actions')).toBe(1)
+    })
+  })
+
+  describe('Gnaw', () => {
+    it('Rend: -1 Defense for the scene', () => {
+      const state = take(withSpark('gnaw'), 'rend', { target: 'foe1', dice: [at(0), [1, 8], [1, 8]] })
+      expect(value(turnOver(turnOver(state), 'foe1'), 'foe1', 'defense')).toBe(DEFENSE - 1)
+    })
+
+    it('Lockjaw: says how to escape, and lets go when the foe is no longer Grabbed', () => {
+      const state = take(withSpark('gnaw'), 'lockjaw', { target: 'foe1', dice: [at(0), [1, 6], [1, 6]] })
+      expect(notes(state).join()).toContain(`escape DC ${10 + GRACE + BURNING}`)
+      expect(has(state, 'foe1', 'lockjaw')).toBe(true)
+      const r = new Run(engine, state, space, faces())
+      r.removeCondition(r.entity('foe1'), 'grabbed')
+      r.settle()
+      expect(has(r.state, 'foe1', 'lockjaw')).toBe(false)
+    })
+
+    it('Teeth keep growing: a Peril on Presence Tests until you gnaw something, or eat wood', () => {
+      const state = take(withSpark('gnaw', { fast: 2 }), 'through')
+      take(state, 'test', { answers: ['presence', 0, 12], dice: [[2, 20], [1, 4]] })
+      take(state, 'test', { answers: ['might', 0, 12], dice: [[2, 20]] })
+      for (const done of [take(state, 'gnaw-it-down'), take(state, 'eat-wood', { dice: [[1, 6]] })]) {
+        take(done, 'test', { answers: ['presence', 0, 12], dice: [[2, 20]] })
+        expect(offered(done)).not.toContain('gnaw-it-down')
+      }
+    })
+  })
+
+  it('Drowsiness: on a 1 you lose your next turn, and only that one', () => {
+    const drift = (face: number) => take(withSpark('idle'), 'drift', { dice: [[face, 6]] })
+    const lost = drift(1)
+    expect(value(lost, 'hero', 'actions')).toBe(1)
+    const next = turnStarts(turnOver(lost))
+    expect(['actions', 'fast', 'moves'].map(p => value(next, 'hero', p))).toEqual([0, 0, 0])
+    expect(value(turnStarts(turnOver(next)), 'hero', 'actions')).toBe(1)
+    expect(value(turnStarts(turnOver(drift(2))), 'hero', 'actions')).toBe(1)
   })
 })

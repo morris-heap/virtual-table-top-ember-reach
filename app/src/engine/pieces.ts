@@ -5,6 +5,7 @@ import { gameSetOf, findGameSet } from './gameSets.ts'
 import { distance, hexCount, neighbours, type Grid } from './hex.ts'
 import { isSecret, joinsCombat, onEdges, typeDef, typesOfKind, type MapDoc, type MapObject } from './mapModel.ts'
 import { canCross, hexCost, reachable } from './mapRules.ts'
+import { disc } from './reach.ts'
 import { readPieceRules, type PieceRules, type RangeBand } from './pieceRules.ts'
 import { decodeRuns } from './runs.ts'
 
@@ -63,7 +64,11 @@ export function closedHexes(rules: PieceRules, map: PieceMap): Set<number> {
 }
 
 /** What occupancy needs of a token. Characters and Entities that aren't hostile are on one side. */
-export interface Standing { id: string; kind: 'character' | 'entity'; at: number | null; tone?: string; flags?: readonly string[] }
+export interface Standing {
+  id: string; kind: 'character' | 'entity'; at: number | null; tone?: string; flags?: readonly string[]
+  /** Its Move passes through anyone for now (VTTER-359), though it can't end where they stand. */
+  passes?: boolean
+}
 /** The mark that says a token is out of play, if the GameSet has one (VTTER-306). */
 export const outMark = (rules: PieceRules) => rules.marks.find(m => m.out)
 export const isOut = (rules: PieceRules, p: Pick<Standing, 'flags'>): boolean => {
@@ -79,7 +84,7 @@ const hostile = (p: Standing) => p.kind === 'entity' && p.tone === 'hostile'
 export function obstacles(rules: PieceRules, pieces: readonly Standing[], mover: Standing): { taken: Set<number>; blocked: Set<number> } {
   const others = pieces.filter(p => p.id !== mover.id && p.at !== null)
   const { pass, out } = rules.occupancy
-  const standing = others.filter(p => out === 'fills' || !isOut(rules, p))
+  const standing = mover.passes ? [] : others.filter(p => out === 'fills' || !isOut(rules, p))
   return {
     taken: new Set(others.filter(p => fillsHex(rules, p)).map(p => p.at!)),
     blocked: new Set(standing.filter(p => pass === 'none' || (pass === 'allies' && hostile(p) !== hostile(mover))).map(p => p.at!)),
@@ -106,6 +111,35 @@ export function canMove(
   rules: PieceRules, map: PieceMap, from: number, to: number, speed: number, around?: { taken: Set<number>; blocked: Set<number> },
 ): boolean {
   return (rules.movement === 'hex' && to === from) || moves(rules, map, from, speed, around).has(to)
+}
+
+/** How far a rule moves a token, other than by its own Move (VTTER-359): `hexes` far, straight there or on foot. */
+export interface Carry {
+  hexes: number
+  jumps?: boolean
+  /** Someone else moves them, so slow ground doesn't hold them back. */
+  thrown?: boolean
+  /** They end farther from this hex than they were. */
+  away?: number
+}
+
+/** Every hex a rule may move a token to: somewhere free that a player's move could end in, never the one it is in. */
+export function carriedTo(rules: PieceRules, map: PieceMap, from: number, by: Carry, around: { taken: Set<number>; blocked: Set<number> }): number[] {
+  const closed = closedHexes(rules, map)
+  const open = (hex: number) => hex !== from && !around.taken.has(hex) && !closed.has(hex) && hexCost(map, hex) !== null
+  const walk = (): Iterable<number> => {
+    if (!by.thrown) return moves(rules, map, from, by.hexes, around).keys()
+    const seen = new Map([[from, 0]])
+    for (const [hex, gone] of seen) {
+      if (gone >= by.hexes) continue
+      for (const n of neighbours(map, hex)) {
+        if (!seen.has(n) && !around.blocked.has(n) && !closed.has(n) && hexCost(map, n) !== null && canCross(map, hex, n)) seen.set(n, gone + 1)
+      }
+    }
+    return seen.keys()
+  }
+  const { away } = by
+  return [...(by.jumps ? disc(map, from, by.hexes) : walk())].filter(hex => open(hex) && (away === undefined || distance(map, hex, away) > distance(map, from, away)))
 }
 
 /** The nearest hex to `from` that one can walk to, outside `closed`, and nobody is in, or null if there is none. */

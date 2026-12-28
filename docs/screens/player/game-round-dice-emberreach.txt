@@ -18,15 +18,19 @@
   - heading "The next round (Emberreach)" [level=1]
   - button "Rules"
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000039/settings
+    - /url: /games/00000000-0000-4000-8000-000000000042/settings
   - button "Robin Hart"
   - group "Turn":
-    - text: Your move Round 2
+    - text: Round 2
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: next, Jack of Hearts"'
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, Joker"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: 2 turns away, 2 of Hearts"'
+        - 'button "Bram Ashguard: 2 turns away, Ace of Spades"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 7 of Hearts"'
+      - listitem:
+        - 'button "Bram Ashguard: 4 turns away, 4 of Spades"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -113,20 +117,24 @@
       - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your sleeve": Empty
   - group "Your chips":
-    - text: Chips 6 / 6 · 10 Heat
-    - 'button "White: 3"'
+    - text: Chips 6 / 6 · 8 Heat
+    - 'button "White: 4"'
     - 'button "Red: 2"'
-    - 'button "Blue: 1"'
+    - 'button "Blue: 0"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 0" [disabled]'
+    - 'button "White: 1" [disabled]'
     - 'button "Red: 0" [disabled]'
-    - 'button "Blue: 1" [disabled]'
+    - 'button "Blue: 0" [disabled]'
   - group "Your hand":
     - list "Your cards":
       - listitem:
-        - button "Jack of Hearts, ready to play"
+        - button "4 of Spades"
+      - listitem:
+        - button "Ace of Spades"
+      - listitem:
+        - button "7 of Hearts"
   - group "Bram Ashguard's attacks":
     - text: In hand
     - button "Sword · d20 + 6 · d8 + 4" [pressed]

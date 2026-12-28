@@ -15,9 +15,9 @@ import { declOf, type Engine, gameDecl, GameSetError, loadGameSet, rowOf } from 
 import { takePlaces, turnOrder } from './order.ts'
 import { type CardWords, type FightCard, noteText, rollCards } from './rollCards.ts'
 import { cardView as rollCardView, type RollCardView } from '../rollCard.ts'
-import { RuleError, sameDice } from './run.ts'
-import { openSpace } from './space.ts'
-import type { Answer, BattleState, ByHand, Entity, LogEntry, Outcome, Question, Rng, RowValues, ThrownDice, TurnOrder, Value } from './types.ts'
+import { RuleError, sameDice, STAY } from './run.ts'
+import { tableSpace } from './space.ts'
+import type { Answer, BattleState, ByHand, Entity, Goes, LogEntry, Outcome, Question, Rng, RowValues, ThrownDice, TurnOrder, Value } from './types.ts'
 
 export type { AttackLine, CombatDef }
 
@@ -26,7 +26,13 @@ export type LiveValue = number | boolean | string | null | string[] | Record<str
 export type Counts = Record<string, number>
 
 /** No rule of a fight reads the map: how far an action goes is held to it here, before the rules run (VTTER-240). */
-const space = openSpace
+const space = tableSpace()
+
+/** The map a fight stands on: where its fighters are, and where a rule may put one, or none for one with no token to move. */
+export interface FightField extends Field {
+  /** Every hex a rule may move this fighter to. With `all`, even those a hidden token closes, which are never shown. */
+  goes?: (entity: string, goes: Goes, all: boolean) => number[]
+}
 
 /** A GameSet's fight rules and the engine for the version it names. */
 export interface FightRules { def: CombatDef; engine: Engine }
@@ -92,7 +98,12 @@ export interface FightTable {
 
 /** A request waiting on someone: an answer to a rule's question, or the target's roll. */
 export type Pending =
-  | { kind: 'question'; request: PausableRequest; by: string; draws: number[]; answers: Answer[]; question: Question; hand?: Hand }
+  | { kind: 'question'; request: PausableRequest; by: string; draws: number[]; answers: Answer[]; question: Question; hand?: Hand
+    /** The hexes the fighters stood in when it was asked for (VTTER-359). */
+    hexes?: Record<string, number>
+    /** The roll it answers, which still waits once this is done (VTTER-359). */
+    after?: Extract<Pending, { kind: 'roll' }>
+  }
   | { kind: 'roll'; request: ActRequest; by: string; target: string }
 
 /** Whoever throws their dice by hand in the request under way (VTTER-301), what they have thrown, and what they throw next. */
@@ -289,7 +300,7 @@ export function joinFight(rules: FightRules, fight: Fight, ally: FightAlly, from
 /** Someone who is acting, or whom a question waits on, can't change sides or leave until that is done. */
 function refuseBusy(fight: Fight, id: string) {
   const p = fight.pending
-  const waits = p && (p.kind === 'roll' ? p.target === id || p.request.entity === id : p.question.entity === id || ('entity' in p.request && p.request.entity === id))
+  const waits = p && (p.kind === 'roll' ? p.target === id || p.request.entity === id : p.question.entity === id || askedOf(p.question) === id || ('entity' in p.request && p.request.entity === id))
   if (waits || fight.state.turn.active === id) throw new FightError(409, `Finish ${fight.names[id] ?? 'their'} turn first`)
 }
 
@@ -650,6 +661,9 @@ export class FightError extends Error {
   }
 }
 
+/** Who a question is for: where someone goes is asked of whoever moves them (VTTER-359). */
+const askedOf = (q: Question): string => (q.kind === 'place' ? q.by : q.entity)
+
 const controls = (fight: Fight, viewer: Viewer, entity: string) => viewer.gm || fight.owners[entity] === viewer.id
 
 function handOf(fight: Fight, key: string) {
@@ -673,7 +687,7 @@ const forbid = (allowed: boolean) => { if (!allowed) throw new FightError(403, '
 export function checkAllowed(fight: Fight, request: FightRequest, viewer: Viewer): void {
   const pending = fight.pending
   if (pending && !['answer', 'roll', 'throw', 'cancel', 'share'].includes(request.do)) {
-    throw new FightError(409, `Waiting for ${fight.names[pending.kind === 'roll' ? pending.target : pending.question.entity] ?? 'an answer'}`)
+    throw new FightError(409, `Waiting for ${fight.names[pending.kind === 'roll' ? pending.target : askedOf(pending.question)] ?? 'an answer'}`)
   }
   switch (request.do) {
     case 'act': case 'begin': case 'bonus': return forbid(controls(fight, viewer, request.entity))
@@ -693,7 +707,7 @@ export function checkAllowed(fight: Fight, request: FightRequest, viewer: Viewer
     case 'endRound': return forbid(viewer.gm)
     case 'answer':
       if (pending?.kind !== 'question' || pending.question.kind === 'throw') throw new FightError(400, 'Nothing is asked')
-      return forbid(controls(fight, viewer, pending.question.entity))
+      return forbid(controls(fight, viewer, askedOf(pending.question)))
     case 'roll':
       if (pending?.kind !== 'roll') throw new FightError(400, 'Nobody is to roll')
       return forbid(controls(fight, viewer, pending.target))
@@ -710,7 +724,9 @@ export function checkAllowed(fight: Fight, request: FightRequest, viewer: Viewer
 
 const hasThrown = (p: Pending) => p.kind === 'question' && !!p.hand?.rolls.length
 
-function runPausable(engine: Engine, state: BattleState, request: PausableRequest, rng: Rng, answers: Answer[], hand?: ByHand): Outcome {
+function runPausable(engine: Engine, state: BattleState, request: PausableRequest, rng: Rng, answers: Answer[], hand?: ByHand, hexes?: Record<string, number>): Outcome {
+  // A rule may move a token from the hex it was in when the request was made (VTTER-359).
+  const space = tableSpace(hexes)
   switch (request.do) {
     case 'act': {
       const { do: _do, byHand: _byHand, hex: _hex, ...rest } = request
@@ -725,23 +741,64 @@ function runPausable(engine: Engine, state: BattleState, request: PausableReques
 }
 
 /** Runs a request that may stop for an answer: the fight with its new state, or waiting for that answer. */
-function pausable(engine: Engine, fight: Fight, request: PausableRequest, by: string, rng: Rng, answers: Answer[] = [], draws: number[] = [], hand?: Hand): Fight {
+function pausable(engine: Engine, fight: Fight, request: PausableRequest, by: string, rng: Rng, answers: Answer[] = [], draws: number[] = [], hand?: Hand, hexes?: Record<string, number>): Fight {
   const theirs = theirRolls(fight, hand)
-  const out = runPausable(engine, fight.state, request, resume(rng, draws), answers, hand && { theirs, thrown: hand.thrown })
+  const out = runPausable(engine, fight.state, request, resume(rng, draws), answers, hand && { theirs, thrown: hand.thrown }, hexes)
   if (out.pending) {
     const { next: _thrown, ...kept } = hand ?? { id: '', gm: false, thrown: [], rolls: [] }
-    const next = out.pending.kind === 'throw' && hand ? together(engine, fight.state, request, answers, out.draws, { theirs, thrown: hand.thrown }) : []
+    const next = out.pending.kind === 'throw' && hand ? together(engine, fight.state, request, answers, out.draws, { theirs, thrown: hand.thrown }, hexes) : []
     const rolls = out.log.flatMap((entry, at) => (entry.kind === 'roll' ? [{ at, entry }] : []))
     return {
       ...fight,
       pending: {
-        kind: 'question', request, by, draws: out.draws, answers, question: out.pending,
+        kind: 'question', request, by, draws: out.draws, answers, question: out.pending, ...(hexes ? { hexes } : {}),
         ...(hand ? { hand: { ...kept, rolls, ...(next.length ? { next } : {}) } } : {}),
       },
     }
   }
   const { pending: _done, ...rest } = fight
   return { ...rest, state: out.state }
+}
+
+/** Goes on with a request that waited, now it has one more answer or throw. A roll it was an answer to waits again once it is done. */
+function goOn(rules: FightRules, engine: Engine, fight: Fight, p: Extract<Pending, { kind: 'question' }>, rng: Rng, answers: Answer[], hand?: Hand): Fight {
+  const next = trimLog(afterAct(rules, pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, answers, p.draws, hand, p.hexes), p.request, rng))
+  return waitAgain(next, p.after)
+}
+
+/** The fight with the roll that waits put back: behind a question, or at once. Not when the fight is over, or its target out of it. */
+function waitAgain(fight: Fight, after: Extract<Pending, { kind: 'roll' }> | undefined): Fight {
+  if (!after) return fight
+  if (fight.pending?.kind === 'question') return { ...fight, pending: { ...fight.pending, after } }
+  return fight.state.over || !fight.state.entities.some((e) => e.id === after.target && e.inPlay) ? fight : { ...fight, pending: after }
+}
+
+// --- An answer to an action whose target has still to roll (VTTER-359) ---
+
+/** Whether the GameSet lets this action answer what waits on its target's roll. */
+const mayAnswer = (rules: FightRules, p: Extract<Pending, { kind: 'roll' }>, action: string) => rules.def.answers?.[action]?.includes(p.request.action) ?? false
+
+/** Takes an any-time action that answers another, for its target alone, before that target rolls. */
+function answerRoll(rules: FightRules, fight: Fight, after: Extract<Pending, { kind: 'roll' }>, request: ActRequest, viewer: Viewer, rng: Rng, field?: FightField): Fight {
+  forbid(controls(fight, viewer, request.entity))
+  if ((request.target ?? request.entity) !== after.target || request.targets) throw new FightError(400, `It can only be for ${fight.names[after.target] ?? after.target} now`)
+  const { pending: _roll, ...free } = fight
+  return waitAgain(applyFight(rules, free, request, viewer, rng, field), after)
+}
+
+/** The answers one member may give now, each aimed at whoever has still to roll. */
+function answersIn(rules: FightRules, engine: Engine, fight: Fight, viewer: Viewer, field?: Field): ActionView[] {
+  const p = fight.pending
+  if (p?.kind !== 'roll' || !rules.def.answers || fight.state.over) return []
+  return fight.state.entities.filter((e) => e.inPlay && controls(fight, viewer, e.id)).flatMap((e) => offers(engine, fight.state, space, e.id).flatMap((o): ActionView[] => {
+    if (!mayAnswer(rules, p, o.action) || !(o.targets ? o.targets.includes(p.target) : e.id === p.target)) return []
+    const { targets } = aimView(rules, engine, fight.state, field, e.id, o)
+    if (targets && !targets.includes(p.target)) return []
+    return [{
+      entity: e.id, action: o.action, label: label(o.action), ...(o.row !== undefined ? { row: o.row } : {}), many: false, anyTime: true,
+      ...costView(rules.def, engine, fight.state, e, o), targets: o.targets ? [p.target] : null,
+    }]
+  }))
 }
 
 /** The rolls someone throws themselves: their own characters', or for the GM every one their request makes. */
@@ -755,12 +812,12 @@ const TRIALS = [() => 0, () => 0.5, (n: number) => (n % 2 ? 0 : 0.95)]
  * The dice thrown together from here (VTTER-301): the rolls that come next however the dice fall, such as a check's die and
  * its extra dice, but not one that waits for how those fall. If it is ever wrong, the run stops again and nothing is lost.
  */
-function together(engine: Engine, state: BattleState, request: PausableRequest, answers: Answer[], draws: number[], hand: ByHand): ThrownDice[] {
+function together(engine: Engine, state: BattleState, request: PausableRequest, answers: Answer[], draws: number[], hand: ByHand, hexes?: Record<string, number>): ThrownDice[] {
   const lists = TRIALS.map((trial) => {
     let n = 0
     const only: ThrownDice[] = []
     try {
-      runPausable(engine, state, request, resume(() => trial(n++), draws), answers, { ...hand, only })
+      runPausable(engine, state, request, resume(() => trial(n++), draws), answers, { ...hand, only }, hexes)
     } catch (error) {
       if (!(error instanceof RuleError)) throw error
     }
@@ -901,6 +958,18 @@ export const moveOf = (rules: FightRules, fight: Fight, entity: string): string 
 export function strideOf(rules: FightRules, fight: Fight, entity: string): number {
   const stride = turnRule(rules, fight.state, entity)?.stride
   return stride === undefined || fight.state.over ? 0 : Number(read(fightEngine(rules, fight), fight.state, space, entity, stride))
+}
+
+/** Whether a fighter's token may pass through those who would stop it, as its rules have it now (VTTER-359). */
+export function passesFoes(rules: FightRules, fight: Fight, entity: string): boolean {
+  const passes = turnRule(rules, fight.state, entity)?.passes
+  return passes !== undefined && !fight.state.over && read(fightEngine(rules, fight), fight.state, space, entity, passes) === true
+}
+
+/** Where the tokens a request's rules moved went, in order (VTTER-359). */
+export function movedBy(before: Fight, after: Fight): { entity: string; to: number }[] {
+  const from = Math.max(0, before.logStart + before.state.log.length - after.logStart)
+  return after.state.log.slice(from).flatMap((entry) => (entry.kind === 'move' ? [{ entity: entry.entity, to: entry.to }] : []))
 }
 
 /** Whether a fighter's token could move now, with the action that takes. */
@@ -1044,7 +1113,8 @@ export function requestText(rules: FightRules, fight: Fight, request: FightReque
  * Applies one request for one member. Throws a FightError (403 not theirs, 400 refused, 409 waiting) or the engine's
  * RuleError (400). Dice come from `rng`, never from the request. `field` is where the fighters this member may see stand.
  */
-export function applyFight(rules: FightRules, was: Fight, request: FightRequest, viewer: Viewer, rng: Rng, field?: Field): Fight {
+export function applyFight(rules: FightRules, was: Fight, request: FightRequest, viewer: Viewer, rng: Rng, field?: FightField): Fight {
+  if (request.do === 'act' && was.pending?.kind === 'roll' && mayAnswer(rules, was.pending, request.action)) return answerRoll(rules, was, was.pending, request, viewer, rng, field)
   const { aimed: _aimed, ...moved } = was
   const fight: Fight = MOVES_ON.includes(request.do) ? moved : was
   const hand: Hand | undefined = 'byHand' in request && request.byHand ? { id: viewer.id, gm: viewer.gm, thrown: [], rolls: [] } : undefined
@@ -1063,7 +1133,7 @@ export function applyFight(rules: FightRules, was: Fight, request: FightRequest,
       const shows: Fight = targets.length && rules.def.aims?.actions[sent.action] ? { ...fight, aimed: { entity: sent.entity, targets } } : fight
       const target = waitsForTarget(rules, fight, sent, viewer)
       if (target !== undefined) return { ...shows, pending: { kind: 'roll', request: sent, by: viewer.id, target } }
-      return trimLog(afterAct(rules, pausable(engine, shows, sent, viewer.id, rng, [], [], hand), sent, rng))
+      return trimLog(afterAct(rules, pausable(engine, shows, sent, viewer.id, rng, [], [], hand, field?.at), sent, rng))
     }
     case 'begin': case 'draw': case 'condition': case 'set': {
       if (request.do === 'set' && !rules.def.byHand.some((b) => b.game === request.game)) throw new FightError(400, `${request.game} isn't set by hand`)
@@ -1079,21 +1149,24 @@ export function applyFight(rules: FightRules, was: Fight, request: FightRequest,
     }
     case 'answer': {
       const p = fight.pending as Extract<Pending, { kind: 'question' }>
-      return trimLog(afterAct(rules, pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, [...p.answers, request.value], p.draws, p.hand), p.request, rng))
+      if (p.question.kind === 'place' && request.value !== STAY && !field?.goes?.(p.question.entity, p.question.goes, true).includes(request.value as number)) {
+        throw new FightError(400, 'They can\'t be moved there: it is too far, or the way is blocked')
+      }
+      return goOn(rules, engine, fight, p, rng, [...p.answers, request.value], p.hand)
     }
     case 'throw': {
       const p = fight.pending as Extract<Pending, { kind: 'question' }>
       const waiting = p.hand!
       const thrown = { ...waiting, thrown: [...waiting.thrown, ...waiting.next ?? []] }
-      return trimLog(afterAct(rules, pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, p.answers, p.draws, thrown), p.request, rng))
+      return goOn(rules, engine, fight, p, rng, p.answers, thrown)
     }
     case 'roll': {
       const p = fight.pending as Extract<Pending, { kind: 'roll' }>
-      return trimLog(afterAct(rules, pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, [], [], hand), p.request, rng))
+      return trimLog(afterAct(rules, pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, [], [], hand, field?.at), p.request, rng))
     }
     case 'cancel': {
-      const { pending: _dropped, ...rest } = fight
-      return rest
+      const { pending: dropped, ...rest } = fight
+      return dropped?.kind === 'question' && dropped.after ? { ...rest, pending: dropped.after } : rest
     }
     case 'share': {
       const isFoe = (id: string) => s.entities.find((e) => e.id === id)?.table === rules.def.foes.table
@@ -1335,6 +1408,8 @@ export interface FightView {
   waiting:
     | { kind: 'question'; entity: string; label: string; options?: string[]; min?: number; max?: number; cancel: boolean }
     | { kind: 'roll'; label: string; text: string; cancel: boolean }
+    /** Where a token goes (VTTER-359): `who` is moved to one of `hexes`, or stays. */
+    | { kind: 'place'; entity: string; who: string; hexes: number[]; cancel: boolean }
     /** Your dice to throw by hand, with the GameSet's look for them. */
     | { kind: 'throw'; entity: string; label: string; dice: { sides: number; count: number; look?: string }[]; cancel: boolean }
     /** `roll`: the GM may throw the dice for whoever it waits on. */
@@ -1388,7 +1463,7 @@ const noDice: Rng = () => 0.5
  * values the GameSet marks GM only, a roll's target number or margin, a note on a foe, or anyone else's question. `field` is
  * where the fighters this member may see stand, and `tokens` which token each of them is: absent with no map up.
  */
-export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field?: Field, tokens?: Record<string, string>): FightView {
+export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field?: FightField, tokens?: Record<string, string>): FightView {
   const { def } = rules
   const engine = fightEngine(rules, fight)
   const s = fight.state
@@ -1440,6 +1515,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
     draw: [], play: [], combos: [], begin: [], bonus: [], endTurn: false, finish: false, extra: [], endRound: false,
     actions: [], pass: [], hold: [], joker: [],
   }
+  canView.actions = answersIn(rules, engine, fight, viewer, field)
   if (!busy) {
     canView.draw = myHands.filter((h) => !h.drawn).map((h) => h.key)
     if (!s.turn.active) {
@@ -1525,7 +1601,10 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
       } else {
         waiting = { kind: 'other', text: p.hand?.gm ? 'Waiting for the GM to roll' : `Waiting for ${name(entity)} to roll`, cancel, ...(viewer.gm ? { roll: true as const } : {}) }
       }
-    } else if (p.kind === 'question' && mine(p.question.entity) && (viewer.gm || !isFoe(p.question.entity))) {
+    } else if (p.kind === 'question' && p.question.kind === 'place' && mine(p.question.by)) {
+      const { entity, goes } = p.question
+      waiting = { kind: 'place', entity: name(entity), who: entity, hexes: field?.goes?.(entity, goes, false) ?? [], cancel }
+    } else if (p.kind === 'question' && mine(askedOf(p.question)) && (viewer.gm || !isFoe(askedOf(p.question)))) {
       const q = p.question
       waiting = {
         kind: 'question', entity: name(q.entity), label: label('as' in q ? q.as : 'choose'), cancel,
@@ -1534,7 +1613,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
     } else if (p.kind === 'roll' && mine(p.target) && fight.owners[p.target] === viewer.id) {
       waiting = { kind: 'roll', label: def.targetRolls?.label ?? 'Roll', text: `${name(p.request.entity)}: ${label(p.request.action)} → ${name(p.target)}`, cancel }
     } else {
-      const who = p.kind === 'roll' ? p.target : p.question.entity
+      const who = p.kind === 'roll' ? p.target : askedOf(p.question)
       waiting = { kind: 'other', text: `Waiting for ${isFoe(who) && !viewer.gm ? 'the GM' : name(who)}`, cancel }
     }
   }

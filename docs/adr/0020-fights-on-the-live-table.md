@@ -39,7 +39,8 @@ seeing only what is theirs to see: never a foe's hidden cards, a foe's numbers o
   - A rule's question is answered only by whoever controls the Entity it asks about.
   - An attack the GM declares on a character waits for that character's player to roll, under the GameSet's
     `targetRolls` (Emberreach: in the Storyteller style). Nobody else can roll it.
-  - While a request waits, only its answer, its roll or a cancel goes through.
+  - While a request waits, only its answer, its roll or a cancel goes through. While it waits for its target's roll, an action the
+    GameSet's `answers` lists may go first, for that target; the roll then waits again (VTTER-359).
   - Not a member gets the same 404 as ever. Not yours gets 403. Refused by the rules gets 400. Stale or waiting gets 409.
 - **A paused request replays exactly.** The engine reports the draws a request made before its question, and the API
   stores them with the request and its asker. The answer reruns it with those draws, so an answer can't reroll anything.
@@ -106,6 +107,10 @@ seeing only what is theirs to see: never a foe's hidden cards, a foe's numbers o
   back both. One that is GM only on the map is refused, and then nothing starts ([decision](../decisions/2026-12-27-start-combat.md)).
 - *Built 2026-12-23 (VTTER-305):* **the GM brings foes on the map into a fight that is under way** (`enter`, naming tokens). They get
   cards from the next round. Taking a foe's token off the map takes the foe out of the fight, which ends if no foe is left.
+- *Built 2026-12-28 (VTTER-359):* **a rule can move a token** ([decision](../decisions/2026-12-28-sparks-in-a-fight.md)). A `move` step pauses with a
+  `place` question for whoever used the rule. The API works out the hexes from the map (`carriedTo`) and checks the answer against them again. Those it
+  shows leave out only what that member can see is taken, so they can't tell of a hidden token. The move and the token's place are saved in
+  one write, so one undo takes back both.
 - *Built 2026-12-27 (VTTER-353):* **`enter` brings in anyone who isn't in the fight** ([decision](../decisions/2026-12-27-add-to-a-fight.md)): tokens, counted
   foes (with `place`, put on the map first, in the same change), and characters and allies by id (`who`). `arrivals` in `combat.json` says whether they act from the next
   round or in this one, and `joining` in the order names those who wait. `leave` takes one foe out. The GM's view says who may be added (`joining`); nobody else's does.

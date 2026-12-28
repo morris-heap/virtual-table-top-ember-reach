@@ -1,8 +1,13 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.42",
+  "version": "0.35.43",
   "notes": [
-    { "about": ["section.combat", "actionEconomy"], "text": "Everyone sees the cards in a foe's hand now, all but one up its sleeve. Foes draw by themselves, and you choose whether yours is drawn for you or you roll for it. The round ends once its last card is spent, and the fight once nobody is left to fight." }
+    {"about":["formula.blurred","formula.shroudedFrom","formula.onFeet","formula.hurt","condition.souped","condition.rent","condition.shrouded","condition.severed","condition.afterimage","condition.lockjaw","effect.attack","effect.save","effect.test","effect.heal","effect.turn-start","effect.shatter-each","effect.reach-lance-each","effect.spark-test","effect.zone-roll","effect.zone-test","effect.zone-clean","effect.pay-two","effect.pay-white","effect.pay-red","effect.pay-blue","effect.zone-end","effect.snare-net-roll","effect.snare-net-each","effect.snare-net-end","effect.take-opening","effect.spark-harm","effect.fed","effect.small-loss","effect.crack","effect.crash-due","effect.crash","effect.lose-turn","effect.drowse","effect.open-to","effect.unshroud","effect.miasma-roll","effect.miasma-each","effect.miasma-end","effect.flashover-roll","effect.flashover-each","effect.flashover-end","effect.concussion-roll","effect.concussion-each","effect.concussion-end","effect.splinters-roll","effect.splinters-each","effect.splinters-end","effect.stillness-roll","effect.stillness-each","effect.stillness-end","effect.shroud-pay","effect.reduce-pay","effect.ember-bolt-hit","effect.binding-glyph-hit","effect.mindspike-hit","effect.volley-roll","effect.volley-own","effect.volley-each","action.short-rest","action.long-rest","action.pour","action.pour-on-a-thing","action.broth","action.slick","action.quench","action.reduce","action.choke","action.shroud","action.blast","action.miasma","action.souring","action.step","action.hollow","action.unmake","action.severance","action.pyre","action.wings","action.cauterize","action.flashover","action.shockwave","action.cavitation","action.concussion","action.pistol-strike","action.rush","action.follow-through","action.desperation","action.afterimage","action.eat-wood","action.rend","action.through","action.barricade","action.lockjaw","action.splinters","action.gnaw-it-down","action.drag","action.drift","action.stillness","action.lag","supply-ladder.back","character.netMargin","character.opening","character.shroudTurns","character.cracks","character.crashes","character.drowsy","character.passes","handlers","section.combat","supply-ladder.d4","supply-ladder.out"],"text":"The other eight Sparks' Techniques work in a fight now, all 40 of them, with the Ember each takes and what your Spark costs you afterward. What only the story can settle says what it does for the table to apply."},
+    {"about":["action.web-line","action.puppet-strings"],"text":"Web Line and Puppet Strings move the token on the map: you tap where it goes. So do Blast, Step, Wings, Cavitation, Rush and Follow Through."},
+    {"about":["condition.swallow","condition.slack","action.swallow","action.slack"],"text":"Swallow, Slack and Ember Shield can answer an attack after it is made, before its target rolls. Each ends once that attack is dodged or lands."},
+    {"about":["effect.dodge","effect.damage","effect.down","effect.brace-pay","effect.push-on-now","effect.rise-again-now","character.riseSpent","condition.push-on","section.character.live.riseSpent"],"text":"You are asked about Brace when an attack hits you, Push On when you take damage, and Rise Again when you would go Down."},
+    {"about":["formula.foePeril","formula.foePerils"],"text":"A foe that is Frightened now takes a Peril on its attacks, as the rules say."},
+    {"about":["formula.hungry","formula.offPutting","formula.mute","effect.hunger","effect.reek-on","effect.teeth-grow","effect.void-takes","condition.reeking","condition.long-teeth","condition.voice-gone","condition.warmth-gone","action.hide","action.vanish","action.redeem","action.ember-bolt","action.shatter","action.binding-glyph","action.blink","action.veil","action.reach-lance","action.mindspike","action.kindle","action.mend-wounds","action.radiant-lash","action.bless","action.ward-of-flame","action.rekindle","action.smite-the-dark","action.calm","action.purify","action.seal-the-breach","action.mend-self","action.twinned"],"text":"A Spark's cost counts: Soup's hunger, Foulwind's smell and Gnaw's teeth are a Peril on the Tests they name, and without your voice you can't cast unless you know Quiet Casting."}
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -12,13 +17,21 @@
   "events": ["start-of-bonus"],
   "formulas": {
     "canAct": "(not has(down) or has(last-stand)) and not has(stunned) and not has(pocketed)",
-    "foePeril": "if(has(actor, shaken), 1, 0) + if(has(actor, blinded), 1, 0) + if(has(actor, mocked), 1, 0) + if(has(actor, holy-ground), 1, 0) + if(has(actor, taunted) and actor.taunter != self, 1, 0)",
+    "foePeril": "foePerils + if(has(actor, frightened), 1, 0) + if(blurred, 1, 0) + if(shroudedFrom, 1, 0)",
+    "foePerils": "if(has(actor, shaken), 1, 0) + if(has(actor, blinded), 1, 0) + if(has(actor, mocked), 1, 0) + if(has(actor, holy-ground), 1, 0) + if(has(actor, taunted) and actor.taunter != self, 1, 0)",
     "mineralsHeld": "if(has(sulfur), 1, 0) + if(has(slate), 1, 0) + if(has(cinnabar), 1, 0) + if(has(rootstone), 1, 0) + if(has(wakeglass), 1, 0) + if(has(hushstone), 1, 0) + if(has(stillsalt), 1, 0)",
     "threadsCut": "has(countered) or has(aflame)",
     "canSwallow": "count(minerals, 'marrowsalt') > 0 or count(minerals) > mineralsHeld",
     "redlining": "has(redline) and not has(countered)",
     "clawsOut": "has(carapace) and not has(countered)",
-    "painless": "has(surging) or has(stillsalt) or redlining"
+    "painless": "has(surging) or has(stillsalt) or redlining",
+    "hungry": "spark == 'soup' and sparkStage >= 2 and supply != 'd8'",
+    "mute": "has(voice-gone) and count(talents, 'quiet-casting') == 0",
+    "offPutting": "if(has(reeking), 1, 0) + if(has(long-teeth), 1, 0)",
+    "blurred": "has(afterimage) and not has(countered)",
+    "shroudedFrom": "has(shrouded) and (actor.attackRange == 'near' or actor.attackRange == 'far' or actor.attackRange == 'extreme')",
+    "onFeet": "not has(rooted) and not has(pinned) and (has(rootstone) or (not has(grabbed) and not has(prone)))",
+    "hurt": "target.grit < target.maxGrit or count(target.wounds) > 0"
   },
   "properties": {
     "gmStyle": {"type":"string","options":["storyteller","dice"],"default":"storyteller"},
@@ -183,7 +196,7 @@
         "stillsalt": {"name":"Stillsalt","vein":"Marrow"}
       }
     },
-    "supply-ladder": {"properties":{"next":{"type":"string"}},"rows":{"d8":{"next":"d6"},"d6":{"next":"d4"},"d4":{"next":"out"}}},
+    "supply-ladder": {"properties":{"next":{"type":"string"},"back":{"type":"string","default":"d8"}},"rows":{"d8":{"next":"d6"},"d6":{"next":"d4"},"d4":{"next":"out","back":"d6"},"out":{"next":"out","back":"d4"}}},
     "character": {
       "object": "entity",
       "removedWhen": "dead or (ally and grit <= 0)",
@@ -283,6 +296,14 @@
         "netRoll": {"type":"int","default":0,"live":true},
         "netNatural": {"type":"int","default":0,"live":true},
         "netBest": {"type":"string","default":"","live":true},
+        "netMargin": {"type":"int","default":0,"live":true},
+        "opening": {"type":"string","default":"","live":true},
+        "shroudTurns": {"type":"int","min":0,"default":0,"live":true},
+        "cracks": {"type":"int","min":0,"default":0,"live":true},
+        "crashes": {"type":"int","min":0,"default":0,"live":true},
+        "drowsy": {"type":"boolean","default":false,"live":true},
+        "riseSpent": {"type":"boolean","default":false,"live":true},
+        "passes": {"type":"formula","value":"blurred"},
         "swings": {"type":"int","min":1,"default":1},
         "actions": {"type":"int","min":0,"default":1,"live":true},
         "fast": {"type":"int","min":0,"default":1,"live":true},
@@ -689,7 +710,20 @@
     "carapace": {"modifiers":[{"on":"dodge","op":"add","value":1,"when":"clawsOut"}]},
     "redline": {},
     "reading": {},
-    "lulled": {}
+    "lulled": {},
+    "souped": {"modifiers":[{"on":"defense","op":"add","value":-2}]},
+    "rent": {"modifiers":[{"on":"defense","op":"add","value":-1}]},
+    "shrouded": {},
+    "reeking": {},
+    "swallow": {"modifiers":[{"on":"dodge","op":"add","value":3}]},
+    "slack": {"modifiers":[{"on":"dodge","op":"add","value":3}]},
+    "severed": {},
+    "warmth-gone": {},
+    "voice-gone": {},
+    "push-on": {"modifiers":[{"on":"dodge","op":"add","value":1}]},
+    "afterimage": {},
+    "long-teeth": {},
+    "lockjaw": {}
   },
   "effects": {
     "stoke": [
@@ -809,7 +843,8 @@
       {"do":"set","property":"allInBlue","value":0,"when":"allInBlue > 0"}
     ],
     "attack": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', attackAttribute)) - if(weapon.skill == 'Ranged' and not ally, numbness, 0)"},
+      {"do":"apply","effect":"take-opening","when":"opening != ''"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', attackAttribute)) - if(weapon.skill == 'Ranged' and not ally, numbness, 0) - if(hungry, 1, 0)"},
       {"do":"set","as":"net","value":"net + if(has(target, prone), if(weapon.skill == 'Melee', 1, -1), 0) + if(has(hidden), 1, 0) - if(has(blinded), 1, 0) + if(has(target, quarry) and signature == 'quarry', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"attack","as":"r","by":"player"},
@@ -933,7 +968,7 @@
       {"do":"set","property":"pressed","value":true,"when":"miss == 'blue'"}
     ],
     "dodge": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', 'grace')) - if(has(stunned), 1, 0) - if(has(blinded), 1, 0) + foePeril"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', 'grace')) - if(hungry, 1, 0) - if(has(stunned), 1, 0) - if(has(blinded), 1, 0) + foePeril"},
       {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"set","as":"gm","value":"game.gmStyle == 'dice'"},
@@ -971,6 +1006,10 @@
       {"do":"set","as":"spared","value":"min(might, dealt)","when":"rolls"},
       {"do":"set","as":"dealt","value":"dealt - spared","when":"rolls"},
       {"do":"set","property":"rolledWithIt","value":true,"when":"rolls"},
+      {"do":"set","as":"brace","value":"'no'"},
+      {"do":"ask","who":"player","as":"brace","options":["yes","no"],"when":"hit and dealt > 0 and spark == 'shrimpfist' and sparkStage >= 2 and reactions > 0 and canAct and not has(countered)"},
+      {"do":"set","as":"braced","value":"brace == 'yes'"},
+      {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"braced"},
       {"do":"set","as":"came","value":"if(critical, 'triumph', if(natural == 20 and not hit, 'fumble', if(hit, if(glancing, 'cost', if(strongFoe, 'strong', 'success')), 'failure')))","when":"gm"},
       {"do":"set","as":"came","value":"if(natural == 20 and not hit, 'triumph', if(natural == 1 and hit, 'fumble', if(hit, if(glancing, 'cost', 'failure'), if(margin >= 5, 'strong', 'success'))))","when":"not gm"},
       {"do":"note","text":"{dealt} damage from {actor}.","degree":"came","margin":"if(gm, 0 - margin - 1, margin)","when":"hit and not glancing"},
@@ -983,9 +1022,10 @@
         {"times":"if(actor.redGambled and not glancing, if(critical, 3, 2), if(critical, 2, 1))","label":"critical"},
         {"divide":"2","label":"Glancing hit","when":"glancing"},
         {"divide":"2","label":"Emberkin","when":"emberkin and actor.cold"},
-        {"add":"-spared","label":"Rolling with It","when":"rolls"}
+        {"add":"-spared","label":"Rolling with It","when":"rolls"},{"divide":"2","label":"Brace","when":"braced"}
       ]}},
       {"do":"apply","effect":"damage","amount":"dealt","when":"hit"},
+      {"do":"apply","effect":"brace-pay","when":"braced"},
       {"do":"add","property":"game.bagWhite","value":-1,"when":"actor.dreadGambled and strongFoe and not actor.redGambled"},
       {"do":"add","property":"game.potWhite","value":1,"when":"actor.dreadGambled and strongFoe and not actor.redGambled"},
       {"do":"add","property":"game.bagRed","value":-1,"when":"actor.redGambled and strongFoe"},
@@ -1005,6 +1045,8 @@
       {"do":"apply","effect":"settle","with":{"won":"not hit or glancing","ride":"dodged and clear"},"when":"bet != ''"},
       {"do":"apply","effect":"stoke","with":{"want":"'white'"},"when":"dodged and clear"},
       {"do":"remove","condition":"ember-shield"},
+      {"do":"remove","condition":"swallow"},
+      {"do":"remove","condition":"slack"},
       {"do":"remove","target":"actor","condition":"shaken","when":"has(actor, shaken)"},
       {"do":"remove","target":"actor","condition":"mocked","when":"has(actor, mocked)"},
       {"do":"set","property":"plunders","value":0,"when":"plunders > 0"},
@@ -1036,7 +1078,7 @@
       {"do":"remove","condition":"joker-peril"}
     ],
     "save": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', 'grace')) - if(has(stunned), 1, 0) - if(has(blinded), 1, 0)"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', 'grace')) - if(hungry, 1, 0) - if(has(stunned), 1, 0) - if(has(blinded), 1, 0)"},
       {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"save","as":"r","by":"player"},
@@ -1054,6 +1096,7 @@
     "test": [
       {"do":"set","as":"net","value":"plunders + if(called, 1, 0) + if(bet == 'white', 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', attribute)) - if(attribute == 'spirit', oathbreaks, 0)"},
       {"do":"set","as":"net","value":"net + 1","when":"attribute == 'wits' and has(wakeglass)"},
+      {"do":"set","as":"net","value":"net - if(attribute == 'presence', offPutting, 0) - if(hungry and (attribute == 'might' or attribute == 'grace'), 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"test","as":"r","by":"player"},
       {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"player","when":"net != 0"},
@@ -1085,14 +1128,22 @@
     ],
     "damage": [
       {"do":"apply","effect":"wound","when":"amount > grit and not ally and not has(combo-unwoundable)"},
-      {"do":"set","property":"grit","value":"max(0, grit - amount)"}
+      {"do":"set","property":"grit","value":"max(0, grit - amount)"},
+      {"do":"set","as":"push-on","value":"'no'"},
+      {"do":"ask","who":"player","as":"push-on","options":["yes","no"],"when":"amount > 0 and spark == 'overdrive' and sparkStage >= 2 and reactions > 0 and canAct and not has(countered) and count(wounds) < woundSlots"},
+      {"do":"apply","effect":"push-on-now","when":"push-on == 'yes'"}
     ],
     "wound": [
       {"do":"roll","as":"r","dice":"1d6","by":"player"},
       {"do":"add","property":"wounds","row":{"attribute":"if(r == 1, 'might', if(r == 2, 'grace', if(r == 3, 'wits', if(r == 4, 'lore', if(r == 5, 'spirit', 'presence')))))"}},
       {"do":"apply","effect":"stoke","with":{"want":"'white'"}}
     ],
-    "down": [{"do":"apply","condition":"down","when":"not has(down)"}],
+    "down": [
+      {"do":"set","as":"rise-again","value":"'no'"},
+      {"do":"ask","who":"player","as":"rise-again","options":["yes","no"],"when":"side == 'characters' and spark == 'rebirth' and sparkStage >= 2 and not riseSpent and reactions > 0 and ember >= 2 and canAct and not has(countered)"},
+      {"do":"apply","effect":"rise-again-now","when":"rise-again == 'yes'"},
+      {"do":"apply","condition":"down","when":"rise-again != 'yes' and not has(down)"}
+    ],
     "death-roll": [
       {"do":"set","property":"deathRolled","value":true},
       {"do":"set","as":"net","value":"plunders - perils - if(painless, 0, count(wounds, 'attribute', 'spirit')) - oathbreaks"},
@@ -1121,7 +1172,7 @@
     ],
     "heal": [
       {"do":"set","as":"got","value":"if(hollow, floor(amount / 2), amount)"},
-      {"do":"set","property":"grit","value":"if(maxGrit > 0, min(maxGrit, grit + got), grit + got)"}
+      {"do":"set","property":"grit","value":"if(maxGrit > 0, max(grit, min(maxGrit - cracks, grit + got)), grit + got)"}
     ],
     "mend-wound": [
       {"do":"set","as":"which","value":"''"},
@@ -1133,6 +1184,8 @@
       {"do":"set","property":"actions","value":"if(has(stunned) or has(pocketed), if(has(pocketed), 1, 0), if(has(last-stand), 3, swings))"},
       {"do":"set","property":"fast","value":"if(has(stunned), 0, 1)"},
       {"do":"set","property":"moves","value":1},
+      {"do":"apply","effect":"lose-turn","when":"drowsy"},
+      {"do":"apply","effect":"crash-due","when":"crashes > 0 and actions > 0"},
       {"do":"apply","effect":"death-roll","when":"has(down) and not has(stable) and not has(last-stand) and not deathRolled"},
       {"do":"roll","dice":"1d6","as":"burn","by":"player","when":"has(aflame)"},
       {"do":"apply","effect":"damage","amount":"burn","when":"has(aflame)"}
@@ -1264,17 +1317,20 @@
     ],
     "shatter-pay": [{"do":"apply","effect":"spend-ember","with":{"cost":1}}],
     "shatter-each": [
+      {"do":"apply","effect":"take-opening","when":"opening != ''"},
       {"do":"apply","effect":"cast","with":{"cost":1,"dc":"target.defense"}},
       {"do":"apply","effect":"spell-damage","with":{"spellDice":"'2d6'","times":"result * if(target.thunderWeak, 2, 1)"},"when":"result > 0"}
     ],
     "reach-lance-pay": [{"do":"apply","effect":"spend-ember","with":{"cost":3}}],
     "reach-lance-each": [
+      {"do":"apply","effect":"take-opening","when":"opening != ''"},
       {"do":"apply","effect":"cast","with":{"cost":3,"dc":"target.defense"}},
       {"do":"apply","effect":"spell-damage","with":{"spellDice":"'3d8'","times":"result * 1"},"when":"result > 0"}
     ],
     "bless-pay": [{"do":"apply","effect":"spend-ember","with":{"cost":1}}],
     "bless-each": [{"do":"add","target":"target","property":"plunders","value":1}],
     "spark-test": [
+      {"do":"apply","effect":"take-opening","when":"opening != ''"},
       {"do":"apply","condition":"sparked"},
       {"do":"apply","effect":"test","with":{"bonus":"bonus","dc":"dc","attribute":"attribute"}},
       {"do":"remove","condition":"sparked"},
@@ -1305,11 +1361,10 @@
       {"do":"note","text":"Bind misses.","when":"result == 0"},
       {"do":"apply","effect":"numb","with":{"feat":false}}
     ],
-    "snare-net-roll": [
-      {"do":"apply","effect":"spend-ember","with":{"cost":2}},
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) + if(bet == 'white', 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', 'grace'))"},
+    "zone-roll": [
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) + if(bet == 'white', 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', attribute))"},
+      {"do":"set","as":"net","value":"net - if(attribute == 'presence', offPutting, 0) - if(hungry and (attribute == 'might' or attribute == 'grace'), 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
-      {"do":"set","as":"bonus","value":"grace + sparkBonus"},
       {"do":"set","as":"dc","value":0},
       {"do":"roll","check":"test","as":"r","by":"player"},
       {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"player","when":"net != 0"},
@@ -1317,18 +1372,37 @@
       {"do":"set","property":"netNatural","value":"if(has(legend), 20, r.natural)"},
       {"do":"set","property":"netBest","value":"''"}
     ],
-    "snare-net-each": [
-      {"do":"set","as":"margin","value":"netRoll - target.defense"},
-      {"do":"set","as":"hit","value":"netNatural == 20 or (netNatural != 1 and margin >= 0)"},
-      {"do":"set","as":"clean","value":"'keep'"},
-      {"do":"ask","who":"player","as":"clean","options":["keep","clean"],"when":"not hit and netNatural != 1 and margin >= -3 and heat >= 2"},
-      {"do":"apply","effect":"pay","with":{"owed":2},"when":"clean == 'clean'"},
-      {"do":"set","as":"hit","value":"hit or clean == 'clean'"},
-      {"do":"apply","condition":"rooted","target":"target","until":"end-of-turn","when":"hit"},
-      {"do":"set","property":"netBest","value":"if(netNatural == 20 or margin >= 5 or netBest == 'strong', 'strong', 'hit')","when":"hit"},
-      {"do":"note","text":"{target} {if(hit, 'is Rooted until the end of its next turn', 'slips the net')}.","degree":"if(netNatural == 20, 'triumph', if(netNatural == 1, 'fumble', if(margin >= 5, 'strong', if(hit, 'success', if(margin >= -3, 'cost', 'failure')))))","margin":"margin","against":"target.defense"}
+    "zone-test": [
+      {"do":"set","property":"netMargin","value":"netRoll - dc"},
+      {"do":"set","property":"result","value":"if(netNatural == 20 or (netNatural != 1 and netMargin >= 0), 2, 0)"},
+      {"do":"apply","effect":"zone-clean","when":"result == 0 and netNatural != 1 and netMargin >= -3 and heat >= 2"},
+      {"do":"set","property":"degree","value":"if(netNatural == 20, 'triumph', if(netNatural == 1, 'fumble', if(netMargin >= 5, 'strong', if(result == 2, 'success', if(netMargin >= -3, 'cost', 'failure')))))"},
+      {"do":"set","property":"netBest","value":"if(netNatural == 20 or netMargin >= 5 or netBest == 'strong', 'strong', 'hit')","when":"result == 2"}
     ],
-    "snare-net-end": [
+    "zone-clean": [
+      {"do":"ask","who":"player","as":"clean","options":["keep","clean"]},
+      {"do":"apply","effect":"pay-two","when":"clean == 'clean'"},
+      {"do":"set","property":"result","value":2,"when":"clean == 'clean'"}
+    ],
+    "pay-two": [
+      {"do":"ask","who":"player","as":"c1","options":["white","red","blue"],"offer":{"white":"white >= 2","red":"red > 0","blue":"blue > 0"}},
+      {"do":"apply","effect":"pay-white","when":"c1 == 'white'"},
+      {"do":"apply","effect":"pay-red","when":"c1 == 'red'"},
+      {"do":"apply","effect":"pay-blue","when":"c1 == 'blue'"}
+    ],
+    "pay-white": [
+      {"do":"add","property":"white","value":-2},
+      {"do":"add","property":"game.bagWhite","value":2}
+    ],
+    "pay-red": [
+      {"do":"add","property":"red","value":-1},
+      {"do":"add","property":"game.bagRed","value":1}
+    ],
+    "pay-blue": [
+      {"do":"add","property":"blue","value":-1},
+      {"do":"add","property":"game.bagBlue","value":1}
+    ],
+    "zone-end": [
       {"do":"apply","effect":"settle","with":{"won":"netBest != ''","ride":"netBest == 'strong'"},"when":"bet != ''"},
       {"do":"apply","effect":"stoke","with":{"want":"'white'"},"when":"netBest == 'strong'"},
       {"do":"apply","effect":"gain-dread","with":{"want":"'white'"},"when":"netNatural == 1"},
@@ -1337,13 +1411,199 @@
       {"do":"set","property":"perils","value":0,"when":"perils > 0"},
       {"do":"set","property":"called","value":false,"when":"called"},
       {"do":"remove","condition":"joker-plunder"},
-      {"do":"remove","condition":"joker-peril"},
+      {"do":"remove","condition":"joker-peril"}
+    ],
+    "snare-net-roll": [
+      {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+      {"do":"apply","effect":"zone-roll","with":{"bonus":"grace + sparkBonus","attribute":"'grace'"}}
+    ],
+    "snare-net-each": [
+      {"do":"apply","effect":"zone-test","with":{"dc":"target.defense"}},
+      {"do":"apply","condition":"rooted","target":"target","until":"end-of-turn","when":"result == 2"},
+      {"do":"note","text":"{target} {if(result == 2, 'is Rooted until the end of its next turn', 'slips the net')}.","degree":"degree","margin":"netMargin","against":"target.defense"}
+    ],
+    "snare-net-end": [
+      {"do":"apply","effect":"zone-end"},
       {"do":"apply","effect":"numb","with":{"feat":false}}
     ],
     "stink": [
       {"do":"apply","condition":"shaken","when":"side == 'foes'"},
       {"do":"add","property":"perils","value":1,"when":"side == 'characters'"},
       {"do":"note","text":"{self} takes a Peril on its next Test. The GM takes it off anyone who can't smell."}
+    ],
+    "take-opening": [
+      {"do":"add","property":"plunders","value":1,"when":"opening == target"},
+      {"do":"set","property":"opening","value":"''","when":"opening == target"}
+    ],
+    "spark-harm": [
+      {"do":"roll","dice":"die","as":"r","times":"dice","explode":"has(mythic-explodes) or has(combo-exploding)","by":"player"},
+      {"do":"set","as":"dealt","value":"floor(r * if(degree == 'triumph', 2, 1) / if(result == 1, 2, 1))"},
+      {"do":"note","text":"{dealt} damage to {target}.{if(target.swarm, if(caught, ' That drops every Minion in it.', if(degree == 'strong' or degree == 'triumph', ' That drops 2 of the swarm.', ' That drops 1 of the swarm.')), '')}","sum":{"name":"Damage","total":"dealt","parts":[{"roll":"r"},{"times":"if(degree == 'triumph', 2, 1)","label":"critical"},{"divide":"2","label":"Glancing hit","when":"result == 1"}]}},
+      {"do":"set","target":"target","property":"grit","value":"max(0, target.grit - if(target.swarm, if(caught, target.grit, if(degree == 'strong' or degree == 'triumph', 2, 1)), dealt))"}
+    ],
+    "hunger": [
+      {"do":"set","property":"supply","value":"lookup(supply-ladder, supply, 'next')"},
+      {"do":"note","text":"Always hungry: your Supply die is {supply}. While it is below d8 you take a Peril on Might and Grace Tests."}
+    ],
+    "fed": [
+      {"do":"set","property":"supply","value":"lookup(supply-ladder, supply, 'back')","when":"supply != 'd8'"},
+      {"do":"note","text":"Broth: {self}'s Supply die is {supply}."}
+    ],
+    "reek-on": [
+      {"do":"apply","condition":"reeking"},
+      {"do":"note","text":"Everyone smells you: a Peril on Presence Tests, and you can't Hide, until the scene ends."}
+    ],
+    "void-takes": [
+      {"do":"set","as":"gives","value":"''"},
+      {"do":"ask","who":"player","as":"gives","options":["warmth","voice"],"offer":{"warmth":"not has(warmth-gone)","voice":"not has(voice-gone)"},"when":"not has(warmth-gone) or not has(voice-gone)"},
+      {"do":"apply","condition":"warmth-gone","when":"gives == 'warmth'"},
+      {"do":"apply","condition":"voice-gone","when":"gives == 'voice'"},
+      {"do":"note","text":"The void takes your warmth: a Peril on Tests to endure cold or exhaustion until the scene ends.","when":"gives == 'warmth'"},
+      {"do":"note","text":"The void takes your voice: you can't speak, cast with spoken words or use Presence skills until the scene ends.","when":"gives == 'voice'"},
+      {"do":"note","text":"The void has your warmth and your voice already.","when":"gives == ''"}
+    ],
+    "small-loss": [
+      {"do":"note","text":"Each rebirth changes you: you lose a small thing, such as a memory, a name, a face or a scar. The GM names it."}
+    ],
+    "crack": [
+      {"do":"roll","dice":"1d4","as":"split","by":"player"},
+      {"do":"add","property":"cracks","value":"split"},
+      {"do":"apply","effect":"harm","amount":"split"},
+      {"do":"note","text":"Hands crack: you lose {split} Grit, and it can't be recovered until you rest."}
+    ],
+    "crash-due": [
+      {"do":"set","as":"lost","value":"min(crashes, actions)"},
+      {"do":"set","property":"actions","value":"actions - lost"},
+      {"do":"add","property":"crashes","value":"-lost"},
+      {"do":"note","text":"You crash: you lose {if(lost == 1, 'an Action', '2 Actions')}."}
+    ],
+    "crash": [
+      {"do":"add","property":"crashes","value":1},
+      {"do":"apply","effect":"crash-due","when":"now and actions > 0"},
+      {"do":"note","text":"You crash: you lose your next Action.","when":"crashes > 0"}
+    ],
+    "lose-turn": [
+      {"do":"set","property":"actions","value":0},
+      {"do":"set","property":"fast","value":0},
+      {"do":"set","property":"moves","value":0},
+      {"do":"set","property":"drowsy","value":false},
+      {"do":"note","text":"Drowsiness: you lose this turn."}
+    ],
+    "teeth-grow": [
+      {"do":"apply","condition":"long-teeth"},
+      {"do":"note","text":"Teeth keep growing: a Peril on Presence Tests until you've gnawed something substantial."}
+    ],
+    "drowse": [
+      {"do":"roll","dice":"1d6","as":"nap","by":"player"},
+      {"do":"set","property":"drowsy","value":true,"when":"nap == 1"},
+      {"do":"note","text":"Drowsiness: {if(nap == 1, 'you lose your next turn', 'you stay awake')}."}
+    ],
+    "brace-pay": [
+      {"do":"set","property":"reactions","value":"reactions - 1"},
+      {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+      {"do":"note","text":"Brace: you take half damage from it."},
+      {"do":"apply","effect":"crack"}
+    ],
+    "push-on-now": [
+      {"do":"set","property":"reactions","value":"reactions - 1"},
+      {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+      {"do":"roll","dice":"1d6","as":"got","by":"player"},
+      {"do":"set","as":"got","value":"max(0, got + grace)"},
+      {"do":"apply","effect":"heal","amount":"got"},
+      {"do":"apply","condition":"push-on","until":"end-of-next-turn"},
+      {"do":"note","text":"Push On: you recover {got} Grit, and have +1 Dodge until the end of your next turn."},
+      {"do":"apply","effect":"crash","with":{"now":false}}
+    ],
+    "rise-again-now": [
+      {"do":"set","property":"reactions","value":"reactions - 1"},
+      {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+      {"do":"set","property":"riseSpent","value":true},
+      {"do":"apply","effect":"mend-wound"},
+      {"do":"set","property":"grit","value":"max(1, spirit + sparkStage)"},
+      {"do":"note","text":"Rise Again: you come straight back up with {grit} Grit. Once per adventure."},
+      {"do":"apply","effect":"small-loss"}
+    ],
+    "open-to": [
+      {"do":"set","property":"opening","value":"foe","when":"side == 'characters' and self != actor"}
+    ],
+    "unshroud": [
+      {"do":"remove","target":"all","condition":"shrouded"}
+    ],
+    "miasma-roll": [
+      {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+      {"do":"apply","effect":"zone-roll","with":{"bonus":"presence + sparkBonus","attribute":"'presence'"}}
+    ],
+    "miasma-each": [
+      {"do":"apply","effect":"zone-test","with":{"dc":"if(target.resolve > 0, target.resolve, target.defense)"}},
+      {"do":"apply","condition":"blinded","target":"target","until":"end-of-turn","when":"result == 2"},
+      {"do":"note","text":"{target} {if(result == 2, 'is Blinded until the end of its next turn', 'can still see')}.","degree":"degree","margin":"netMargin","against":"if(target.resolve > 0, target.resolve, target.defense)"}
+    ],
+    "miasma-end": [
+      {"do":"apply","effect":"zone-end"},
+      {"do":"apply","effect":"reek-on"}
+    ],
+    "flashover-roll": [
+      {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+      {"do":"apply","effect":"zone-roll","with":{"bonus":"spirit + sparkBonus","attribute":"'spirit'"}}
+    ],
+    "flashover-each": [
+      {"do":"apply","effect":"zone-test","with":{"dc":"target.defense"}},
+      {"do":"note","text":"{target} {if(result == 2, 'is Blinded until the end of its next turn', 'is clear of the burst')}.","degree":"degree","margin":"netMargin","against":"target.defense"},
+      {"do":"apply","effect":"spark-harm","with":{"die":"'d6'","dice":2,"caught":true},"when":"result == 2"},
+      {"do":"apply","condition":"blinded","target":"target","until":"end-of-turn","when":"result == 2"}
+    ],
+    "flashover-end": [
+      {"do":"apply","effect":"zone-end"},
+      {"do":"apply","effect":"small-loss"}
+    ],
+    "concussion-roll": [
+      {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+      {"do":"apply","effect":"zone-roll","with":{"bonus":"might + sparkBonus","attribute":"'might'"}}
+    ],
+    "concussion-each": [
+      {"do":"apply","effect":"zone-test","with":{"dc":"target.defense"}},
+      {"do":"note","text":"{target} {if(result == 2, 'falls Prone', 'keeps its feet')}.","degree":"degree","margin":"netMargin","against":"target.defense"},
+      {"do":"apply","effect":"spark-harm","with":{"die":"'d6'","dice":2,"caught":true},"when":"result == 2"},
+      {"do":"apply","condition":"prone","target":"target","when":"result == 2"}
+    ],
+    "concussion-end": [
+      {"do":"apply","effect":"zone-end"},
+      {"do":"apply","effect":"crack"}
+    ],
+    "splinters-roll": [
+      {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+      {"do":"apply","effect":"zone-roll","with":{"bonus":"might + sparkBonus","attribute":"'might'"}}
+    ],
+    "splinters-each": [
+      {"do":"apply","effect":"zone-test","with":{"dc":"target.defense"}},
+      {"do":"note","text":"{target} {if(result == 2, 'is hit by the splinters', 'is missed')}.","degree":"degree","margin":"netMargin","against":"target.defense"},
+      {"do":"apply","effect":"spark-harm","with":{"die":"'d6'","dice":2,"caught":true},"when":"result == 2"}
+    ],
+    "splinters-end": [
+      {"do":"apply","effect":"zone-end"},
+      {"do":"apply","effect":"teeth-grow"}
+    ],
+    "stillness-roll": [
+      {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+      {"do":"apply","effect":"zone-roll","with":{"bonus":"wits + sparkBonus","attribute":"'wits'"}}
+    ],
+    "stillness-each": [
+      {"do":"apply","effect":"zone-test","with":{"dc":"if(target.resolve > 0, target.resolve, target.defense)"}},
+      {"do":"apply","condition":"rooted","target":"target","until":"end-of-turn","when":"result == 2"},
+      {"do":"note","text":"{target} {if(result == 2, 'is Rooted until the end of its next turn', 'keeps moving')}.","degree":"degree","margin":"netMargin","against":"if(target.resolve > 0, target.resolve, target.defense)"}
+    ],
+    "stillness-end": [
+      {"do":"apply","effect":"zone-end"},
+      {"do":"apply","effect":"drowse"}
+    ],
+    "shroud-pay": [
+      {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+      {"do":"set","property":"shroudTurns","value":2},
+      {"do":"note","text":"Shroud: attacks from outside your zone against anyone in it take a Peril until the end of your next turn."}
+    ],
+    "reduce-pay": [
+      {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+      {"do":"note","text":"Reduce: everything souped in that zone is gone, and anything standing in it falls Prone."}
     ],
     "bind-the-ember": [
       {"do":"add","property":"perils","value":"1 + if(threadsCut, 1, 0)"},
@@ -1420,21 +1680,24 @@
       {"do":"note","text":"Sanctuary: foes in your zone take a Peril on their attacks until your next turn. If one comes in or leaves, the GM changes its holy ground by hand."}
     ],
     "ember-bolt-hit": [
+      {"do":"apply","effect":"take-opening","when":"opening != ''"},
       {"do":"apply","effect":"cast","with":{"cost":0,"dc":"target.defense"}},
       {"do":"apply","effect":"spell-damage","with":{"spellDice":"'1d10'","times":"result * 1"},"when":"result > 0"}
     ],
     "binding-glyph-hit": [
+      {"do":"apply","effect":"take-opening","when":"opening != ''"},
       {"do":"apply","effect":"cast","with":{"cost":1,"dc":"if(target.resolve > 0, target.resolve, target.defense)"}},
       {"do":"apply","condition":"rooted","target":"target","when":"result > 0"},
       {"do":"note","text":"Binding Glyph: {target} can't move. At the end of each of its turns, roll a DC 12 Might Test for it: on a success it breaks free.","when":"result > 0"}
     ],
     "mindspike-hit": [
+      {"do":"apply","effect":"take-opening","when":"opening != ''"},
       {"do":"apply","effect":"cast","with":{"cost":1,"dc":"if(target.resolve > 0, target.resolve, target.defense)"}},
       {"do":"apply","effect":"spell-damage","with":{"spellDice":"'2d6'","times":"result * 1"},"when":"result > 0"},
       {"do":"apply","condition":"shaken","target":"target","when":"result > 0"}
     ],
     "volley-roll": [
-      {"do":"set","property":"volleyNet","value":"plunders + if(called, 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', attackAttribute)) + if(has(hidden), 1, 0) - if(has(blinded), 1, 0)"},
+      {"do":"set","property":"volleyNet","value":"plunders + if(called, 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', attackAttribute)) + if(has(hidden), 1, 0) - if(has(blinded), 1, 0) - if(hungry, 1, 0)"},
       {"do":"add","property":"volleyNet","value":"-numbness","when":"weapon.skill == 'Ranged' and numbness > 0"},
       {"do":"set","as":"die","value":"if(abs(volleyNet) == 1, 'd4', if(abs(volleyNet) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"volley","as":"r","by":"player"},
@@ -1453,10 +1716,11 @@
     "volley-own": [
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"player","when":"net != 0"},
-      {"do":"set","property":"volleyOwn","value":"if(net == 0, 0, if(net > 0, swing, -swing))"}
+      {"do":"set","property":"volleyOwn","value":"if(net == 0, 0, if(net > 0, swing, -swing))"},
+      {"do":"set","property":"opening","value":"''","when":"opening == target"}
     ],
     "volley-each": [
-      {"do":"set","as":"net","value":"volleyNet + if(has(target, prone), if(weapon.skill == 'Melee', 1, -1), 0) + if(has(target, quarry) and signature == 'quarry', 1, 0)"},
+      {"do":"set","as":"net","value":"volleyNet + if(has(target, prone), if(weapon.skill == 'Melee', 1, -1), 0) + if(has(target, quarry) and signature == 'quarry', 1, 0) + if(opening == target, 1, 0)"},
       {"do":"apply","effect":"volley-own","with":{"net":"net"},"when":"net != volleyNet"},
       {"do":"set","as":"margin","value":"volleyRoll - target.defense + if(net == volleyNet, volleySwing, volleyOwn)"},
       {"do":"set","as":"hit","value":"volleyCritical or (volleyNatural != 1 and margin >= -3)"},
@@ -1535,12 +1799,14 @@
     {"on":"changed:grit","when":"side == 'foes' and trick == 'pockets' and maxGrit > 0 and grit > 0 and grit * 2 <= maxGrit and phase == 1","apply":"phase"},
     {"on":"start-of-turn","when":"side == 'characters'","apply":"turn-start"},
     {"on":"start-of-turn","when":"side == 'foes'","apply":"foe-turn-start"},
-    {"on":"start-of-bonus","apply":[{"do":"set","property":"actions","value":"if(has(stunned), 0, 1)"}]},
+    {"on":"start-of-bonus","apply":[{"do":"set","property":"actions","value":"if(has(stunned), 0, 1)"},{"do":"apply","effect":"crash-due","when":"side == 'characters' and crashes > 0 and actions > 0"}]},
     {"on":"start-of-round","when":"side == 'characters'","apply":[{"do":"set","property":"reactions","value":1},{"do":"set","property":"rolledWithIt","value":false},{"do":"set","property":"deathRolled","value":false}]},
     {"on":"end-of-turn","when":"side == 'characters' and has(last-stand)","apply":"last-stand-over"},
     {"on":"changed:grit","when":"side == 'foes' and boss and grit <= 0 and game.gmMythic > 0","apply":"not-yet"},
     {"on":"end-of-turn","when":"side == 'characters' and (struckFoe != '' or lastSpell != '')","apply":[{"do":"set","property":"struckFoe","value":"''"},{"do":"set","property":"lastSpell","value":"''"}]},
-    {"on":"end-of-turn","when":"side == 'characters' and numbTurns > 0","apply":[{"do":"add","property":"numbTurns","value":-1}]}
+    {"on":"end-of-turn","when":"side == 'characters' and numbTurns > 0","apply":[{"do":"add","property":"numbTurns","value":-1}]},
+    {"on":"end-of-turn","when":"side == 'characters' and shroudTurns > 0","apply":[{"do":"add","property":"shroudTurns","value":-1},{"do":"apply","effect":"unshroud","when":"shroudTurns == 0"}]},
+    {"on":"changed:grabbed","when":"side == 'foes' and has(lockjaw) and not has(grabbed)","apply":[{"do":"remove","condition":"lockjaw"}]}
   ],
   "actions": {
     "attack": {
@@ -1609,7 +1875,7 @@
     },
     "hide": {
       "grantedBy": "basic",
-      "when": "self.side == 'characters' and canAct",
+      "when": "self.side == 'characters' and canAct and not has(reeking)",
       "cost": {"pay":{"actions":1}},
       "steps": [{"do":"apply","effect":"hide-test"}]
     },
@@ -1973,6 +2239,7 @@
       "grantedBy": "basic",
       "when": "self.side == 'characters' and not ally and not has(down)",
       "steps": [
+        {"do":"set","property":"cracks","value":0,"when":"cracks > 0"},
         {"do":"ask","who":"player","as":"grits","min":"floor(maxGrit / 2)","max":"ceil(maxGrit / 2)"},
         {"do":"apply","effect":"heal","amount":"grits"},
         {"do":"add","property":"ember","value":"min(ceil(maxEmber / 2), maxEmber - ember)","when":"ember < maxEmber"}
@@ -1983,6 +2250,7 @@
       "grantedBy": "basic",
       "when": "self.side == 'characters' and not ally",
       "steps": [
+        {"do":"set","property":"cracks","value":0,"when":"cracks > 0"},
         {"do":"ask","who":"player","as":"where","options":["outdoors","town"]},
         {"do":"set","property":"grit","value":"maxGrit","when":"maxGrit > 0"},
         {"do":"set","property":"ember","value":"maxEmber"},
@@ -1994,7 +2262,7 @@
     "ember-bolt": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Ember Bolt"},
-      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'ember-bolt') > 0 and canAct",
+      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'ember-bolt') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":0}},
@@ -2006,7 +2274,7 @@
     "shatter": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Shatter"},
-      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'shatter') > 0 and canAct",
+      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'shatter') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "many": {"before":"shatter-pay"},
       "effect": "shatter-each"
@@ -2014,7 +2282,7 @@
     "binding-glyph": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Binding Glyph"},
-      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'binding-glyph') > 0 and canAct",
+      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'binding-glyph') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":1}},
@@ -2026,7 +2294,7 @@
     "blink": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Blink"},
-      "when": "self.side == 'characters' and count(spells, 'blink') > 0 and canAct",
+      "when": "self.side == 'characters' and count(spells, 'blink') > 0 and canAct and not mute",
       "cost": {"pay":{"reactions":1}},
       "timing": "any-time",
       "steps": [{"do":"apply","effect":"spend-ember","with":{"cost":1}},{"do":"note","text":"Blink: teleport 2 zones."}]
@@ -2034,7 +2302,7 @@
     "veil": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Veil"},
-      "when": "self.side == 'characters' and count(spells, 'veil') > 0 and canAct",
+      "when": "self.side == 'characters' and count(spells, 'veil') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":1}},
@@ -2045,7 +2313,7 @@
     "reach-lance": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Reach Lance"},
-      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'reach-lance') > 0 and canAct",
+      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'reach-lance') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "many": {"before":"reach-lance-pay"},
       "effect": "reach-lance-each"
@@ -2053,7 +2321,7 @@
     "mindspike": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Mindspike"},
-      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'mindspike') > 0 and canAct",
+      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'mindspike') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":1}},
@@ -2065,14 +2333,14 @@
     "kindle": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Kindle"},
-      "when": "self.side == 'characters' and count(spells, 'kindle') > 0 and canAct",
+      "when": "self.side == 'characters' and count(spells, 'kindle') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "steps": [{"do":"note","text":"Kindle: light, small flames, warm or chill an object."}]
     },
     "mend-wounds": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Mend Wounds"},
-      "when": "self.side == 'characters' and target.side == 'characters' and count(spells, 'mend-wounds') > 0 and canAct",
+      "when": "self.side == 'characters' and target.side == 'characters' and count(spells, 'mend-wounds') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":1}},
@@ -2084,10 +2352,11 @@
     "radiant-lash": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Radiant Lash"},
-      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'radiant-lash') > 0 and canAct",
+      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'radiant-lash') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":0}},
+        {"do":"apply","effect":"take-opening","when":"opening != ''"},
         {"do":"apply","effect":"cast","with":{"cost":0,"dc":"target.defense"}},
         {"do":"apply","effect":"spell-damage","with":{"spellDice":"'1d8'","times":"result * 1"},"when":"result > 0"},
         {"do":"apply","condition":"shaken","target":"target","when":"result > 0 and target.soulless"}
@@ -2096,7 +2365,7 @@
     "bless": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Bless"},
-      "when": "self.side == 'characters' and target.side == 'characters' and count(spells, 'bless') > 0 and canAct",
+      "when": "self.side == 'characters' and target.side == 'characters' and count(spells, 'bless') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "many": {"before":"bless-pay"},
       "effect": "bless-each"
@@ -2104,7 +2373,7 @@
     "ward-of-flame": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Ward of Flame"},
-      "when": "self.side == 'characters' and target.side == 'characters' and count(spells, 'ward-of-flame') > 0 and canAct",
+      "when": "self.side == 'characters' and target.side == 'characters' and count(spells, 'ward-of-flame') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":1}},
@@ -2114,7 +2383,7 @@
     "rekindle": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Rekindle"},
-      "when": "self.side == 'characters' and target.side == 'characters' and has(target, down) and count(spells, 'rekindle') > 0 and canAct",
+      "when": "self.side == 'characters' and target.side == 'characters' and has(target, down) and count(spells, 'rekindle') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":3}},
@@ -2125,10 +2394,11 @@
     "smite-the-dark": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Smite the Dark"},
-      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'smite-the-dark') > 0 and canAct",
+      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'smite-the-dark') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+        {"do":"apply","effect":"take-opening","when":"opening != ''"},
         {"do":"apply","effect":"cast","with":{"cost":2,"dc":"if(target.resolve > 0, target.resolve, target.defense)"}},
         {"do":"apply","effect":"spell-damage","with":{"spellDice":"'3d6'","times":"result * if(target.soulless, 2, 1)"},"when":"result > 0"}
       ]
@@ -2136,10 +2406,11 @@
     "calm": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Calm"},
-      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'calm') > 0 and canAct",
+      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'calm') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"apply","effect":"take-opening","when":"opening != ''"},
         {"do":"apply","effect":"cast","with":{"cost":1,"dc":"if(target.resolve > 0, target.resolve, target.defense)"}},
         {"do":"note","text":"Calm: ends fear or rage. A Hostile NPC stops to talk."}
       ]
@@ -2147,14 +2418,14 @@
     "purify": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Purify"},
-      "when": "self.side == 'characters' and count(spells, 'purify') > 0 and canAct",
+      "when": "self.side == 'characters' and count(spells, 'purify') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "steps": [{"do":"note","text":"Purify: cleanse food, water, poison or disease."}]
     },
     "seal-the-breach": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Seal the Breach"},
-      "when": "self.side == 'characters' and target.side == 'foes' and target.leak and count(spells, 'seal-the-breach') > 0 and canAct",
+      "when": "self.side == 'characters' and target.side == 'foes' and target.leak and count(spells, 'seal-the-breach') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":2}},
@@ -2165,7 +2436,7 @@
     "mend-self": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Mend Wounds"},
-      "when": "self.side == 'characters' and count(spells, 'mend-wounds') > 0 and canAct",
+      "when": "self.side == 'characters' and count(spells, 'mend-wounds') > 0 and canAct and not mute",
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":1}},
@@ -2286,7 +2557,7 @@
       "traits": ["spell"],
       "grantedBy": {"talent":"Twinned"},
       "timing": "any-time",
-      "when": "self.side == 'characters' and count(talents, 'twinned') > 0 and target.side == 'foes' and lastSpell != '' and lastSpellOn != target and canAct",
+      "when": "self.side == 'characters' and count(talents, 'twinned') > 0 and target.side == 'foes' and lastSpell != '' and lastSpellOn != target and canAct and not mute",
       "cost": {"pay":{"ember":1}},
       "steps": [
         {"do":"apply","effect":"ember-bolt-hit","when":"lastSpell == 'ember-bolt'"},
@@ -2465,7 +2736,7 @@
     "vanish": {
       "grantedBy": {"talent":"Vanish"},
       "timing": "any-time",
-      "when": "self.side == 'characters' and count(talents, 'vanish') > 0 and canAct",
+      "when": "self.side == 'characters' and count(talents, 'vanish') > 0 and canAct and not has(reeking)",
       "limit": {"count":1,"per":"scene"},
       "steps": [
         {"do":"apply","condition":"hidden"},
@@ -2756,6 +3027,7 @@
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":1}},
         {"do":"note","text":"Web Line: swing or climb to any zone within Far that you can see, even straight up. Difficult terrain doesn't slow you."},
+        {"do":"move","within":"'far'","jumps":true},
         {"do":"apply","effect":"numb","with":{"feat":false}}
       ]
     },
@@ -2778,6 +3050,7 @@
         {"do":"apply","effect":"spend-ember","with":{"cost":2}},
         {"do":"apply","effect":"spark-test","with":{"bonus":"grace + sparkBonus","dc":"if(target.resolve > 0, target.resolve, target.defense)","attribute":"'grace'"}},
         {"do":"note","text":"Puppet Strings hits: move the foe 1 zone where you choose, and it drops what it's holding.","when":"result == 2"},
+        {"do":"move","target":"target","distance":1,"when":"result == 2 and not has(target, lockjaw)"},
         {"do":"note","text":"Puppet Strings misses.","when":"result == 0"},
         {"do":"apply","effect":"numb","with":{"feat":false}}
       ]
@@ -2831,6 +3104,82 @@
         {"do":"note","text":"Taste: sip something you've souped and learn one true thing about what it used to be. The GM tells you."}
       ]
     },
+    "pour": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Soup"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'soup' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-1","extra":1,"pieces":{"conditions":1}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"apply","condition":"souped","target":"target"},
+        {"do":"note","text":"Pour: {target}'s armor is souped. It has -2 Defense until the scene ends."},
+        {"do":"apply","effect":"hunger"}
+      ]
+    },
+    "pour-on-a-thing": {
+      "grantedBy": {"spark":"Soup"},
+      "when": "self.side == 'characters' and spark == 'soup' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-1","extra":1,"pieces":{"utility":1}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"note","text":"Pour: a bigger thing within Near turns to soup, such as a door or a cart wheel."},
+        {"do":"apply","effect":"hunger"}
+      ]
+    },
+    "broth": {
+      "grantedBy": {"spark":"Soup"},
+      "when": "self.side == 'characters' and target.side == 'characters' and target != self and spark == 'soup' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"technique-1","extra":1,"pieces":{"healing":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"roll","dice":"2d6","as":"got","by":"player"},
+        {"do":"set","as":"got","value":"got + lore"},
+        {"do":"apply","effect":"heal","target":"target","amount":"got"},
+        {"do":"apply","effect":"fed","target":"target"},
+        {"do":"apply","effect":"hunger"}
+      ]
+    },
+    "slick": {
+      "grantedBy": {"spark":"Soup"},
+      "when": "self.side == 'characters' and spark == 'soup' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-1","extra":1,"pieces":{"utility":3}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"note","text":"Slick: a zone within Near is shin-deep in soup. It's Difficult terrain until the scene ends, and a foe entering it takes a Peril on its next Test."},
+        {"do":"apply","effect":"hunger"}
+      ]
+    },
+    "quench": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Soup"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'soup' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":1,"pieces":{"conditions":3}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"lore + sparkBonus","dc":"target.defense","attribute":"'lore'"}},
+        {"do":"apply","condition":"rooted","target":"target","until":"end-of-turn","when":"result == 2"},
+        {"do":"note","text":"Quench hits: {target} is Rooted until the end of its next turn and drops what it's holding.","when":"result == 2"},
+        {"do":"note","text":"Quench misses.","when":"result == 0"},
+        {"do":"apply","effect":"hunger"}
+      ]
+    },
+    "reduce": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Soup"},
+      "self": true,
+      "when": "self.side == 'characters' and (target.side == 'foes' or target.side == 'characters') and spark == 'soup' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":1,"pieces":{"zone":2,"conditions":1}},
+      "many": {"before":"reduce-pay","then":"hunger"},
+      "steps": [
+        {"do":"apply","condition":"prone","target":"target"}
+      ]
+    },
     "reek": {
       "grantedBy": {"spark":"Foulwind"},
       "when": "self.side == 'characters' and (target.side == 'foes' or target.side == 'characters') and spark == 'foulwind' and sparkStage >= 1 and canAct and not has(countered)",
@@ -2859,6 +3208,68 @@
         {"do":"note","text":"Waft back: you pull your stench back into yourself, and nobody smells a thing for a few minutes."}
       ]
     },
+    "choke": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Foulwind"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'foulwind' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-1","extra":2,"pieces":{"conditions":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"presence + sparkBonus","dc":"if(target.resolve > 0, target.resolve, target.defense)","attribute":"'presence'"}},
+        {"do":"apply","condition":"frightened","target":"target","until":"end-of-turn","when":"result == 2"},
+        {"do":"note","text":"Choke hits: {target} is Frightened until the end of its next turn. It can't move closer to you.","when":"result == 2"},
+        {"do":"note","text":"Choke misses.","when":"result == 0"},
+        {"do":"apply","effect":"reek-on"}
+      ]
+    },
+    "shroud": {
+      "grantedBy": {"spark":"Foulwind"},
+      "self": true,
+      "when": "self.side == 'characters' and target.side == 'characters' and spark == 'foulwind' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"technique-1","extra":2,"pieces":{"protection":1,"zone":2}},
+      "many": {"before":"shroud-pay","then":"reek-on"},
+      "steps": [
+        {"do":"apply","condition":"shrouded","target":"target"}
+      ]
+    },
+    "blast": {
+      "grantedBy": {"spark":"Foulwind"},
+      "when": "self.side == 'characters' and spark == 'foulwind' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"technique-1","extra":2,"pieces":{"movement":3}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"note","text":"Blast: you throw yourself 2 extra zones in any direction, straight up included."},
+        {"do":"move","distance":2,"jumps":true},
+        {"do":"apply","effect":"reek-on"}
+      ]
+    },
+    "miasma": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Foulwind"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'foulwind' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":2,"pieces":{"zone":2,"conditions":2}},
+      "many": {"before":"miasma-roll","then":"miasma-end"},
+      "effect": "miasma-each"
+    },
+    "souring": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Foulwind"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'foulwind' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":2,"pieces":{"protection":1,"zone":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"presence + sparkBonus","dc":"if(target.resolve > 0, target.resolve, target.defense)","attribute":"'presence'"}},
+        {"do":"apply","effect":"open-to","target":"all","with":{"foe":"target"},"when":"result == 2"},
+        {"do":"note","text":"Souring hits: each ally's next Test against {target} gains a Plunder.","when":"result == 2"},
+        {"do":"note","text":"Souring misses.","when":"result == 0"},
+        {"do":"apply","effect":"reek-on"}
+      ]
+    },
     "pocket": {
       "grantedBy": {"spark":"Null"},
       "when": "self.side == 'characters' and spark == 'null' and sparkStage >= 1 and canAct and not has(countered)",
@@ -2876,6 +3287,73 @@
       "points": {"budget":"trick","pieces":{"utility":1}},
       "steps": [
         {"do":"note","text":"Safekeeping: what would be taken from your hand drops into the void instead. It comes back to your hand on your next turn."}
+      ]
+    },
+    "step": {
+      "grantedBy": {"spark":"Null"},
+      "when": "self.side == 'characters' and spark == 'null' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"technique-1","extra":3,"pieces":{"movement":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"note","text":"Step: walk through the void to any zone within Near that you can see, even through a wall or a locked door."},
+        {"do":"move","within":"'near'","jumps":true},
+        {"do":"apply","effect":"void-takes"}
+      ]
+    },
+    "swallow": {
+      "grantedBy": {"spark":"Null"},
+      "timing": "any-time",
+      "self": true,
+      "when": "self.side == 'characters' and target.side == 'characters' and spark == 'null' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"reactions":1}},
+      "points": {"budget":"technique-1","extra":3,"pieces":{"protection":1}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"apply","condition":"swallow","target":"target","until":"end-of-round"},
+        {"do":"note","text":"Swallow: the void opens in front of {target}, who has +3 Dodge against one attack."},
+        {"do":"apply","effect":"void-takes"}
+      ]
+    },
+    "hollow": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Null"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'null' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-1","extra":3,"pieces":{"conditions":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"lore + sparkBonus","dc":"if(target.resolve > 0, target.resolve, target.defense)","attribute":"'lore'"}},
+        {"do":"apply","condition":"blinded","target":"target","until":"end-of-turn","when":"result == 2"},
+        {"do":"note","text":"Hollow hits: {target} is Blinded until the end of its next turn.","when":"result == 2"},
+        {"do":"note","text":"Hollow misses.","when":"result == 0"},
+        {"do":"apply","effect":"void-takes"}
+      ]
+    },
+    "unmake": {
+      "grantedBy": {"spark":"Null"},
+      "when": "self.side == 'characters' and spark == 'null' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":3,"pieces":{"utility":3}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+        {"do":"note","text":"Unmake: one object within Near falls into the void, up to the size of a door. Walls, bars, bridges and bindings go the same way."},
+        {"do":"apply","effect":"void-takes"}
+      ]
+    },
+    "severance": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Null"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'null' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":3,"pieces":{"conditions":4}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"lore + sparkBonus","dc":"if(target.resolve > 0, target.resolve, target.defense)","attribute":"'lore'"}},
+        {"do":"apply","condition":"severed","target":"target","until":"end-of-turn","when":"result == 2"},
+        {"do":"note","text":"Severance hits: until the end of its next turn {target} has no spells, no Techniques and no Ember.","when":"result == 2"},
+        {"do":"note","text":"Severance misses.","when":"result == 0"},
+        {"do":"apply","effect":"void-takes"}
       ]
     },
     "emberblood": {
@@ -2899,6 +3377,56 @@
       "steps": [
         {"do":"note","text":"Warmth: hold the fire steady in your palm. It lights a zone, keeps the cold off the party, and lights a torch, a fuse or a signal."}
       ]
+    },
+    "pyre": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Rebirth"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'rebirth' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-1","extra":3,"pieces":{"damage":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"spirit + sparkBonus","dc":"target.defense","attribute":"'spirit'"}},
+        {"do":"apply","effect":"spark-harm","with":{"die":"'d8'","dice":2,"caught":false},"when":"result >= 1"},
+        {"do":"note","text":"Pyre misses.","when":"result == 0"},
+        {"do":"apply","effect":"small-loss"}
+      ]
+    },
+    "wings": {
+      "grantedBy": {"spark":"Rebirth"},
+      "when": "self.side == 'characters' and spark == 'rebirth' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"technique-1","extra":3,"pieces":{"movement":3}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"note","text":"Wings: burning wings carry you to any zone within Far, straight up included. You can hover for a round."},
+        {"do":"move","within":"'far'","jumps":true},
+        {"do":"apply","effect":"small-loss"}
+      ]
+    },
+    "cauterize": {
+      "grantedBy": {"spark":"Rebirth"},
+      "when": "self.side == 'characters' and target.side == 'characters' and target != self and spark == 'rebirth' and sparkStage >= 2 and canAct and not has(countered) and hurt",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"technique-1","extra":3,"pieces":{"healing":3}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"set","as":"burn","value":"target.grit < target.maxGrit"},
+        {"do":"roll","dice":"2d6","as":"got","by":"player","when":"burn"},
+        {"do":"set","as":"got","value":"got + spirit","when":"burn"},
+        {"do":"apply","effect":"heal","target":"target","amount":"got","when":"burn"},
+        {"do":"apply","effect":"mend-wound","target":"target","when":"not burn"},
+        {"do":"apply","effect":"small-loss"}
+      ]
+    },
+    "flashover": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Rebirth"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'rebirth' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":3,"pieces":{"zone":2,"damage":2,"conditions":2}},
+      "many": {"before":"flashover-roll","then":"flashover-end"},
+      "effect": "flashover-each"
     },
     "carapace": {
       "grantedBy": {"spark":"Shrimpfist"},
@@ -2931,6 +3459,60 @@
         {"do":"note","text":"Snap: a crack loud enough to be heard three zones off. Shatter a lock, a shell or a frozen hinge, or signal the party."}
       ]
     },
+    "shockwave": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Shrimpfist"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'shrimpfist' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-1","extra":1,"pieces":{"damage":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"might + sparkBonus","dc":"target.defense","attribute":"'might'"}},
+        {"do":"apply","effect":"spark-harm","with":{"die":"'d8'","dice":2,"caught":false},"when":"result >= 1"},
+        {"do":"note","text":"Shockwave misses.","when":"result == 0"},
+        {"do":"apply","effect":"crack"}
+      ]
+    },
+    "cavitation": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Shrimpfist"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'shrimpfist' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-1","extra":1,"pieces":{"damage":2,"conditions":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"might + sparkBonus","dc":"target.defense","attribute":"'might'"}},
+        {"do":"apply","effect":"spark-harm","with":{"die":"'d8'","dice":2,"caught":false},"when":"result >= 1"},
+        {"do":"note","text":"Cavitation: {target} is pushed 1 zone and drops what it's holding.","when":"result == 2"},
+        {"do":"move","target":"target","distance":1,"away":"self","when":"result == 2 and not has(target, lockjaw)"},
+        {"do":"note","text":"Cavitation misses.","when":"result == 0"},
+        {"do":"apply","effect":"crack"}
+      ]
+    },
+    "concussion": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Shrimpfist"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'shrimpfist' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":1,"pieces":{"zone":2,"damage":2,"conditions":1}},
+      "many": {"before":"concussion-roll","then":"concussion-end"},
+      "effect": "concussion-each"
+    },
+    "pistol-strike": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Shrimpfist"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'shrimpfist' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":1,"pieces":{"damage":3,"protection":1}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+        {"do":"add","property":"plunders","value":1},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"might + sparkBonus","dc":"target.defense","attribute":"'might'"}},
+        {"do":"apply","effect":"spark-harm","with":{"die":"'d8'","dice":3,"caught":false},"when":"result >= 1"},
+        {"do":"note","text":"Pistol Strike misses.","when":"result == 0"},
+        {"do":"apply","effect":"crack"}
+      ]
+    },
     "redline": {
       "grantedBy": {"spark":"Overdrive"},
       "when": "self.side == 'characters' and spark == 'overdrive' and sparkStage >= 1 and canAct and not has(countered)",
@@ -2951,6 +3533,60 @@
         {"do":"note","text":"Read the Room: you see roughly how hurt each foe is until the end of your turn. The GM tells you which one is about to move."}
       ]
     },
+    "rush": {
+      "grantedBy": {"spark":"Overdrive"},
+      "when": "self.side == 'characters' and spark == 'overdrive' and sparkStage >= 2 and canAct and not has(countered) and onFeet",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"technique-1","extra":1,"pieces":{"movement":3}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"note","text":"Rush: move 2 extra zones in any direction: up a wall, along a rail, across a rooftop."},
+        {"do":"move","distance":2},
+        {"do":"apply","effect":"crash","with":{"now":true}}
+      ]
+    },
+    "follow-through": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Overdrive"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'overdrive' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-1","extra":1,"pieces":{"damage":2,"movement":1}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"grace + sparkBonus","dc":"target.defense","attribute":"'grace'"}},
+        {"do":"apply","effect":"spark-harm","with":{"die":"'d8'","dice":2,"caught":false},"when":"result >= 1"},
+        {"do":"note","text":"Follow Through: you may move 1 zone without using your Move.","when":"result == 2"},
+        {"do":"move","distance":1,"when":"result == 2 and onFeet"},
+        {"do":"note","text":"Follow Through misses.","when":"result == 0"},
+        {"do":"apply","effect":"crash","with":{"now":true}}
+      ]
+    },
+    "desperation": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Overdrive"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'overdrive' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":1,"pieces":{"damage":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"grace + sparkBonus","dc":"target.defense","attribute":"'grace'"}},
+        {"do":"apply","effect":"spark-harm","with":{"die":"'d8'","dice":"2 + count(wounds)","caught":false},"when":"result >= 1"},
+        {"do":"note","text":"Desperation misses.","when":"result == 0"},
+        {"do":"apply","effect":"crash","with":{"now":true}}
+      ]
+    },
+    "afterimage": {
+      "grantedBy": {"spark":"Overdrive"},
+      "when": "self.side == 'characters' and spark == 'overdrive' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"technique-2","extra":1,"pieces":{"protection":1,"movement":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+        {"do":"apply","condition":"afterimage","until":"end-of-next-turn"},
+        {"do":"note","text":"Afterimage: until the end of your next turn, attacks against you take a Peril and you pass through foes' zones freely."},
+        {"do":"apply","effect":"crash","with":{"now":true}}
+      ]
+    },
     "chew": {
       "grantedBy": {"spark":"Gnaw"},
       "when": "self.side == 'characters' and spark == 'gnaw' and sparkStage >= 1 and canAct and not has(countered)",
@@ -2968,7 +3604,8 @@
       "points": {"budget":"trick","pieces":{"healing":1}},
       "steps": [
         {"do":"roll","dice":"1d6","as":"got","by":"player"},
-        {"do":"apply","effect":"heal","amount":"got"}
+        {"do":"apply","effect":"heal","amount":"got"},
+        {"do":"remove","condition":"long-teeth","when":"has(long-teeth)"}
       ]
     },
     "grip": {
@@ -2978,6 +3615,79 @@
       "points": {"budget":"trick","pieces":{"utility":1}},
       "steps": [
         {"do":"note","text":"Grip: hang from a beam, a rope or a ledge by your teeth with both hands free. You can't be disarmed of anything you're biting."}
+      ]
+    },
+    "rend": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Gnaw"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'gnaw' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-1","extra":-1,"pieces":{"damage":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"might + sparkBonus","dc":"target.defense","attribute":"'might'"}},
+        {"do":"apply","effect":"spark-harm","with":{"die":"'d8'","dice":2,"caught":false},"when":"result >= 1"},
+        {"do":"apply","condition":"rent","target":"target","when":"result == 2"},
+        {"do":"note","text":"Rend: {target}'s armor is chewed. It has -1 Defense until the scene ends.","when":"result == 2"},
+        {"do":"note","text":"Rend misses.","when":"result == 0"},
+        {"do":"apply","effect":"teeth-grow"}
+      ]
+    },
+    "through": {
+      "grantedBy": {"spark":"Gnaw"},
+      "when": "self.side == 'characters' and spark == 'gnaw' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"technique-1","extra":-1,"pieces":{"utility":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"note","text":"Through: chew a hole big enough to crawl through in a wooden wall, a door, a hull, soft metal or bone, in a single round."},
+        {"do":"apply","effect":"teeth-grow"}
+      ]
+    },
+    "barricade": {
+      "grantedBy": {"spark":"Gnaw"},
+      "when": "self.side == 'characters' and spark == 'gnaw' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-1","extra":-1,"pieces":{"utility":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"note","text":"Barricade: a barricade in your zone until the scene ends. It's cover, and foes entering the zone find it Difficult terrain."},
+        {"do":"apply","effect":"teeth-grow"}
+      ]
+    },
+    "lockjaw": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Gnaw"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'gnaw' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":-1,"pieces":{"damage":2,"conditions":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"might + sparkBonus","dc":"target.defense","attribute":"'might'"}},
+        {"do":"apply","effect":"spark-harm","with":{"die":"'d6'","dice":2,"caught":false},"when":"result >= 1"},
+        {"do":"apply","condition":"grabbed","target":"target","when":"result == 2"},
+        {"do":"apply","condition":"lockjaw","target":"target","when":"result == 2"},
+        {"do":"note","text":"Lockjaw: {target} is Grabbed in your teeth (escape DC {10 + might + sparkStage}). While you hold it, neither of you can be moved.","when":"result == 2"},
+        {"do":"note","text":"Lockjaw misses.","when":"result == 0"},
+        {"do":"apply","effect":"teeth-grow"}
+      ]
+    },
+    "splinters": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Gnaw"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'gnaw' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":-1,"pieces":{"zone":2,"damage":2}},
+      "many": {"before":"splinters-roll","then":"splinters-end"},
+      "effect": "splinters-each"
+    },
+    "gnaw-it-down": {
+      "grantedBy": {"spark":"Gnaw"},
+      "timing": "any-time",
+      "when": "self.side == 'characters' and spark == 'gnaw' and has(long-teeth) and canAct",
+      "steps": [
+        {"do":"remove","condition":"long-teeth"},
+        {"do":"note","text":"You've gnawed something substantial, so your teeth are worn down."}
       ]
     },
     "honey": {
@@ -2998,6 +3708,70 @@
       "steps": [
         {"do":"apply","condition":"lulled","target":"target","until":"end-of-turn"},
         {"do":"note","text":"Lull: {target} moves 1 zone less this turn, to a minimum of none. If it has moved already, the GM moves it back 1 zone."}
+      ]
+    },
+    "drag": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Idle"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'idle' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-1","extra":1,"pieces":{"conditions":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"wits + sparkBonus","dc":"if(target.resolve > 0, target.resolve, target.defense)","attribute":"'wits'"}},
+        {"do":"apply","condition":"pinned","target":"target","until":"end-of-turn","when":"result == 2"},
+        {"do":"note","text":"Drag hits: {target}'s Speed is 0 until the end of its next turn.","when":"result == 2"},
+        {"do":"note","text":"Drag misses.","when":"result == 0"},
+        {"do":"apply","effect":"drowse"}
+      ]
+    },
+    "drift": {
+      "grantedBy": {"spark":"Idle"},
+      "when": "self.side == 'characters' and spark == 'idle' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"technique-1","extra":1,"pieces":{"zone":2,"protection":1}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"note","text":"Drift: for the rest of the round, ranged attacks into or out of a zone within Near take a Peril, and nobody there takes falling damage."},
+        {"do":"apply","effect":"drowse"}
+      ]
+    },
+    "slack": {
+      "grantedBy": {"spark":"Idle"},
+      "timing": "any-time",
+      "self": true,
+      "when": "self.side == 'characters' and target.side == 'characters' and spark == 'idle' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"reactions":1}},
+      "points": {"budget":"technique-1","extra":1,"pieces":{"protection":1}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"apply","condition":"slack","target":"target","until":"end-of-round"},
+        {"do":"note","text":"Slack: the blow arrives late. {target} has +3 Dodge against one attack."},
+        {"do":"apply","effect":"drowse"}
+      ]
+    },
+    "stillness": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Idle"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'idle' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":1,"pieces":{"zone":2,"conditions":2}},
+      "many": {"before":"stillness-roll","then":"stillness-end"},
+      "effect": "stillness-each"
+    },
+    "lag": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Idle"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'idle' and sparkStage >= 2 and canAct and not has(countered)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":1,"pieces":{"conditions":4}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"wits + sparkBonus","dc":"if(target.resolve > 0, target.resolve, target.defense)","attribute":"'wits'"}},
+        {"do":"apply","condition":"stunned","target":"target","until":"end-of-turn","when":"result == 2"},
+        {"do":"note","text":"Lag hits: {target} is Stunned until the end of its next turn.","when":"result == 2"},
+        {"do":"note","text":"Lag misses.","when":"result == 0"},
+        {"do":"apply","effect":"drowse"}
       ]
     },
     "gamble": {
@@ -3176,7 +3950,7 @@
     },
     "redeem": {
       "grantedBy": "basic",
-      "when": "self.side == 'characters' and target.side == 'foes' and target.trick == 'pockets' and game.heartOut and game.oswinNear and canAct",
+      "when": "self.side == 'characters' and target.side == 'foes' and target.trick == 'pockets' and game.heartOut and game.oswinNear and canAct and not has(voice-gone)",
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"add","property":"plunders","value":1,"when":"target.phase == 2"},

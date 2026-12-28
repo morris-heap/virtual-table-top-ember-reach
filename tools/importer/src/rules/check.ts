@@ -52,7 +52,7 @@ const STEP_KEYS: Record<(typeof ACTIONS)[number], string[]> = {
   pick: ['from', 'bands', 'table'],
   apply: ['effect', 'condition', 'feature', 'until', 'amount', 'with', 'for', 'area'],
   remove: ['condition', 'feature', 'property', 'row'],
-  move: ['distance', 'toward', 'away'],
+  move: ['distance', 'within', 'jumps', 'toward', 'away'],
   ask: ['who', 'as', 'options', 'offer', 'from', 'count', 'filter', 'min', 'max'],
   note: ['text', 'degree', 'margin', 'against', 'sum'],
 }
@@ -470,7 +470,11 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
           }
           break
         case 'move':
-          formula(`${here}.distance`, step.distance)
+          // So many zones, or anywhere inside a range band of the map, such as `within: "'far'"` (VTTER-359).
+          oneOf('distance', 'within')
+          if (step.distance !== undefined) formula(`${here}.distance`, step.distance)
+          if (step.within !== undefined) formula(`${here}.within`, step.within)
+          if (step.jumps !== undefined && step.jumps !== true) say(here, 'jumps is true, or left out')
           for (const key of ['toward', 'away']) if (step[key] !== undefined && !isName(step[key])) say(here, `${key} must be a name`)
           break
         case 'ask':

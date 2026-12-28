@@ -187,7 +187,7 @@ export default function LiveTable({ game, table }: { game: Game; table: Live }) 
                     const name = names.get(h.characterId) ?? 'A character'
                     return (
                       <CharacterRow
-                        key={h.characterId} props={def.character} character={h} name={name} characters={live.characters}
+                        key={h.characterId} props={def.character.filter(p => !p.quiet)} character={h} name={name} characters={live.characters}
                         inPot={live.tokens?.apart} set={patch => void change({ character: { id: h.characterId, set: patch } })}
                       >
                         {tokens && h.canEdit && (

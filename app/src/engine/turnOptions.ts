@@ -149,11 +149,15 @@ export function unseen(view: Pick<FightView, 'active' | 'can' | 'turn' | 'tokens
 /** Does skipping this end the turn: is it the last thing the turn waits for that can still be used? */
 export const endsTurn = (view: Pick<FightView, 'turn'>, id: string) => !view.turn?.spends.some(s => s.id !== id && s.left > 0 && s.usable && !s.extra)
 
+/** Whether the fight waits for something this member can answer, roll, take back, or do before a roll is made (VTTER-359). */
+export const asks = ({ waiting: w, can }: Pick<FightView, 'waiting' | 'can'>): boolean =>
+  w !== null && (w.kind !== 'other' || w.cancel || !!w.roll || can.actions.length > 0)
+
 /** What the bottom of the screen is about: a turn to take, something asked of you or to set going, or nothing. */
 export function stripOf(view: FightView | null | undefined): 'turn' | 'prompt' | null {
   if (!view || view.over) return null
-  const { can, waiting: w } = view
-  if (w && (w.kind !== 'other' || w.cancel || w.roll)) return view.turn ? 'turn' : 'prompt'
+  const { can } = view
+  if (asks(view)) return view.turn ? 'turn' : 'prompt'
   if (view.turn) return 'turn'
   return can.begin.length || can.bonus.length || can.extra.length || can.finish || can.endRound ? 'prompt' : null
 }

@@ -4,15 +4,19 @@
   - heading "The next round (Emberreach)" [level=1]
   - button "Rules"
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000039/settings
+    - /url: /games/00000000-0000-4000-8000-000000000042/settings
   - button
   - group "Turn":
-    - text: Your move Round 2
+    - text: Round 2
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: next, Jack of Hearts"'
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, Joker"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: 2 turns away, 2 of Hearts"'
+        - 'button "Bram Ashguard: 2 turns away, Ace of Spades"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 7 of Hearts"'
+      - listitem:
+        - 'button "Bram Ashguard: 4 turns away, 4 of Spades"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -31,7 +35,7 @@
     - button "Chat"
     - button "Table"
     - button "People"
-  - 'button "Chips: 6 Dread: 1 blue Cards: J♥ Your move"'
+  - 'button "Chips: 6 Dread: 1 white Cards: 4♠, A♠, 7♥"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · you":

@@ -4,6 +4,7 @@
 import { useMemo, useState } from 'react'
 import type { FightBody, FightView } from './api/types.ts'
 import { against, fieldOf, marks, type Mark, type Placed, placed, reached } from './engine/aiming.ts'
+import { STAY } from './engine/gameset/run.ts'
 import { needsHex } from './engine/reach.ts'
 import { pieceRulesOf } from './engine/pieces.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
@@ -108,6 +109,17 @@ export interface MapAim {
   onToken: (token: string | null) => void
   go?: () => void
   cancel: () => void
+}
+
+/** Where a token a rule moves goes, picked on the map (VTTER-359). The strip says it, with the way to leave them there. */
+export function mapPlace(view: FightView | null, send: (fight: FightBody) => void): MapAim | undefined {
+  const w = view?.waiting
+  if (w?.kind !== 'place') return undefined
+  const token = view!.tokens?.[w.who]
+  return {
+    says: null, marks: token === undefined ? {} : { [token]: 'picked' }, why: {}, reach: w.hexes, cells: [], placing: true, whole: true,
+    onHex: hex => { if (w.hexes.includes(hex)) send({ do: 'answer', value: hex }) }, onToken: () => {}, cancel: () => send({ do: 'answer', value: STAY }),
+  }
 }
 
 /** The aim as the map shows it, or undefined with none under way or no map to aim on. */

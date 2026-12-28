@@ -1,0 +1,114 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Library":
+      - /url: /library
+    - link "Friends":
+      - /url: /friends
+  - heading "A later stage (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000038/settings
+  - button "Robin Hart"
+  - group "Turn":
+    - text: Round 1
+    - status: Vesh Quickcinder's turn
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Vesh Quickcinder: now, 7 of Hearts"'
+  - region "Stage":
+    - figure "Foes on every side":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (4)
+      - text: Foes on every side
+    - group "Your dice":
+      - button "Add a d4": d4
+      - button "Add a d6": d6
+      - button "Add a d8": d8
+      - button "Add a d10": d10
+      - button "Add a d12": d12
+      - button "Add a d20": d20
+      - button "Add a d100": d100
+      - status: Tap a die to add it
+      - button "Roll" [disabled]
+      - button "Clear"
+      - button "Fold your dice away": ▾
+    - status
+    - button "Others"
+  - group "Panels":
+    - button "Sheet" [pressed]
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "People"
+  - group "Sheet":
+    - region "Vesh Quickcinder's sheet":
+      - heading "Vesh Quickcinder" [level=2]
+      - button "Lower Vesh Quickcinder Grit": −
+      - img "Vesh Quickcinder Grit 15 of 15": 15 / 15
+      - button "Raise Vesh Quickcinder Grit" [disabled]: +
+      - button "Lower Vesh Quickcinder Ember": −
+      - img "Vesh Quickcinder Ember 6 of 6": 6 / 6
+      - button "Raise Vesh Quickcinder Ember" [disabled]: +
+      - button "Lower Vesh Quickcinder Wounds" [disabled]: −
+      - img "Vesh Quickcinder Wounds 0 of 3": 0 / 3
+      - button "Raise Vesh Quickcinder Wounds": +
+      - button "Roll Twin short swords, To hit +7, Damage d6 + 4": Twin short swords To hit +7 Damage d6 + 4
+      - button "Roll Might, +1": +1 Might
+      - button "Roll Grace, +4": +4 Grace
+      - button "Roll Wits, +2": +2 Wits
+      - button "Roll Lore, −1": −1 Lore
+      - button "Roll Spirit, 0": 0 Spirit
+      - button "Roll Presence, +1": +1 Presence
+      - text: +5 Dodge 0 Will 2 Speed
+      - group: › More Conditions, Spark, Oath, Supply
+      - button "Full sheet"
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character"
+        - option "Vesh Quickcinder — level 1 Wildkin Reachblade" [selected]
+        - option "Bram Ashguard — level 1 Stoneborn Anchor"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Vesh Quickcinder · you":
+      - 'button "Vesh Quickcinder, played by you, whose turn it is: open the sheet"'
+  - group "Your turn":
+    - paragraph: Your turn · tap a foe, yourself or a hex
+    - group "Left this turn":
+      - 'button "Action: left"': Action
+      - 'button "Fast action: left"': Fast action
+      - 'button "Move: left"': Move
+    - button "Your hand": "Chips: 3 Dread: 1 red Cards: none yet"
+  - dialog "Your Fast action":
+    - heading "Your Fast action" [level=2]
+    - button "Close": ×
+    - group "Spark":
+      - heading "Spark" [level=3]
+      - button "Redline +1 zone of Speed and no Peril from Wounds until the end of your next turn. Once a scene."
+      - button "Read the room Until the end of your turn you see roughly how hurt each foe is, and the GM tells you which one is about to move."
+      - button "Rush Move 2 extra zones, up a wall or across a rooftop. You lose your next Action. 1 Ember"
+      - button "Afterimage Attacks against you take a Peril, and you pass through foes, until the end of your next turn. You lose your next Action. 2 Ember"
+    - group "Other actions":
+      - heading "Other actions" [level=3]
+      - button "Use item Use an item, such as a Deep mineral. Your table applies it"
+      - button "Use bandage You have no bandages 1 Bandages" [disabled]
+      - button "Use poison You have no poison 1 Poison" [disabled]
+    - button "Skip your Fast action"

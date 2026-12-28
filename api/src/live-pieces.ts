@@ -26,6 +26,8 @@ export interface Piece {
   at: number | null
   /** Characters only: how far one Move goes. */
   speed?: number
+  /** Its Move passes through foes for now (VTTER-359). */
+  passes?: true
   memberId?: string
   /** Entities only: shown to players. */
   shown: boolean
@@ -172,6 +174,7 @@ export function piecesView(
     name: p.name,
     at: p.at,
     ...(p.speed === undefined ? {} : { speed: p.speed }),
+    ...(p.passes ? { passes: true as const } : {}),
     ...(p.tone ? { tone: p.tone } : {}),
     mine: p.memberId === userId,
     canMove: open && (gm || (p.memberId === userId && mayMove(p.id))),

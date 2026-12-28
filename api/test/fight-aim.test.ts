@@ -51,7 +51,8 @@ async function table(at = [NEXT, FAR], sheet: object = {}) {
     throw new Error(`${entity} never had a turn`)
   }
   const act = (who: string, fight: object) => post(who, { fight: { do: 'act', ...fight } })
-  return { view, post, send, act, turnOf }
+  const state = () => w.states.get(`${GM}/${G1}`)!
+  return { view, post, send, act, turnOf, state }
 }
 const strike = (target: string) => ({ entity: ANA_CHARACTER, action: 'attack', target })
 type Offered = { action: string; targets: string[]; far?: { id: string; why: string }[]; unsure?: string[] }
@@ -280,5 +281,118 @@ describe('a Spark’s Tricks at the table (VTTER-359)', () => {
     expect(speed(fast)).toBe(before + 1)
     expect((await t.post(ANA, { move: { piece, to: away(before + 2) } })).status).toBe(400)
     await t.send(ANA, { move: { piece, to: away(before + 1) } })
+  })
+})
+
+describe('a Spark’s Techniques at the table (VTTER-359)', () => {
+  const me = `c:${ANA_CHARACTER}`
+  const burning = (spark: string) => ({ spark, sparkStage: 'burning' })
+  type Pieces = { body: { pieces: { id: string; at: number }[] }; text: string }
+  const where = (r: Pieces, id: string) => r.body.pieces.find(p => p.id === id)?.at
+  const waiting = async (t: Awaited<ReturnType<typeof table>>, who: string) => (await t.view(who)).body.fight.waiting
+  const ready = async (spark: string, at?: number[]) => {
+    const t = await table(at, burning(spark))
+    await t.send(GM, { character: { id: ANA_CHARACTER, set: { ember: 3 } } })
+    return t
+  }
+
+  it('moves a token where its player picks, for everyone, and one undo takes back the whole of it', async () => {
+    const t = await ready('Foulwind')
+    await t.send(GM, { show: { pieces: ['e:one', 'e:two'], shown: true } })
+    await t.turnOf(ANA_CHARACTER)
+    await t.send(ANA, { fight: { do: 'act', entity: ANA_CHARACTER, action: 'blast' } })
+    const asked = await waiting(t, ANA)
+    expect(asked).toMatchObject({ kind: 'place', who: ANA_CHARACTER })
+    // Two zones over anyone in the way, and never onto them.
+    const over = NEXT - grid.width
+    expect([asked.hexes.includes(over), asked.hexes.includes(NEXT), asked.hexes.includes(HERE)]).toEqual([true, false, false])
+    expect(asked.hexes.every((h: number) => distance(grid, HERE, h) <= 2)).toBe(true)
+    // Nobody else is told where that could be, or picks it.
+    expect(await waiting(t, BEN)).toMatchObject({ kind: 'other' })
+    expect((await t.view(BEN)).text).not.toMatch(/"hexes"/)
+    expect((await t.post(BEN, { fight: { do: 'answer', value: over } })).status).toBe(403)
+    const no = await t.post(ANA, { fight: { do: 'answer', value: HERE - 3 * grid.width } })
+    expect([no.status, no.body.error]).toEqual([400, 'They can\'t be moved there: it is too far, or the way is blocked'])
+    const moved = await t.send(ANA, { fight: { do: 'answer', value: over } })
+    expect(where(moved, me)).toBe(over)
+    for (const who of [BEN, GM]) expect(where(await t.view(who), me)).toBe(over)
+    const { undo } = (await t.view(GM)).body
+    await t.send(GM, { undo: { n: undo.n } })
+    expect(where(await t.view(ANA), me)).toBe(HERE)
+    expect(await waiting(t, ANA)).toBeNull()
+  })
+
+  it('says and shows nothing of a hidden token in the way, and refuses its hex like any other blocked one', async () => {
+    const t = await ready('Foulwind')
+    await t.turnOf(ANA_CHARACTER)
+    const r = await t.act(ANA, { entity: ANA_CHARACTER, action: 'blast' })
+    expect(r.status, r.text).toBe(200)
+    expect(r.body.fight.waiting.hexes).toContain(NEXT)
+    expect(r.text).not.toMatch(/e:one|e:two/)
+    const no = await t.post(ANA, { fight: { do: 'answer', value: NEXT } })
+    expect(no.body.error).toBe('They can\'t be moved there: it is too far, or the way is blocked')
+    await t.send(ANA, { fight: { do: 'answer', value: 'stay' } })
+    expect(where(await t.view(ANA), me)).toBe(HERE)
+  })
+
+  it('lets a player answer an attack before the dodge, on an ally or themselves, and tells the rest nothing', async () => {
+    const t = await ready('Null')
+    await t.send(GM, { show: { pieces: ['e:one', 'e:two'], shown: true } })
+    await t.send(GM, { move: { piece: `c:${BEN_CHARACTER}`, to: HERE + 1 } })
+    await t.turnOf('grubbin-1')
+    await t.send(GM, { move: { piece: 'e:one', to: HERE + 1 - grid.width } })
+    const hit = await t.act(GM, { entity: 'grubbin-1', action: 'foe-attack', target: BEN_CHARACTER })
+    expect(hit.status, hit.text).toBe(200)
+    const can = async (who: string) => (await t.view(who)).body.fight.can.actions.map((a: Offered) => [a.action, a.targets])
+    expect(await can(ANA)).toEqual([['swallow', [BEN_CHARACTER]]])
+    expect(await can(BEN)).toEqual([])
+    const swallow = { entity: ANA_CHARACTER, action: 'swallow', target: BEN_CHARACTER }
+    expect((await t.act(BEN, swallow)).status).toBe(403)
+    const used = await t.act(ANA, swallow)
+    expect(used.status, used.text).toBe(200)
+    // It costs warmth or voice, then the attack waits for its target again.
+    if (used.body.fight.waiting?.kind === 'question') await t.send(ANA, { fight: { do: 'answer', value: used.body.fight.waiting.options[0] } })
+    expect(await waiting(t, BEN)).toMatchObject({ kind: 'roll' })
+    expect(await can(ANA)).toEqual([])
+    await t.send(BEN, { fight: { do: 'roll' } })
+  })
+
+  it('holds the last turn of a round open for an answer to its attack, then lets the round end by itself', async () => {
+    const t = await ready('Null')
+    await t.send(GM, { show: { pieces: ['e:one', 'e:two'], shown: true } })
+    await t.send(GM, { move: { piece: `c:${BEN_CHARACTER}`, to: HERE + 1 } })
+    await t.turnOf('grubbin-1')
+    await t.send(GM, { move: { piece: 'e:one', to: HERE + 1 - grid.width } })
+    // Nobody has a card left.
+    for (const h of Object.values(t.state().fight!.state.cards!.hands)) Object.assign(h, { drawn: true, cards: [], sleeved: [] })
+    const round = async () => (await t.view(GM)).body.fight.round
+    const now = await round()
+    expect((await t.act(GM, { entity: 'grubbin-1', action: 'foe-attack', target: BEN_CHARACTER })).status).toBe(200)
+    expect(await round()).toBe(now)
+    const used = await t.act(ANA, { entity: ANA_CHARACTER, action: 'swallow', target: BEN_CHARACTER })
+    expect(used.status, used.text).toBe(200)
+    expect(await round()).toBe(now)
+    // Whatever is still asked is answered, and the turns left are ended by hand.
+    for (let n = 0; n < 20 && await round() === now; n++) {
+      const { waiting: w, can, active } = (await t.view(GM)).body.fight
+      if (w) {
+        const who = (await waiting(t, ANA))?.kind === 'question' ? ANA : BEN
+        const asked = await waiting(t, who)
+        await t.send(who, { fight: asked.kind === 'question' ? { do: 'answer', value: asked.options[0] } : { do: 'roll' } })
+      } else await t.send(GM, { fight: active ? { do: 'endTurn' } : can.begin.length ? { do: 'begin', entity: can.begin[0] } : { do: 'finish' } })
+    }
+    expect(await round()).toBe(now + 1)
+  })
+
+  it('lets one who may pass through foes walk past them, and no other', async () => {
+    const walls = async (after?: string) => {
+      const t = await ready('Overdrive')
+      await t.send(GM, { show: { pieces: ['e:one'], shown: true } })
+      await t.turnOf(ANA_CHARACTER)
+      if (after) { const r = await t.act(ANA, { entity: ANA_CHARACTER, action: after }); expect(r.status, r.text).toBe(200) }
+      return (await t.view(ANA)).body.pieces.find((p: { id: string }) => p.id === me)
+    }
+    expect(await walls()).not.toHaveProperty('passes')
+    expect(await walls('afterimage')).toMatchObject({ passes: true })
   })
 })

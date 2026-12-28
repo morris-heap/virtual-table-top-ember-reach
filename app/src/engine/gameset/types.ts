@@ -161,7 +161,8 @@ export type LogEntry =
    */
   | { kind: 'note'; entity: string; text: string; degree?: string; margin?: number; against?: number; open?: true; sum?: Sum }
   | { kind: 'action'; entity: string; action: string; row?: string; target?: string; die?: number }
-  | { kind: 'move'; entity: string; from: number; to: number; facing: number }
+  /** `facing` is absent for one whose place is kept outside the battle. */
+  | { kind: 'move'; entity: string; from: number; to: number; facing?: number }
   | { kind: 'removed'; entity: string }
   | { kind: 'returned'; entity: string }
   | { kind: 'pass'; side: string }
@@ -190,8 +191,22 @@ export type Question =
   | { kind: 'number'; entity: string; as: string; min: number; max: number }
   | { kind: 'option'; entity: string; as: string; options: string[] }
   | { kind: 'move'; entity: string; distance: number; reach: Record<number, number> }
+  /** Where a token goes, on a map kept outside the battle (VTTER-359): `by` says who picks the hex, or "stay". */
+  | { kind: 'place'; entity: string; by: string; goes: Goes }
   /** Dice to throw by hand (VTTER-301). It takes no answer: a throw is allowed, and the dice are then rolled. */
   | { kind: 'throw'; entity: string; dice: ThrownDice }
+
+/** How far a rule moves someone: a number of zones, or anywhere inside one of the map's bands. */
+export interface Goes {
+  zones?: number
+  within?: string
+  /** Straight there, whatever lies between. */
+  jumps?: true
+  /** Someone else moves them, so slow ground doesn't hold them back. */
+  thrown?: true
+  /** Only farther from this Entity than they are. */
+  away?: string
+}
 
 /** The dice of one roll, as they are picked up. Dice rolled again come later and aren't counted. */
 export interface ThrownDice { sides: number; count: number; look?: string; check?: string }
@@ -232,6 +247,11 @@ export interface Space {
   within(state: BattleState, a: Entity, n: number): Entity[]
   /** The hexes the mover can end in with this much movement, and what reaching each costs. */
   reach(state: BattleState, mover: Entity, distance: number): Map<number, number>
+  /**
+   * Set where the hexes are kept outside the battle, as a live table keeps its tokens (VTTER-359): the hex an Entity is in, or
+   * undefined for one with no token there, which whoever runs the table moves by hand.
+   */
+  hexOf?(id: string): number | undefined
 }
 
 /** The outcome of a request: the new state, or a question to answer first (the state is then unchanged). */

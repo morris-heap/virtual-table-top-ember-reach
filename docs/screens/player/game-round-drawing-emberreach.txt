@@ -18,7 +18,7 @@
   - heading "A hand to roll for (Emberreach)" [level=1]
   - button "Rules"
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000038/settings
+    - /url: /games/00000000-0000-4000-8000-000000000041/settings
   - button "Robin Hart"
   - group "Turn":
     - text: Your move Round 1
@@ -82,8 +82,8 @@
       - text: Bring a character to this Game
       - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
         - option "No character"
-        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
         - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
+        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
       - text: Only you can change this. The rest of the table sees it read-only.
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
@@ -91,10 +91,10 @@
       - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your sleeve": Empty
   - group "Your chips":
-    - text: Chips 6 / 6 · 9 Heat
+    - text: Chips 6 / 6 · 10 Heat
     - 'button "White: 3"'
-    - 'button "Red: 3"'
-    - 'button "Blue: 0"'
+    - 'button "Red: 2"'
+    - 'button "Blue: 1"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
