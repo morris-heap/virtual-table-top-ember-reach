@@ -154,6 +154,8 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
     if (!f || (types.length && !types.includes(f.type))) bad(`${what} names ${String(id)}, which isn't a ${types.join(' or ') || 'field'}`)
     return id as string
   }
+  /** Nothing on the sheet may change what a Game keeps (VTTER-358). */
+  const notKept = (id: string, what: string): string => (def.fields.find(f => f.id === id)!.kept === undefined ? id : bad(`${what} changes ${id}, which a Game keeps`))
   const pick = (id: unknown, what: string): string => {
     if (!def.picks.some(p => p.field === id)) bad(`${what} names ${String(id)}, which isn't a pick`)
     return id as string
@@ -263,7 +265,7 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
   const actions = Object.fromEntries(Object.entries((sheetFile.actions ?? {}) as Record<string, Raw>).map(([id, a]): [string, Action] => [id, {
     needs: formula(a.needs, `action ${id}`), roll: maybe(a.roll, (v, what) => (isObject(v) ? pickRoll(v, what) : bad(`${what} has a bad roll`)), `action ${id}`),
     set: list(a.set ?? (a.roll ? [] : undefined), `action ${id}`).map(s => ({
-      to: field(s.to, `action ${id}`), formula: maybe(s.formula, formula, `action ${id}`), text: maybe(s.text, text, `action ${id}`),
+      to: notKept(field(s.to, `action ${id}`), `action ${id}`), formula: maybe(s.formula, formula, `action ${id}`), text: maybe(s.text, text, `action ${id}`),
     })),
     ...(a.items && { kit: kit(a.items, `action ${id}`) }),
   }]))
@@ -275,7 +277,7 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
     blocks: list(s.blocks, what).map(b => block(b, mode)),
   })
   const input = (i: Raw): Input => {
-    const id = field(i.field, 'an input', 'text', 'int', 'choice', 'flag')
+    const id = notKept(field(i.field, 'an input', 'text', 'int', 'choice', 'flag'), 'an input')
     return {
       field: id, label: i.label ?? labelOf(id), help: topic(i.help, id), id: i.id, own: i.own === true, wide: i.wide === true,
       pick: i.pick === true, placeholder: i.placeholder,

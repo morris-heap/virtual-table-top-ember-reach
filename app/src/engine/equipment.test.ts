@@ -233,7 +233,7 @@ describe('an attack and what it came from', () => {
 
 describe('a Calling\'s kit (§7.3)', () => {
   it.each(Object.keys(callings.callings))('%s: every choice gives things the API saves, once', (calling) => {
-    const sheet = withPick(sheetOf({ skills: {} }), 'calling', calling, rules)
+    const sheet = parseSheet(withPick(sheetOf({ skills: {} }), 'calling', calling, rules))
     const slots = kitOf(sheet, 'kit', rules)
     expect(slots.length).toBeGreaterThan(0)
     const most = Math.max(...slots.map(s => ('choose' in s ? s.from.length : 1)))

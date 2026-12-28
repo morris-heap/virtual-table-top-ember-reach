@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-28 | [What only a Game changes (VTTER-358)](decisions/2026-12-28-the-game-keeps-grit.md) | A GameSet names the fields its Games keep (`kept`), such as Grit and Ember. The sheet never edits one: away from a Game it reads as its maximum. |
 | 12-28 | [Equipment, and attacks worked out from it (VTTER-357)](decisions/2026-12-28-equipment-and-attacks.md) | An attack remembers the item and grip it came from, and its numbers are worked out, never stored. A typed number wins, with a warning. Old attacks change only when asked. |
 | 12-27 | [Adding to a fight under way (VTTER-353)](decisions/2026-12-27-add-to-a-fight.md) | The GM adds anyone from the turn bar, shown as they join. When they first act is the GameSet's; the turn being taken never changes. Players learn only that someone joined. |
 | 12-27 | [Everything an Action can do, and a foe's Fast action (VTTER-354)](decisions/2026-12-27-what-an-action-can-do.md) | Tapping what is left lists all it can go on, and what can't be done with a reason in the GameSet's words. A foe has a Fast action, never an attack. Its Move reminds, never limits. |

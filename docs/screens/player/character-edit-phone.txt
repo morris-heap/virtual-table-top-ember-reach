@@ -26,7 +26,7 @@
   - button "Done"
   - paragraph: Level 1 · Stoneborn Anchor
   - heading "Bram Ashguard" [level=1]
-  - button "9 of 9 done."
+  - button "8 of 8 done."
   - region "Character":
     - text: Name
     - 'button "Help: Name"': "?"
@@ -120,20 +120,13 @@
     - 'button "Help: Will"': "?"
     - text: +2 Spirit Speed
     - 'button "Help: Speed"': "?"
-    - text: 2 zones / move Current Grit
-    - 'button "Help: Current Grit"': "?"
-    - spinbutton "Current Grit": "21"
-    - text: Current Ember
-    - 'button "Help: Current Ember"': "?"
-    - spinbutton "Current Ember": "4"
-    - text: Death roll failures
+    - text: 2 zones / move Death roll failures
     - 'button "Help: Death roll failures"': "?"
     - combobox "Death roll failures":
       - option "0" [selected]
       - option "1"
       - option "2"
       - option "3"
-    - button "Fill Grit and Ember to full"
   - region "Skills":
     - 'heading "Skills Help: Skills" [level=2]':
       - text: Skills

@@ -96,6 +96,37 @@ describe('a made-up GameSet’s sheet', () => {
   })
 })
 
+describe('a field its Games keep (VTTER-358)', () => {
+  const kept = (more: object = {}) => file({ fields: file().fields.map(f => (f.id === 'pips' ? { ...f, max: 20, kept: 'racks' } : f)), ...more })
+  let undo: () => void
+  beforeEach(() => { undo = registerSheetDefinition(readSheetDefinition('kept', kept({ maxima: { racks: '1 + frame.racks' } }))) })
+  afterEach(() => undo())
+
+  it('reads as its maximum, whatever is sent or was stored', () => {
+    for (const pips of [undefined, 0, 2, 9]) expect(parseSheet({ name: 'Kite', frame: 'Hauler', pips }, 'kept').pips).toBe(3)
+    expect(parseSheet({ name: 'Kite', frame: 'Scout', pips: 9 }, 'kept').pips).toBe(1)
+  })
+  it('is at its lowest while the sheet has no maximum, and never past its own range', () => {
+    const wide = registerSheetDefinition(readSheetDefinition('wide', kept({ maxima: { racks: 'frame.hull * 9' } })))
+    try {
+      expect(parseSheet({ name: 'Kite', pips: 5 }, 'wide').pips).toBe(0)
+      expect(parseSheet({ name: 'Kite', frame: 'Hauler' }, 'wide').pips).toBe(20)
+    } finally { wide() }
+  })
+  it('must be a whole number that names a maximum, which can’t read it back', () => {
+    const load = (more: object) => () => readSheetDefinition('x', kept(more))
+    expect(load({ maxima: { racks: '1' } })).not.toThrow()
+    expect(load({ maxima: { hull: '1' } })).toThrow(/pips is kept at racks, which isn't a maximum/)
+    expect(load({ maxima: { racks: 'pips + 1' } })).toThrow(/reads pips/)
+    expect(load({ fields: file().fields.map(f => (f.id === 'diary' ? { ...f, kept: 'racks' } : f)) })).toThrow(/only an int field/)
+  })
+  it('is Grit and Ember in Emberreach', () => {
+    const sheet = parseSheet({ name: 'Ash', calling: 'Anchor', level: 2, attributes: { might: 2, spirit: 1 }, grit: 1, ember: 99 })
+    const { base, perLevel } = callingsFile.callings.Anchor.grit
+    expect(sheet).toMatchObject({ grit: base + 2 + 2 * perLevel, ember: sheetMaxima(sheet).ember })
+  })
+})
+
 describe('a sheet file shared code can’t handle', () => {
   const read = (more: object) => () => readSheetDefinition('x', file(more))
   const field = (f: object) => read({ picks: [], maxima: {}, summary: [], create: [], fields: [f] })

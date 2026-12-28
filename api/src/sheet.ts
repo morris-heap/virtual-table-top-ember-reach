@@ -4,7 +4,7 @@ import { parseLeftPlay, type LeftPlay } from './left-play.ts'
 import { DEFAULT_GAMESET } from './live-props.ts'
 import { migrateSheet } from './migrate.ts'
 import {
-  ALWAYS, carriable, carriedRow, gripsOf, sheetDefinition, sheetNumber, type AttackFrom, type CarriedItem, type Column, type SheetDefinition, type SheetField,
+  ALWAYS, carriable, carriedRow, gripsOf, sheetDefinition, sheetNumber, withKept, type AttackFrom, type CarriedItem, type Column, type SheetDefinition, type SheetField,
 } from './sheet-definition.ts'
 import type { LastWriteBack } from './write-back.ts'
 
@@ -192,9 +192,11 @@ export function buildSheet(body: unknown, def: SheetDefinition): CharacterSheet 
 
 /** A sheet from a request, rebuilt from its GameSet's definition. */
 export function parseSheet(body: unknown, gameSet: string = DEFAULT_GAMESET): CharacterSheet {
-  const sheet = buildSheet(body, sheetDefinition(gameSet))
+  const def = sheetDefinition(gameSet)
+  const sheet = buildSheet(body, def)
   sheet.leftPlay = parseLeftPlay((body as Record<string, unknown>).leftPlay, gameSet)
-  return migrateSheet(sheet, gameSet)
+  // Last, since a maximum may come from a pick that has been renamed.
+  return withKept(def, migrateSheet(sheet, gameSet))
 }
 
 /** The GameSet a character belongs to. None is stored yet, so today every character is the default one's (VTTER-143). */

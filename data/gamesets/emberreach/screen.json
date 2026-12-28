@@ -168,7 +168,7 @@
         }]
       },
       {
-        "type": "group", "id": "numbers", "title": "Vital numbers", "sub": "· worked out for you",
+        "type": "group", "title": "Vital numbers", "sub": "· worked out for you",
         "blocks": [
           {
             "type": "totals",
@@ -183,11 +183,8 @@
           {
             "type": "inputs",
             "items": [
-              { "field": "grit", "label": "Current Grit", "help": "maxGrit" },
-              { "field": "ember", "label": "Current Ember", "help": "maxEmber" },
               { "field": "deathFails", "help": "wounds", "pick": true }
-            ],
-            "action": { "id": "full", "label": "Fill Grit and Ember to full" }
+            ]
           }
         ]
       }
@@ -444,7 +441,7 @@
       },
       "maxGrit": {
         "title": "Max Grit", "for": true,
-        "paragraphs": ["Your stamina. Damage comes off Grit first; at 0 Grit hits become Wounds."],
+        "paragraphs": ["Your stamina. Damage comes off Grit first; at 0 Grit hits become Wounds.", "You join a Game with all of it, and the Game keeps track from there."],
         "math": [
           "{calling.grit.base} + Might ({might|signed}) + {calling.grit.perLevel} × level {level} = {max.grit}",
           "Calling base + Might + (level × Calling growth)"
@@ -453,7 +450,7 @@
       },
       "maxEmber": {
         "title": "Max Ember", "for": true,
-        "paragraphs": ["Fuel for spells and talents. Short rest: half back. Long rest: all of it."],
+        "paragraphs": ["Fuel for spells and talents. Short rest: half back. Long rest: all of it.", "You join a Game with all of it, and the Game keeps track from there."],
         "math": [
           "{calling.ember.base} + {calling.ember.attribute} ({lookup(self, calling.ember.attribute)|signed}) = {max.ember}",
           "Calling base + your casting Attribute"

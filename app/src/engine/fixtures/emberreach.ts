@@ -53,4 +53,3 @@ export const withAncestry = (sheet: CharacterSheet, name: string) => sheets.with
 export const withCalling = (sheet: CharacterSheet, name: string) => sheets.withPick(sheet, 'calling', name)
 export const withBackground = (sheet: CharacterSheet, name: string) => sheets.withPick(sheet, 'background', name)
 export const withKit = (sheet: CharacterSheet) => sheets.withAction(sheet, 'kit')
-export const withFullVitals = (sheet: CharacterSheet) => sheets.withAction(sheet, 'full')

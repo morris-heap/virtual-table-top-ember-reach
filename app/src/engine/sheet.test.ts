@@ -4,7 +4,7 @@ import character from '../../../data/character.json'
 import callings from '../../../data/gamesets/emberreach/callings.json'
 import {
   allowances, attributePoints, derive, grantedSkills, mineralList, POINTS, skillBudget, skillGrants, spellList, withAncestry, withBackground, withCalling,
-  withFullVitals, withKit, woundPerils,
+  withKit, woundPerils,
 } from './fixtures/emberreach.ts'
 import {
   bonusOn as ancestryBonus, canLower, canLowerRank as canLowerSkill, canRaise, canRaiseRank as canRaiseSkill, creationSteps, ranksLocked as skillsLocked,
@@ -306,9 +306,6 @@ describe('helpers that fill the sheet in', () => {
     expect(kit.equipment.map((i: { name: string }) => i.name)).toContain('Holy symbol')
     expect(kit.gear).toContain(`Supply die ${character.supplyDice[0]}`)
   })
-  it('fills Grit and Ember to full', () => {
-    expect(withFullVitals(kestrel())).toMatchObject({ grit: 10, ember: 7 })
-  })
   it('adds the Background contact without overwriting the player\'s own', () => {
     const picked = withBackground(kestrel(), 'Node-war deserter')
     expect(picked.contacts).toBe('An old squad-mate, still fighting for the node (from Node-war deserter)')
@@ -331,13 +328,13 @@ describe('picking a Calling', () => {
 })
 
 describe('creation steps (§3)', () => {
-  it('walks the nine steps', () => {
+  it('walks the eight steps', () => {
     const steps = creationSteps(kestrel())
-    expect(steps.map(s => s.id)).toEqual(['ancestry', 'calling', 'attributes', 'background', 'skills', 'gear', 'numbers', 'oath', 'spark'])
+    expect(steps.map(s => s.id)).toEqual(['ancestry', 'calling', 'attributes', 'background', 'skills', 'gear', 'oath', 'spark'])
     expect(steps.filter(s => s.done).map(s => s.id)).toEqual(['ancestry', 'calling', 'attributes', 'background', 'skills'])
   })
-  it('is all done once gear, vitals, the Oath and a Spark are in', () => {
-    const full = withFullVitals(withKit({ ...kestrel(), oath: 'Learn what fell from the sky.', spark: 'Null' }))
+  it('is all done once gear, the Oath and a Spark are in', () => {
+    const full = withKit({ ...kestrel(), oath: 'Learn what fell from the sky.', spark: 'Null' })
     expect(creationSteps(full).every(s => s.done)).toBe(true)
   })
   it('starts empty', () => {
