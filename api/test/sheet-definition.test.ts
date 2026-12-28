@@ -3,6 +3,7 @@
 import tokens from '../../data/gamesets/emberreach/tokens.json'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import character from '../../data/character.json'
+import equipment from '../../data/gamesets/emberreach/equipment.json'
 import callingsFile from '../../data/gamesets/emberreach/callings.json'
 import core from '../../data/core.json'
 import creation from '../../data/creation.json'
@@ -140,7 +141,7 @@ describe('the shipped sheet', () => {
     const def = sheetDefinition()
     expect(def.rulesVersion).toBe(core.version)
     expect(def.levels).toEqual(character.levels)
-    expect(def.fields.find(f => f.id === 'armor')!.options).toEqual(character.armor.map(a => a.id))
+    expect(def.fields.find(f => f.id === 'armor')!.options).toEqual(equipment.armor.map(a => a.id))
     expect(def.fields.find(f => f.id === 'skills')!.names).toEqual([...character.skills, ...character.weaponSkills])
   })
 
@@ -164,7 +165,7 @@ describe('the shipped sheet', () => {
     const def = sheetDefinition()
     const sheet = parseSheet({ name: 'X', armor: 'heavy', shield: true, attributes: { grace: 2, spirit: 3 } })
     const at = (name: string, more: object = {}) => sheetNumber(def, def.derived[name], { ...sheet, ...more })
-    const heavy = character.armor.find(a => a.id === 'heavy')!.dodge
+    const heavy = equipment.armor.find(a => a.id === 'heavy')!.dodge
     expect(at('dodge')).toBe(2 + heavy + character.shieldDodge)
     expect(at('dodge', { shield: false, armor: 'none' })).toBe(2)
     expect([at('will'), at('speed')]).toEqual([3, creation.speed])

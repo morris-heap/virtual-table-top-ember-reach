@@ -32,7 +32,7 @@
     "proficiencyBonus": "./sparks.json#proficiency.bonus"
   },
 
-  "$fieldsComment": "Types: text (min to max characters), int (min to max), choice (one of options; `blank` allows none), flag, numbers (a whole number for each name, stored under its lowercase name), ranks (a rank for any of the names; `max` is a formula), list (of text or of options) and rows (a list of columns, themselves text or int). A column's `legacy` reads the number an older sheet stored in its place.",
+  "$fieldsComment": "Types: text (min to max characters), int (min to max), choice (one of options; `blank` allows none), flag, numbers (a whole number for each name, stored under its lowercase name), ranks (a rank for any of the names; `max` is a formula), list (of text or of options) and rows (a list of columns, themselves text or int) and items (what the character carries, from the tables of `equipment` below). A column's `legacy` reads the number an older sheet stored in its place.",
   "fields": [
     { "$comment": "No longer shown (VTTER-355): a Game knows who plays each character. Kept so that text saved in it is never lost.", "id": "player", "label": "Player", "type": "text", "max": 80 },
     { "id": "ancestry", "label": "Ancestry", "type": "text", "max": 40 },
@@ -73,7 +73,8 @@
       ]
     },
     { "id": "minerals", "label": "Minerals", "type": "list", "max": 80 },
-    { "id": "armor", "label": "Armor", "type": "choice", "options": "character.json#armor" },
+    { "id": "equipment", "label": "Equipment", "type": "items", "max": 80 },
+    { "id": "armor", "label": "Armor", "type": "choice", "options": "./equipment.json#armor" },
     { "id": "shield", "label": "Shield", "type": "flag" },
     { "id": "silver", "label": "Silver", "type": "int", "min": 0, "max": 1000000 },
     { "id": "supplyDie", "label": "Supply", "type": "choice", "options": "character.json#supplyDice" },
@@ -81,6 +82,53 @@
     { "id": "contacts", "label": "Contacts", "type": "text", "max": 2000 },
     { "id": "notes", "label": "Notes", "type": "text", "max": 10000, "private": true }
   ],
+
+  "$equipmentComment": "What a character can carry (VTTER-357), kept in the `items` field named. `tables` are what the player picks from: `option` is how a row reads in the list, and a table with `to` is worn, so picking a row fills that choice or flag field in place of adding an item (`none` is the choice that means nothing worn). `properties` are what a row's own `properties` name (equipment.json). Every row's id, and every table's, is stored on characters: never rename or remove one. `attacks` works the rows of one table out as attacks: `grips` are the ways to hold one, each with the column of its die, offered where a row has more than one; `always` are rows nobody has to carry, which the list leaves out; `swap` puts other columns in a row while a formula holds, as combat.json's `swap` does in a fight; `numbers` are formulas in order, which read the row as `row.column` and the die of the grip as `row.held`; `set` is what each column of the attack says until the player types over it; and `tags` the column the properties are shown in. `entries` does the same for what another field lists by name.",
+  "equipment": {
+    "field": "equipment",
+    "properties": "./equipment.json#properties",
+    "tables": [
+      { "id": "weapons", "label": "Weapons", "rows": "./equipment.json#weapons", "option": ["{row.name} ({row.examples}), {row.die}", "{row.name}, {row.die}"] },
+      { "id": "armor", "label": "Armor", "rows": "./equipment.json#armor", "to": "armor", "none": "none", "option": "{row.name} armor, Dodge +{row.dodge}" },
+      { "id": "shields", "label": "Shield", "rows": "./equipment.json#shields", "to": "shield", "option": "{row.name}, Dodge +{row.dodge}" }
+    ],
+    "attacks": {
+      "field": "attacks",
+      "table": "weapons",
+      "grips": [
+        { "id": "one", "label": "one-handed", "column": "die" },
+        { "id": "two", "label": "two-handed", "column": "twoHandedDie" }
+      ],
+      "always": ["unarmed"],
+      "swap": [
+        { "row": "unarmed", "when": "signature == 'Undertow' and level >= 5", "with": { "die": "d10" } },
+        { "row": "unarmed", "when": "signature == 'Undertow'", "with": { "die": "d8" } }
+      ],
+      "numbers": {
+        "attribute": "if(row.might and row.grace, max(might, grace), if(row.might, might, grace))",
+        "hit": "attribute + lookup(self, row.skill)"
+      },
+      "set": {
+        "toHit": [{ "when": "hit < 0", "text": "1d20 - {abs(hit)}" }, "1d20 + {hit}"],
+        "damage": [
+          { "when": "row.held == ''", "text": "{1 + attribute}" },
+          { "when": "attribute == 0", "text": "1{row.held}" },
+          { "when": "attribute < 0", "text": "1{row.held} - {abs(attribute)}" },
+          "1{row.held} + {attribute}"
+        ]
+      },
+      "tags": "properties",
+      "entries": {
+        "field": "spells",
+        "rows": "./equipment.json#spells",
+        "numbers": { "hit": "lookup(self, calling.casting.attribute) + lookup(self, 'Spellcraft')" },
+        "set": {
+          "toHit": [{ "when": "hit < 0", "text": "1d20 - {abs(hit)}" }, "1d20 + {hit}"],
+          "damage": "{row.damage} {row.type}"
+        }
+      }
+    }
+  },
 
   "$maximaComment": "The maximums a live property names (`max` in character.json), as formulas (docs/object-model/formulas.md). A formula reads constants, `level`, int fields, each of a numbers field's names in lowercase, and a pick's columns. `lookup(self, x)` reads the number x names. One that reads a pick not made yet is no maximum.",
   "maxima": {
@@ -105,7 +153,7 @@
   "$createComment": "What the new character form asks for besides a name: picks, and what each puts on a level 1 sheet. `copy` copies a column of the row to a field. `lone` acts only when the column lists exactly one name: it writes the name to `to` and adds `by` to that name in the `raise` field (§3.2: a choice waits for the sheet editor).",
   "create": [
     { "field": "ancestry", "missing": "Pick an Ancestry.", "gives": [{ "kind": "lone", "column": "bonus.attributes", "to": "ancestryBonus", "raise": "attributes", "by": 1 }] },
-    { "field": "calling", "missing": "Pick a Calling.", "gives": [{ "kind": "copy", "column": "skills", "to": "skills" }] }
+    { "field": "calling", "missing": "Pick a Calling.", "gives": [{ "kind": "copy", "column": "skills", "to": "skills" }, { "kind": "copy", "column": "signature", "to": "signature" }] }
   ],
 
   "$guideComment": "Guided creation at the lowest level, and what picking something changes (VTTER-255), read by the app (app/src/engine/sheetScreen.ts). Text is a template, described in screen.json. `points`: a numbers field bought with points (§3.1), and the pick whose bonus goes on one of its names. `ranks`: a ranks field with a budget (§3 step 4): `free` ranks, plus what each pick gives. A column that lists names shares `total` between them; `needs` is the field to fill in before any are spent. `follows`: text that changes with a pick until the player writes their own. `offers`: what a pick lets the player choose for a list or rows field, and how many (`allowed`, plus `extra` when the field it `has` holds that item); `always` is added with the pick. `steps`: done when their formula says so.",
@@ -156,16 +204,17 @@
     ]
   },
 
-  "$actionsComment": "Buttons that fill fields in. One works when its `needs` formula has an answer, and sets each field to a formula or a text; one with no answer is left alone. A `roll` picks for the player: a `die`, the bands it falls in, and one row of the pick at random whose `column` is that band's `value` (§10.4; VTTER-186).",
+  "$actionsComment": "Buttons that fill fields in. `items` also adds what a column of a pick lists to the equipment (VTTER-357), leaving out what is carried already. One works when its `needs` formula has an answer, and sets each field to a formula or a text; one with no answer is left alone. A `roll` picks for the player: a `die`, the bands it falls in, and one row of the pick at random whose `column` is that band's `value` (§10.4; VTTER-186).",
   "actions": {
     "kit": {
       "needs": "calling.kit",
+      "items": { "pick": "calling", "column": "kitItems" },
       "set": [
         { "to": "armor", "formula": "calling.armor" },
         { "to": "shield", "formula": "calling.shield" },
         { "to": "silver", "formula": "startingSilver" },
         { "to": "supplyDie", "text": "{values.supplyDice|first}" },
-        { "to": "gear", "text": "{calling.kit}. Backpack, bedroll, rope, torches, Supply die {values.supplyDice|first}." }
+        { "to": "gear", "text": "Backpack, bedroll, rope, torches, Supply die {values.supplyDice|first}." }
       ]
     },
     "full": { "needs": "max.grit", "set": [{ "to": "grit", "formula": "max.grit" }, { "to": "ember", "formula": "max.ember" }] },

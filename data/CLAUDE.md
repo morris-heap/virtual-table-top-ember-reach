@@ -30,14 +30,17 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
 - **`sparks.json`** (VTTER-186) is Emberreach's Sparks, from `rules/sparks.md`: each one's texts, the stages and the roll. `sheet.json` points at it, and
   `app/src/engine/sparks.test.ts` holds it to the catalogue. What a Spark does in a fight is an effect in the version's rules: only Threadweave has them.
 - **`callings.json`** (VTTER-177) is Emberreach's Callings; its `sheet.json` points the pick at it ("./callings.json#callings").
+- **`equipment.json`** (VTTER-357) is Emberreach's weapons, armor, shield and attack spells (§7.1, §7.2, §5.3), with what each property says. `sheet.json`'s `equipment` and `combat.json` point at it.
+  Its rows' ids, and the ids of the tables and grips in `sheet.json`, are stored on characters: never rename or remove one.
 - **`sheet.json`** (VTTER-250) is a GameSet's character sheet: its fields by a fixed set of types, the rows a character picks,
   its maximums as formulas, the fields a one-line summary shows (everyone at a Game's table sees those) and what the new
   character form asks for. `api/src/sheet-definition.ts` reads it, and `parseSheet(body, gameSet)` rebuilds a sheet from
   it. A field's `id` is its stored attribute, so never rename one. `"private": true` keeps a field for its owner when the table reads the sheet (VTTER-233). Its `guide` (point-buy, rank budget, steps, what a pick
-  changes and offers) and `actions` (buttons that fill fields in) are read by the app only.
+  changes and offers) and `actions` (buttons that fill fields in) are read by the app only. Its `equipment` (VTTER-357) says what a character can carry or wear, and how
+  an attack is worked out from it: leave it out and there is none.
 - **`screen.json`** (VTTER-255) is how that sheet looks and explains itself: the View and Edit layouts from a fixed set of
   blocks, the docked sheet at the table (`play`, VTTER-261, whose numbers every member of a Game is sent, so never a private field; a `group` there may `fold`), and the "?" help, whose `rule` names a section of the GameSet's rulebook by its address there (VTTER-316; the check refuses one that isn't there). `app/src/engine/sheetScreen.ts` reads and checks both files when they
-  load. Change the sheet's wording, layout or help there, not in `app/src/characters/`, which names no field. A `rows` block's `add` fills a new entry in from a table (Emberreach's weapons, VTTER-178). A new kind of
+  load. Change the sheet's wording, layout or help there, not in `app/src/characters/`, which names no field. A `rows` block's `add` fills a new entry in from a table (VTTER-178). A new kind of
   block is a code change that every GameSet can then use.
 - **`tokens.json`** (VTTER-217) is the rules of a live `tokens` property, with all their numbers, words and tints: the colours, cap, bag, session draw, gaining, spending, bets, All
   in, the pot and its gambles, and the menus of tokens held apart. The pot (`pot`) is a table `count`, `tokens`, or absent. `potRules` says
@@ -79,7 +82,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   and a stat block fill a row, which live values follow which Entity values, the setup, what the GM sets by hand, when an
   attack waits for its target's player, which actions are the GM's alone (`gmActions`), what can be used `once` an adventure, what the tracker shows, how a card is said and drawn (`labels.cards`), the names and colours of dice that stand out (`labels.dice`, for a roll step's `look`), and the words for how a roll came out (`labels.degrees`, for a `note` step's `degree`). `shipped.mjs` puts it, with its version's rules, into
   `data/gamesets/fights.json`, which the API imports, and the app only as a lazy chunk for the sheet's practice roll. VTTER-89 added three parts:
-  `characters.attacks` (how each attack written on a sheet becomes a weapon row; the sheet's numbers win, with a warning), `correct` (values
+  `characters.attacks` (how each attack written on a sheet becomes a weapon row; the sheet's numbers win, with a warning; `linked` finds the row of one made from equipment), `correct` (values
   the GM may put right) and `practice` (the roll a player tries from the sheet). `npm run gameset -- check` checks it. **`aims`** (VTTER-240) says how
   far each action goes and the area it covers. An action left out is never held to a range. `arrivals` (VTTER-353) says whether
   someone added to a fight acts from the `next-round`, as when it is left out, or in `this-round`. `turns` says what a

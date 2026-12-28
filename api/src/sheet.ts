@@ -3,7 +3,9 @@
 import { parseLeftPlay, type LeftPlay } from './left-play.ts'
 import { DEFAULT_GAMESET } from './live-props.ts'
 import { migrateSheet } from './migrate.ts'
-import { sheetDefinition, sheetNumber, type Column, type SheetDefinition, type SheetField } from './sheet-definition.ts'
+import {
+  ALWAYS, carriable, carriedRow, gripsOf, sheetDefinition, sheetNumber, type AttackFrom, type CarriedItem, type Column, type SheetDefinition, type SheetField,
+} from './sheet-definition.ts'
 import type { LastWriteBack } from './write-back.ts'
 
 /** The header every sheet has, then the GameSet's own fields by id. Only `parseSheet` knows those are the right shape. */
@@ -89,6 +91,54 @@ function parseColumn(c: Column, row: Record<string, unknown>, at: string): strin
   return text(own, `${at}.${c.id}`, { min: c.min, max: c.max })
 }
 
+const ITEM_ID = /^[a-z0-9-]{1,20}$/
+const MOST_OF_ONE = 9999
+
+/**
+ * What a character carries (VTTER-357), item by item. One from a table names a row the GameSet has, and its properties are
+ * that row's. One the player wrote in names none, so it needs a name, and its properties are their own words.
+ */
+function parseItems(def: SheetDefinition, f: SheetField, v: unknown): CarriedItem[] {
+  const seen = new Set<string>()
+  return list(v, f.id, f.maxItems).map((x, i) => {
+    const at = `${f.id}[${i}]`
+    const item = obj(x, at)
+    const id = text(item.id, `${at}.id`, { min: 1, max: 20 })
+    if (!ITEM_ID.test(id)) fail(`${at}.id may hold only lowercase letters, numbers and dashes`)
+    if (seen.has(id)) fail(`${at}.id is used twice`)
+    seen.add(id)
+    const tables = carriable(def)
+    const table = oneOf(item.table, `${at}.table`, ['', ...tables.map(t => t.id)], '')
+    const rows = tables.find(t => t.id === table)?.rows.map(r => r.id) ?? ['']
+    const row = oneOf(item.row, `${at}.row`, rows, rows.length === 1 ? rows[0] : '')
+    if (table && !row) fail(`${at}.row must be one of: ${rows.join(', ')}`)
+    const properties = list(item.properties, `${at}.properties`, 10).map((p, n) => text(p, `${at}.properties[${n}]`, { min: 1, max: 80 }))
+    if (table && properties.length) fail(`${at}.properties are the game's own. Only something written in by hand has others`)
+    return { id, table, row, name: text(item.name, `${at}.name`, { min: table ? 0 : 1, max: f.max }), count: int(item.count, `${at}.count`, 1, MOST_OF_ONE, 1), properties }
+  })
+}
+
+/** What one attack was made from, checked against the sheet it is on. Undefined for one written by hand. */
+function parseFrom(def: SheetDefinition, v: unknown, at: string, sheet: Record<string, unknown>): AttackFrom | undefined {
+  if (v === undefined || v === null) return undefined
+  const { field, attacks } = def.equipment!
+  const { table, grips, always, entries } = attacks!
+  const from = obj(v, at)
+  const source = oneOf(from.source, `${at}.source`, [field, ALWAYS, ...(entries ? [entries.field] : [])], '')
+  const id = text(from.id, `${at}.id`, { min: 1, max: MAX_TEXT })
+  if (source === entries?.field) {
+    if (!(sheet[source] as { name: string }[]).some(e => e.name === id)) fail(`${at}.id isn't on the sheet`)
+    if (from.grip !== undefined) fail(`${at}.grip is only for something held`)
+    return { source, id }
+  }
+  const carried = source === field ? (sheet[field] as CarriedItem[]).find(i => i.id === id) : undefined
+  const row = source === field ? carried?.table === table && carriedRow(def, carried) : always.includes(id) && carriedRow(def, { table, row: id })
+  if (!row) return fail(`${at} isn't something the character can attack with`)
+  const ways = gripsOf(grips, row).map(g => g.id)
+  if (!ways.length) return from.grip === undefined ? { source, id } : fail(`${at}.grip: there is only one way to hold it`)
+  return { source, id, grip: oneOf(from.grip, `${at}.grip`, ways, ways[0]) }
+}
+
 /** One field of a request, rebuilt by its type. `sheet` holds what is parsed so far, for a formula to read. */
 function parseField(def: SheetDefinition, f: SheetField, v: unknown, sheet: Record<string, unknown>): unknown {
   switch (f.type) {
@@ -116,6 +166,7 @@ function parseField(def: SheetDefinition, f: SheetField, v: unknown, sheet: Reco
         const row = obj(x, at)
         return Object.fromEntries(f.columns.map(c => [c.id, parseColumn(c, row, at)]))
       })
+    case 'items': return parseItems(def, f, v)
   }
 }
 
@@ -128,6 +179,14 @@ export function buildSheet(body: unknown, def: SheetDefinition): CharacterSheet 
     level: int(b.level, 'level', def.levels.min, def.levels.max, def.levels.min),
   }
   for (const f of def.fields) sheet[f.id] = parseField(def, f, b[f.id], sheet)
+  // After every field, since an attack may be made from a field listed after it.
+  const attacks = def.equipment?.attacks?.field
+  if (attacks) {
+    sheet[attacks] = (sheet[attacks] as Record<string, unknown>[]).map((row, i) => {
+      const from = parseFrom(def, (b[attacks] as Record<string, unknown>[])[i].from, `${attacks}[${i}].from`, sheet)
+      return from ? { ...row, from } : row
+    })
+  }
   return sheet
 }
 

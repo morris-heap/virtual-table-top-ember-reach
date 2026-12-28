@@ -128,7 +128,19 @@
             - text: "0"
   - region "Gear":
     - heading "Gear" [level=2]
-    - text: "Armor: Heavy (plate) Shield: Yes Silver: 20 Supply: d8"
+    - text: "Silver: 20 Supply: d8"
+    - list:
+      - listitem:
+        - text: Heavy (plate) Armor
+        - group "Heavy (plate) properties":
+          - button "Dodge +3"
+          - button "Peril to Stealth and Athletics (swim/climb)"
+          - button "Needs Might +1"
+      - listitem:
+        - text: Shield
+        - group "Shield properties":
+          - button "Dodge +1"
+          - button "Uses a hand"
     - paragraph: Sword, shield, plate armor. Backpack, bedroll, rope, torches.
   - region "Attacks":
     - heading "Attacks" [level=2]

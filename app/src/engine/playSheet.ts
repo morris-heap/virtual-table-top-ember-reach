@@ -3,9 +3,10 @@
 // Pure, and it names no game.
 import type { LiveDefinition, LiveProp, LiveValue } from '../../../api/src/live-props.ts'
 import { evaluate } from '../../../api/src/sheet-formula.ts'
+import type { Attack } from './equipment.ts'
 import { inShort } from './live.ts'
 import { playBlocks, type Block, type SheetRules } from './sheetScreen.ts'
-import { marksOf, scopeOf, type CharacterSheet } from './sheet.ts'
+import { marksOf, scopeOf, type CharacterSheet, type Row } from './sheet.ts'
 
 /** The layout's numbers for one character: each numbers field by lowercase name, and each total by its label. */
 export interface PlayStats { numbers: Record<string, Record<string, number>>; totals: Record<string, number | null> }
@@ -57,7 +58,10 @@ export function withLive(sheet: CharacterSheet, state: Record<string, LiveValue>
 }
 
 /** Can this row of a table be rolled? Not one whose text holds what the block says to skip. */
-export function rowRolls(b: Extract<Block, { type: 'table' }>, row: Record<string, string | number>): boolean {
+export function rowRolls(b: Extract<Block, { type: 'table' }>, row: Attack, rules: SheetRules): boolean {
+  // One that says what it came from rolls if it is held, whatever its words say.
+  if (b.rolls && row.from) return row.from.source !== rules.def.equipment?.attacks?.entries?.field
+
   const skip = b.rolls?.skip?.toLowerCase()
-  return !!b.rolls && !(skip && Object.values(row).join(' ').toLowerCase().includes(skip))
+  return !!b.rolls && !(skip && Object.values(row as Row).join(' ').toLowerCase().includes(skip))
 }

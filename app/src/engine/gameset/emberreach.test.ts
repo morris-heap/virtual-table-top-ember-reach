@@ -10,6 +10,7 @@ import turns from '../../../../data/gamesets/emberreach/turns.json'
 import combat from '../../../../data/gamesets/emberreach/combat.json'
 import shipped from '../../../../data/gamesets/shipped.json'
 import character from '../../../../data/character.json'
+import equipment from '../../../../data/gamesets/emberreach/equipment.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
 import core from '../../../../data/core.json'
 import bestiary from '../../../../data/bestiary.json'
@@ -91,13 +92,14 @@ describe('the Emberreach draft', () => {
     // The rows a Calling's own strikes use in a fight (combat.json `swap`) are no weapon anyone can buy.
     const own = new Set(combat.characters.attacks.swap.map((s) => s.to))
     const rows = Object.entries(draft.tables.weapons.rows).filter(([id]) => !own.has(id))
-    expect(rows.map(([id]) => id).sort()).toEqual(character.weapons.map((w) => w.id).sort())
+    expect(rows.map(([id]) => id).sort()).toEqual(equipment.weapons.map((w) => w.id).sort())
     const ranges = map.pieces.ranges.map((r) => r.id)
     for (const [id, row] of rows) {
-      const weapon = character.weapons.find((w) => w.id === id)!
+      expect(ranges).toContain(row.range)
+      const weapon = equipment.weapons.find((w) => w.id === id)! as { die: string; twoHandedDie?: string; might: boolean; grace: boolean; skill: string; range: string }
       // Unarmed has no die in /data: it deals 1 + Might, which a one-sided die says.
       const die = weapon.die || 'd1'
-      expect(row).toEqual({ die, twoHandedDie: weapon.twoHandedDie ?? die, might: weapon.might, grace: weapon.grace, skill: weapon.skill, range: expect.toBeOneOf(ranges),
+      expect(row).toEqual({ die, twoHandedDie: weapon.twoHandedDie ?? die, might: weapon.might, grace: weapon.grace, skill: weapon.skill, range: weapon.range,
         // What a talent asks of the weapon in hand (VTTER-308).
         ...(id === 'light' ? { lightWeapon: true } : {}), ...(weapon.die ? {} : { bareHands: true }) })
     }

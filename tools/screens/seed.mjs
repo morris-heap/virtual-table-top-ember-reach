@@ -539,6 +539,42 @@ for (const step of last) await step()
 await doors()
 await moves()
 
+// One more character of the GM's, who carries what the sheet's own tables list and attacks with it (VTTER-357): one attack
+// in each grip, one with a number typed over, one nobody has to carry anything for and one written by hand. A version from
+// before that keeps only the words.
+{
+  const { equipment } = shipped[defaultSet].sheet
+  const id = '00000000-0000-4000-8000-000000000357'
+  let sheet = { ...sheets[0], name: 'Test Carrier' }
+  if (equipment?.attacks) {
+    const { attacks, tables } = equipment
+    const { rows } = tables.find(t => t.id === attacks.table)
+    const held = rows.filter(r => !attacks.always.includes(r.id))
+    const ways = r => attacks.grips.filter(g => r[g.column])
+    const either = held.find(r => ways(r).length > 1) ?? held[0]
+    const most = held.reduce((a, b) => ((b.properties?.length ?? 0) > (a.properties?.length ?? 0) ? b : a))
+    const from = (n, grip) => ({ source: equipment.field, id: `i${n}`, ...(grip && { grip }) })
+    const [number] = Object.keys(attacks.set)
+    const line = (name, more) => ({ name, ...more })
+    sheet = {
+      ...sheet,
+      [equipment.field]: [
+        { id: 'i1', table: attacks.table, row: either.id, name: 'Old Faithful', count: 1 },
+        { id: 'i2', table: attacks.table, row: most.id, name: '', count: 1 },
+        { id: 'i3', table: '', row: '', name: 'Brass key', count: 2, properties: ['Warm to the touch'] },
+      ],
+      [attacks.field]: [
+        ...ways(either).map((g, i) => line(i ? `Old Faithful, ${g.label}` : 'Old Faithful', { from: from(1, ways(either).length > 1 ? g.id : undefined) })),
+        line(most.name, { [number]: '1d20 + 9', from: from(2) }),
+        ...attacks.always.map(row => line(rows.find(r => r.id === row).name, { from: { source: 'always', id: row } })),
+        { ...sheets[0][attacks.field][0], name: 'By hand' },
+      ],
+    }
+  }
+  await send('gm', 'PUT', `/characters/${id}`, sheet)
+  characters.carrier = id
+}
+
 // Each book in the Library, with a page of it to open.
 const books = Object.entries(data('gamesets/shipped.json').gameSets).flatMap(([gameSet, { rulebook, books }]) =>
   [...(rulebook ? [{ id: 'rulebook', ...rulebook }] : []), ...(books?.books ?? [])].map(b => ({ key: `${gameSet}/${b.id}`, name: `${b.id}-${gameSet}`, to: (b.start ?? b.lookups)?.[0].anchor, warning: !!b.warning })))

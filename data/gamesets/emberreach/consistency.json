@@ -154,7 +154,7 @@
     },
     {
       "id": "Armor",
-      "rows": "character.json#armor",
+      "rows": "gamesets/emberreach/equipment.json#armor",
       "key": "Armor",
       "columns": { "Dodge bonus": "+{dodge}" },
       "skip": ["Shield"],

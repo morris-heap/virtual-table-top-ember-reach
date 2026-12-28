@@ -3,6 +3,7 @@
 // keeps in step are checked on the way.
 import { describe, expect, it } from 'vitest'
 import characterData from '../../data/character.json'
+import equipment from '../../data/gamesets/emberreach/equipment.json'
 import pregens from '../../data/pregens.json'
 import { gameSettingsOf } from '../src/game-settings.ts'
 import type { GameRecord } from '../src/game.ts'
@@ -172,14 +173,14 @@ describe('the GM style (VTTER-220)', () => {
     expect((await w.live(ANA)).body.characters.map((c: any) => c.numbers)).toEqual([[], []])
     w.game.settings = { gmStyle: 'dice' }
     const bram = pregens.heroes.find(h => h.name === 'Bram Ashguard')!
-    const defense = 12 + bram.attributes.grace + characterData.armor.find(a => a.id === bram.armor)!.dodge + (bram.shield ? characterData.shieldDodge : 0)
+    const defense = 12 + bram.attributes.grace + equipment.armor.find(a => a.id === bram.armor)!.dodge + (bram.shield ? characterData.shieldDodge : 0)
     expect((await w.live(ANA)).body.characters[0].numbers).toEqual([{ label: 'Defense', value: defense }])
   })
 
   it('sends every member the numbers of the play layout, and nothing else of a sheet (VTTER-261)', async () => {
     const w = world()
     const bram = pregens.heroes.find(h => h.name === 'Bram Ashguard')!
-    const dodge = bram.attributes.grace + characterData.armor.find(a => a.id === bram.armor)!.dodge + (bram.shield ? characterData.shieldDodge : 0)
+    const dodge = bram.attributes.grace + equipment.armor.find(a => a.id === bram.armor)!.dodge + (bram.shield ? characterData.shieldDodge : 0)
     for (const who of [ANA, BEN, GM]) {
       const [first] = (await w.live(who)).body.characters
       expect(Object.keys(first).sort()).toEqual(['canEdit', 'characterId', 'max', 'numbers', 'state', 'stats'])

@@ -295,7 +295,7 @@ describe('the Kilnheart (§4.7)', () => {
   })
   it('writes its kit', () => {
     expect(withKit(kiln())).toMatchObject({ armor: 'light', shield: false })
-    expect(withKit(kiln()).gear).toContain('mineral pouch')
+    expect(withKit(kiln()).equipment.map((i: { name: string }) => i.name)).toContain('Mineral pouch')
   })
 })
 
@@ -303,7 +303,7 @@ describe('helpers that fill the sheet in', () => {
   it('writes the Calling kit', () => {
     const kit = withKit({ ...kestrel(), calling: 'Flamekeeper' })
     expect(kit).toMatchObject({ armor: 'medium', shield: true, silver: 20, supplyDie: 'd8' })
-    expect(kit.gear).toContain('holy symbol')
+    expect(kit.equipment.map((i: { name: string }) => i.name)).toContain('Holy symbol')
     expect(kit.gear).toContain(`Supply die ${character.supplyDice[0]}`)
   })
   it('fills Grit and Ember to full', () => {

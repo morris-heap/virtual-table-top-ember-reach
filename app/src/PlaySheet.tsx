@@ -12,6 +12,7 @@ import LazyPractice from './characters/LazyPractice.tsx'
 import { SheetRoll, type ReadyRoll } from './CheckRoll.tsx'
 import { lineRow } from './engine/gameset/attackRow.ts'
 import { characterNames } from './engine/live.ts'
+import { workedAttack, type Attack } from './engine/equipment.ts'
 import { inFold, liveMarks, playLayout, rowRolls } from './engine/playSheet.ts'
 import { characterColour } from './engine/pieces.ts'
 import { rollerOf } from './engine/roller.ts'
@@ -151,26 +152,28 @@ function Rows({ block: b, sheet, rules, characterId, mine, fight, playing, busy,
 }) {
   const [open, setOpen] = useState<number | null>(null)
   const { columns } = fieldOf(rules, b.field)
-  const rows = sheet[b.field] as Row[]
+  const rows = sheet[b.field] as Attack[]
+  const attacks = rules.def.equipment?.attacks?.field === b.field
   if (!rows.length) return <p className="muted">{b.empty}</p>
   return (
     <div className="play-rows">
       {rows.map((row, i) => {
-        const name = String(row[columns[0].id] || `row ${i + 1}`)
+        const shown = attacks ? workedAttack(sheet, row, rules).shown : row as Row
+        const name = String(shown[columns[0].id] || `row ${i + 1}`)
         const attack = fight?.attacks.find(a => a.row === lineRow(characterId, i))
         // In a fight it is the real thing, whenever the fight offers it. Outside one it is a practice roll.
-        const rolls = mine && rowRolls(b, row) && (fight ? playing && !!attack && (attack.inHand ? !!strikeOf(attack, fight) : attack.can) : true)
-        const cells = columns.filter(c => b.centre.includes(c.id) && row[c.id] !== '')
+        const rolls = mine && rowRolls(b, row, rules) && (fight ? playing && !!attack && (attack.inHand ? !!strikeOf(attack, fight) : attack.can) : true)
+        const cells = columns.filter(c => b.centre.includes(c.id) && shown[c.id] !== '')
         const text = (
           <>
             <b>{name}</b>
-            {cells.map(c => <span key={c.id}><span className="sr-only">{c.label} </span>{row[c.id]}</span>)}
+            {cells.map(c => <span key={c.id}><span className="sr-only">{c.label} </span>{shown[c.id]}</span>)}
           </>
         )
         return (
           <Fragment key={i}>
             {rolls
-              ? <button type="button" className="play-row" aria-label={[`Roll ${name}`, ...cells.map(c => `${c.label} ${row[c.id]}`)].join(', ')} aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>{text}</button>
+              ? <button type="button" className="play-row" aria-label={[`Roll ${name}`, ...cells.map(c => `${c.label} ${shown[c.id]}`)].join(', ')} aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>{text}</button>
               : <div className="play-row">{text}</div>}
             {rolls && open === i && <Opened>{fight ? <Strike attack={attack!} name={name} fight={fight} busy={busy} send={send} /> : <LazyPractice sheet={sheet} gameSet={rules.def.gameSet} row={i} name={name} close={() => setOpen(null)} />}</Opened>}
           </Fragment>

@@ -142,22 +142,124 @@ describe('the Attributes step', () => {
   })
 })
 
-describe('adding an attack from the weapon table (VTTER-178)', () => {
-  it('adds the picked weapon as an attack that can be edited, and keeps free-text attacks', () => {
-    show({ attacks: [{ name: 'Harpoon' }] })
-    const panel = within(screen.getByRole('region', { name: 'Attacks' }))
-    const button = panel.getByRole('button', { name: 'Add weapon' })
-    expect(button).toBeDisabled()
-    const table = panel.getByLabelText('Weapon table')
-    fireEvent.change(table, { target: { value: within(table).getByRole<HTMLOptionElement>('option', { name: /^Pistol/ }).value } })
-    fireEvent.click(button)
-    const names = () => panel.getAllByLabelText('Weapon / Spell').map(i => (i as HTMLInputElement).value)
-    expect(names()).toEqual(['Harpoon', 'Pistol'])
-    expect(button).toBeDisabled()
-    fireEvent.change(panel.getAllByLabelText('Weapon / Spell')[1], { target: { value: 'Old Thunder' } })
-    expect(names()).toEqual(['Harpoon', 'Old Thunder'])
-    fireEvent.click(panel.getByRole('button', { name: 'Add attack' }))
-    expect(names()).toEqual(['Harpoon', 'Old Thunder', ''])
+describe('equipment and the attacks made from it (VTTER-357)', () => {
+  const gear = () => within(screen.getByRole('region', { name: 'Gear' }))
+  const attacks = () => within(screen.getByRole('region', { name: 'Attacks' }))
+  const carry = (option: RegExp) => {
+    const list = gear().getByLabelText('Add equipment')
+    fireEvent.change(list, { target: { value: within(list).getByRole<HTMLOptionElement>('option', { name: option }).value } })
+    fireEvent.click(gear().getByRole('button', { name: 'Add' }))
+  }
+  const press = (name: string | RegExp) => fireEvent.click(attacks().getByRole('button', { name }))
+
+  it('adds a sword and its attack with no typing, and keeps its numbers up', () => {
+    show()
+    expect(gear().getByRole('button', { name: 'Add' })).toBeDisabled()
+    carry(/sword, axe/)
+    press('Add Versatile weapon')
+    const card = within(attacks().getByRole('group', { name: 'Versatile weapon' }))
+    expect(card.getByLabelText('To hit')).toHaveTextContent('1d20 + 2')
+    expect(card.getByLabelText('Damage')).toHaveTextContent('1d8')
+    raise('Might')
+    expect(card.getByLabelText('To hit')).toHaveTextContent('1d20 + 3')
+    expect(card.getByLabelText('Damage')).toHaveTextContent('1d8 + 1')
+    fireEvent.click(screen.getByRole('button', { name: 'Raise Melee' }))
+    expect(attacks().queryByRole('button', { name: 'Add Versatile weapon' })).toBeNull()
+    expect(attacks().getByRole('button', { name: 'Add Versatile weapon, two-handed' })).toBeInTheDocument()
+  })
+
+  it('lets a number be typed over, warns with both, and gives it back to the rules', () => {
+    show()
+    carry(/^Bow/)
+    press('Add Bow')
+    press('Type over To hit of Bow')
+    const box = attacks().getByRole('textbox', { name: 'To hit' })
+    expect(box).toHaveFocus()
+    fireEvent.change(box, { target: { value: '' } })
+    expect(attacks().getByRole('textbox', { name: 'To hit' })).toHaveValue('')
+    fireEvent.change(box, { target: { value: '1d20 + 9' } })
+    expect(attacks().getByText(/you typed 1d20 \+ 9 and the rules give 1d20 \+ 0/)).toBeInTheDocument()
+    press("Use the rules' number for To hit of Bow")
+    expect(attacks().queryByText(/you typed/)).toBeNull()
+    expect(attacks().getByLabelText('To hit')).toHaveTextContent('1d20 + 0')
+  })
+
+  it('shows a property\'s rule when its label is pressed, and puts it away again', () => {
+    show()
+    carry(/^Pistol/)
+    const label = gear().getByRole('button', { name: 'Gunpowder' })
+    expect(label).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(label)
+    expect(label).toHaveAttribute('aria-expanded', 'true')
+    expect(gear().getByText(/Misfire/)).toBeInTheDocument()
+    fireEvent.click(label)
+    expect(gear().queryByText(/Misfire/)).toBeNull()
+  })
+
+  it('leaves an attack written by hand alone until the player links it', () => {
+    show({ attacks: [{ name: 'Harpoon', toHit: '+9' }] })
+    const from = attacks().getByLabelText('From')
+    expect(from).toHaveDisplayValue('Written by hand')
+    expect(attacks().getByLabelText('To hit')).toHaveValue('+9')
+    fireEvent.change(from, { target: { value: within(from).getByRole<HTMLOptionElement>('option', { name: 'Unarmed' }).value } })
+    expect(attacks().getByLabelText('Weapon / Spell')).toHaveValue('Harpoon')
+    expect(attacks().getByText(/you typed \+9/)).toBeInTheDocument()
+    press('Write your own attack')
+    expect(attacks().getAllByLabelText('Weapon / Spell').map(i => (i as HTMLInputElement).value)).toEqual(['Harpoon', ''])
+  })
+
+  it('writes the attack out when its weapon is dropped', () => {
+    show()
+    carry(/^Bow/)
+    press('Add Bow')
+    fireEvent.change(gear().getByLabelText('Your name for the Bow'), { target: { value: 'Wind' } })
+    expect(attacks().getByLabelText('Weapon / Spell')).toHaveValue('Wind')
+    fireEvent.click(gear().getByRole('button', { name: 'Remove Wind' }))
+    expect(attacks().getByLabelText('From')).toHaveDisplayValue('Written by hand')
+    expect(attacks().getByLabelText('Damage')).toHaveValue('1d8')
+  })
+
+  it('wears armor in one place, and takes it off', () => {
+    show()
+    carry(/^Heavy \(plate\)/)
+    expect(gear().getByText('Heavy (plate)')).toBeInTheDocument()
+    expect(gear().getByRole('button', { name: 'Dodge +3' })).toBeInTheDocument()
+    fireEvent.click(gear().getByRole('button', { name: /^Remove Heavy/ }))
+    expect(gear().queryByRole('button', { name: 'Dodge +3' })).toBeNull()
+  })
+
+  it('takes something written in, with properties of its own', () => {
+    show()
+    fireEvent.click(gear().getByRole('button', { name: 'Write in an item' }))
+    fireEvent.change(gear().getByLabelText('Name of the item'), { target: { value: 'Brass key' } })
+    fireEvent.click(gear().getByRole('button', { name: 'Add properties to Brass key' }))
+    const box = gear().getByLabelText('Properties of Brass key')
+    fireEvent.change(box, { target: { value: 'Warm, ' } })
+    expect(box).toHaveValue('Warm, ')
+  })
+
+  it('asks for the choice a kit has, then gives it', () => {
+    render(<Editor start={withCalling(parseSheet({ name: 'Kes' }), 'Reachblade')} />)
+    const choice = gear().getByLabelText('Weapons')
+    fireEvent.change(choice, { target: { value: within(choice).getByRole<HTMLOptionElement>('option', { name: 'One versatile weapon' }).value } })
+    fireEvent.click(gear().getByRole('button', { name: 'Use the Reachblade kit' }))
+    expect(gear().getByLabelText('Your name for the Versatile weapon')).toBeInTheDocument()
+    expect(attacks().getByRole('button', { name: 'Add Versatile weapon' })).toBeInTheDocument()
+  })
+
+  it('reads the same in the finished sheet: numbers, labels and warnings', () => {
+    const from = { source: 'equipment', id: 'i1' }
+    render(<SheetView portrait={null} sheet={parseSheet({
+      name: 'Dom', armor: 'light', attributes: { grace: 2 }, equipment: [{ id: 'i1', table: 'weapons', row: 'bow', name: 'Wind', count: 1 }],
+      attacks: [{ name: 'Wind', damage: 'd8 + 4', from }],
+    })} />)
+    const table = attacks()
+    expect(table.getByRole('cell', { name: /1d20\s\+\s2/ })).toBeInTheDocument()
+    expect(table.getByText(/you typed d8 \+ 4 and the rules give 1d8 \+ 2/)).toBeInTheDocument()
+    fireEvent.click(table.getByRole('button', { name: 'Range far' }))
+    expect(table.getByText(/up to far range away/)).toBeInTheDocument()
+    expect(gear().getByText('Light (leather)')).toBeInTheDocument()
+    expect(gear().getByText('Wind')).toBeInTheDocument()
   })
 })
 

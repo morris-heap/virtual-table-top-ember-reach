@@ -48,6 +48,39 @@ export const otherSheet = (more: object = {}) => ({
   ...more,
 })
 
+/** The same game with things to carry and strike with (VTTER-357), in words and formulas of its own. */
+export const armedSheet = () => {
+  const base = otherSheet()
+  return {
+    ...base,
+    fields: [
+      ...base.fields,
+      { id: 'hold', label: 'Hold', type: 'items', max: 30 },
+      { id: 'mirrored', label: 'Mirrored', type: 'flag' },
+      { id: 'salvos', label: 'Salvos', type: 'rows', columns: [
+        { id: 'name', label: 'Gun', type: 'text', min: 1, max: 20 }, { id: 'roll', label: 'Roll', type: 'text', max: 20 },
+        { id: 'heat', label: 'Heat', type: 'text', max: 20 }, { id: 'traits', label: 'Traits', type: 'text', max: 60 },
+      ] },
+    ],
+    equipment: {
+      field: 'hold',
+      properties: [{ id: 'hot', label: 'Hot {value}', rule: 'Adds {value} heat.' }],
+      tables: [
+        { id: 'guns', label: 'Guns', option: '{row.name} ({row.tons} tons)', rows: [
+          { id: 'lance', name: 'Rail lance', tons: 9, drill: 'Gunnery', dice: '2d6', heat: 3, properties: [{ id: 'hot', column: 'heat' }] },
+          { id: 'ram', name: 'Ram', tons: 0, drill: 'Salvage', dice: '1d6', heat: 0 },
+        ] },
+        { id: 'plates', label: 'Plates', rows: [{ id: 'mirror', name: 'Mirror plate' }], to: 'mirrored' },
+      ],
+      attacks: {
+        field: 'salvos', table: 'guns', always: ['ram'], grips: [{ id: 'fixed', label: 'fixed', column: 'dice' }], tags: 'traits',
+        numbers: { drilled: 'lookup(self, row.drill)', total: 'aim + 2 * drilled' },
+        set: { roll: '{total} on {row.held}', heat: '{row.heat} heat' },
+      },
+    },
+  }
+}
+
 const rule = { label: 'Field manual', anchor: 'frames' }
 export const otherScreen = (more: object = {}) => ({
   values: { crew: ['Ada', 'Bo'] },

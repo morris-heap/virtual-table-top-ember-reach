@@ -59,6 +59,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   warn, never block. The warning counts **characters**, not members, because each character adds a turn to every round.
 - **Pre-made characters** (VTTER-227): `PremadeCharacters.tsx` lists a GameSet's (`premadeOf` in `engine/premade.ts`) on Characters, the new
   character page and a Game's character picker, and saves a copy like any other character. It draws nothing for a GameSet with none.
+- **Equipment and attacks** (VTTER-357): `engine/equipment.ts` works out what an attack shows from the item and grip it came from. Never read a linked attack's `toHit` or
+  `damage` off the sheet: they are blank unless the player typed one. `SheetEdit` passes every change through `keepAttacks`.
 - **The creation guide's progress** (VTTER-356): `characters/CreationSteps.tsx` stays at the top of the window in the sheet's Edit mode, as a row of steps or, on a
   small screen, one bar that opens them. It sets the page's `scroll-padding-top`, so whatever scrolls into view stops below it.
 - **A Game's table screen** (`/games/<id>`, VTTER-259): `TableScreen.tsx` places the pieces and names no game, `engine/tableScreen.ts`

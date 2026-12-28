@@ -6,6 +6,7 @@ import { columnOf, isObject, pickedRow, sheetNumber, sheetResolver, type Column 
 import { evaluate, type SheetValue } from '../../../api/src/sheet-formula.ts'
 import { parseSheet, type CharacterSheet } from '../../../api/src/sheet.ts'
 import { roll, type Rng } from './dice.ts'
+import { withKit } from './equipment.ts'
 import { fieldOf, sheetRules, type Action, type AddFrom, type Item, type Offer, type SheetRules } from './sheetScreen.ts'
 import { holds, say, signed, type Scope } from './sheetText.ts'
 
@@ -279,7 +280,7 @@ export function entryFor(field: string, item: Item, rules: SheetRules = sheetRul
 }
 
 /** The sheet's scope with one row of a table in it: `row.column`, the table's own numbers, and a rank by its name. */
-function rowScope(sheet: CharacterSheet, add: AddFrom, row: Record<string, unknown>, rules: SheetRules): Scope {
+export function rowScope(sheet: CharacterSheet, add: { numbers: [string, string][] }, row: Record<string, unknown>, rules: SheetRules): Scope {
   const base = scopeOf(sheet, rules)
   const worked: Record<string, SheetValue> = {}
   const rankNames = rules.def.fields.filter(f => f.type === 'ranks').flatMap(f => f.names.map(name => ({ field: f.id, name })))
@@ -366,21 +367,21 @@ export const canAct = (sheet: CharacterSheet, id: string, rules: SheetRules = sh
   return needed !== null && needed !== false
 }
 
-/** The sheet after pressing a button that fills fields in. A field with no answer is left alone. */
-export function withAction(sheet: CharacterSheet, id: string, rules: SheetRules = sheetRules()): CharacterSheet {
+/** The sheet after pressing a button that fills fields in. A field with no answer is left alone. `choices` are the options picked where its kit has some. */
+export function withAction(sheet: CharacterSheet, id: string, rules: SheetRules = sheetRules(), choices: number[] = []): CharacterSheet {
   if (!canAct(sheet, id, rules)) return sheet
   const scope = scopeOf(sheet, rules)
   const set = actionOf(rules, id).set.map(s => [s.to, s.formula ? evaluate(s.formula, scope.value) : say(s.text, scope)] as const)
-  return { ...sheet, ...Object.fromEntries(set.filter(([, value]) => value !== null)) }
+  return withKit({ ...sheet, ...Object.fromEntries(set.filter(([, value]) => value !== null)) }, id, choices, rules)
 }
 
 /** What a rolled pick came to: the die, the value its band stands for, and the row chosen from those that have it. */
 export interface Picked { die: number; value: string; name: string }
 
 /** Rolls for a pick, as the button's `roll` says. The sheet follows as if the player had picked the row. */
-export function withRoll(sheet: CharacterSheet, id: string, rules: SheetRules = sheetRules(), rng?: Rng): { sheet: CharacterSheet; picked?: Picked } {
+export function withRoll(sheet: CharacterSheet, id: string, rules: SheetRules = sheetRules(), rng?: Rng, choices: number[] = []): { sheet: CharacterSheet; picked?: Picked } {
   const r = actionOf(rules, id).roll
-  if (!r || !canAct(sheet, id, rules)) return { sheet: withAction(sheet, id, rules) }
+  if (!r || !canAct(sheet, id, rules)) return { sheet: withAction(sheet, id, rules, choices) }
   const die = roll(r.die, rng)
   const { value } = r.bands.find(b => die <= b.to)!
   const { names, rows } = rules.def.picks.find(p => p.field === r.pick)!

@@ -38,7 +38,7 @@
     - term: Page
     - definition: /games/00000000-0000-4000-8000-000000000012
     - term: Game rules
-    - definition: Emberreach 0.35.37
+    - definition: Emberreach 0.35.38
     - term: App version
     - definition: screens
     - term: Browser
@@ -119,6 +119,7 @@
       - text: Bring a character to this Game
       - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
         - option "No character" [selected]
+        - option "Test Carrier — level 1 Stoneborn Anchor"
         - option "Tally Brasswick — level 1 Hollowborn Rifter"
       - text: Only you can change this. The rest of the table sees it read-only.
   - list "Who is at the table":

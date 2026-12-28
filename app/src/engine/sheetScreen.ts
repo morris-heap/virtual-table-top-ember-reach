@@ -2,7 +2,7 @@
 // in (`guide` and `actions` in data/gamesets/<id>/sheet.json), and how the sheet is drawn and explained (screen.json).
 // This file checks them when they load and knows only a fixed set of blocks, so it names no game's fields. Pure.
 import shipped from '../../../data/gamesets/shipped.json'
-import { columnOf, isObject, readSheetDefinition, sheetDefinition, type FieldType, type SheetDefinition, type SheetField } from '../../../api/src/sheet-definition.ts'
+import { carriable, columnOf, isObject, readSheetDefinition, sheetDefinition, type FieldType, type SheetDefinition, type SheetField } from '../../../api/src/sheet-definition.ts'
 import { checkFormula } from '../../../api/src/sheet-formula.ts'
 import { DEFAULT_GAME_SET } from './gameSets.ts'
 import { readText, type Text } from './sheetText.ts'
@@ -29,7 +29,14 @@ export interface Offer {
   extra?: { has: string; item: string; add: string }
 }
 export interface StepDef { id: string; title: string; summary: Text; done: string }
-export interface Action { needs: string; set: { to: string; formula?: string; text?: Text }[]; roll?: PickRoll }
+/** Something a kit gives (VTTER-357): a row of an equipment table, something written in, or a choice between lists of them. */
+export type KitThing = { table: string; row: string; name: string; count: number }
+export type KitSlot = KitThing | { choose: string; from: { label: string; things: KitThing[] }[] }
+export interface Action {
+  needs: string; set: { to: string; formula?: string; text?: Text }[]; roll?: PickRoll
+  /** What is added to the equipment, by the name of each row of the pick. */
+  kit?: { pick: string; slots: Record<string, KitSlot[]> }
+}
 /** A die that picks for the player (VTTER-186): it falls in a band, and one row whose `column` is the band's value is chosen. */
 export interface PickRoll { pick: string; die: number; column: string; bands: { to: number; value: string }[] }
 
@@ -65,9 +72,26 @@ export type Block =
   | { type: 'action'; id: string; label: Text }
   | { type: 'rows'; field: string; one: string; columns: Record<string, { help?: string; placeholder?: string }>; add?: AddFrom }
   | { type: 'offers'; field: string }
+  /** What the character carries and wears (sheet.json `equipment`). `empty` is for reading, `help` for filling in. */
+  | { type: 'equipment'; empty: string; help?: string }
   // To play with.
   /** Live values of the character (character.json `live`), each drawn by its type: a tracker, tags, a switch or a pick. */
   | { type: 'live'; properties: string[] }
+
+/** How the columns of an attack are worked out: formulas in order, then what each column says. */
+export interface AttackMath { numbers: [string, string][]; set: Record<string, Text> }
+/** What the GameSet says about its equipment besides what the API reads (sheet-definition.ts). */
+export interface EquipmentRules {
+  /** How a row reads in the list to pick from, by table. */
+  options: Record<string, Text>
+  attacks?: AttackMath & {
+    /** Columns a row has instead while a formula holds. The first that holds. */
+    swap: { row: string; when: string; with: Record<string, unknown> }[]
+    /** The column its properties are shown in. */
+    tags?: string
+    entries?: AttackMath
+  }
+}
 
 /** A table a rows field can be filled in from. Its texts read the sheet, the chosen row as `row.column`, and `numbers`. */
 export interface AddFrom {
@@ -98,6 +122,7 @@ export interface SheetRules {
   columns: Record<string, Record<string, Record<string, unknown>>>
   /** What a list of names does to a numbers field: a step for the first, the next for each repeat. */
   marks?: { field: string; steps: unknown[]; text: string; title: string }
+  equipment?: EquipmentRules
   items: Record<string, { tag?: string; text?: string }>
   view: Layout
   edit: Layout
@@ -217,11 +242,30 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
     for (const b of bands) if (!rows.some(row => columnOf(row, column) === b.value)) bad(`${what} has no ${id} whose ${column} is ${String(b.value)}`)
     return { pick: id, die: r.die, column, bands: bands.map(b => ({ to: b.to, value: b.value })) }
   }
+  // What each kit holds, checked against the tables.
+  const kit = (a: Raw, what: string): Action['kit'] => {
+    const id = pick(a.pick, what)
+    const thing = (raw: unknown): KitThing => {
+      const t = (isObject(raw) ? raw : bad(`${what} has a bad item`)) as Raw
+      const [table, row] = t.item === undefined ? ['', ''] : string(t.item, what).split('/')
+      if (table && !carriable(def).some(x => x.id === table && x.rows.some(r => r.id === row))) bad(`${what} gives ${String(t.item)}, which isn't in the equipment`)
+      if (!table && !t.name) bad(`${what} gives something with no name`)
+      if (t.count !== undefined && !(Number.isInteger(t.count) && t.count > 0)) bad(`${what} gives a bad count`)
+      return { table, row, name: t.name === undefined ? '' : string(t.name, what), count: t.count ?? 1 }
+    }
+    const slot = (raw: Raw): KitSlot => (raw.choose === undefined ? thing(raw) : {
+      choose: string(raw.choose, what),
+      from: list(raw.from, what).map(o => ({ label: string(o.label, what), things: list(o.items, what).map(thing) })),
+    })
+    const { rows } = def.picks.find(p => p.field === id)!
+    return { pick: id, slots: Object.fromEntries(Object.entries(rows).map(([name, row]) => [name, list(columnOf(row, a.column) ?? [], what).map(slot)])) }
+  }
   const actions = Object.fromEntries(Object.entries((sheetFile.actions ?? {}) as Record<string, Raw>).map(([id, a]): [string, Action] => [id, {
     needs: formula(a.needs, `action ${id}`), roll: maybe(a.roll, (v, what) => (isObject(v) ? pickRoll(v, what) : bad(`${what} has a bad roll`)), `action ${id}`),
     set: list(a.set ?? (a.roll ? [] : undefined), `action ${id}`).map(s => ({
       to: field(s.to, `action ${id}`), formula: maybe(s.formula, formula, `action ${id}`), text: maybe(s.text, text, `action ${id}`),
     })),
+    ...(a.items && { kit: kit(a.items, `action ${id}`) }),
   }]))
   const action = (id: unknown): string => (Object.hasOwn(actions, String(id)) ? (id as string) : bad(`no action ${String(id)}`))
 
@@ -237,13 +281,11 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
       pick: i.pick === true, placeholder: i.placeholder,
     }
   }
-  const addFrom = (a: Raw, to: string): AddFrom => {
-    const what = `the table for ${to}`
-    const rows = list(a.rows, what)
-    if (!rows.length || !rows.every(isObject)) bad(`${what} needs rows`)
+  /** Texts and formulas that may also read one of these rows as `row.column`, and `numbers` worked out from it. */
+  const rowTexts = (a: Raw, rows: Raw[], what: string, extra: string[] = []) => {
     const worked: string[] = []
-    const knows = (name: string) =>
-      worked.includes(name) || (name.startsWith('row.') ? rows.some(r => columnOf(r, name.slice(4)) !== undefined) : known(name))
+    const knows = (name: string) => worked.includes(name)
+      || (name.startsWith('row.') ? extra.includes(name.slice(4)) || rows.some(r => columnOf(r, name.slice(4)) !== undefined) : known(name))
     const read = (v: unknown) => readText(v, `${where} ${what}`, knows)
     const numbers = Object.entries((a.numbers ?? {}) as Raw).map(([name, f]): [string, string] => {
       if (known(name)) bad(`${what} can't call a number ${name}, which the sheet has`)
@@ -251,13 +293,53 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
       worked.push(name)
       return [name, f]
     })
-    const columns = def.fields.find(f => f.id === to)!.columns
-    return {
-      label: string(a.label, what), button: string(a.button, what), help: maybe(a.help, topic, what), rows, numbers, option: read(a.option),
-      set: Object.fromEntries(Object.entries((a.set ?? {}) as Raw).map(([id, v]) => {
+    const filled = (to: string) => {
+      const { columns } = def.fields.find(f => f.id === to)!
+      return Object.fromEntries(Object.entries((a.set ?? {}) as Raw).map(([id, v]) => {
         if (!columns.some(c => c.id === id)) bad(`${what} fills ${id}, which isn't a column`)
         return [id, read(v)]
-      })),
+      }))
+    }
+    return { numbers, read, filled }
+  }
+  const addFrom = (a: Raw, to: string): AddFrom => {
+    const what = `the table for ${to}`
+    const rows = list(a.rows, what)
+    if (!rows.length || !rows.every(isObject)) bad(`${what} needs rows`)
+    const { numbers, read, filled } = rowTexts(a, rows, what)
+    return { label: string(a.label, what), button: string(a.button, what), help: maybe(a.help, topic, what), rows, numbers, option: read(a.option), set: filled(to) }
+  }
+  const equipmentRules = (): EquipmentRules | undefined => {
+    const e = def.equipment
+    if (!e) return undefined
+    const raw = sheetFile.equipment as Raw
+    const options = Object.fromEntries(e.tables.map(t => {
+      const what = `equipment table ${t.id}`
+      return [t.id, rowTexts({}, t.rows, what).read(raw.tables.find((x: Raw) => x.id === t.id).option ?? '{row.name}')]
+    }))
+    if (!e.attacks) return { options }
+    const { field: to, table, entries } = e.attacks
+    const a = raw.attacks as Raw
+    const { rows } = e.tables.find(t => t.id === table)!
+    // `held` is the die of the way it is held.
+    const math = (x: Raw, from: Raw[], what: string, extra?: string[]): AttackMath => {
+      const { numbers, filled } = rowTexts(x, from, what, extra)
+      const texts = def.fields.find(f => f.id === to)!.columns.filter(c => c.type === 'text').map(c => c.id)
+      for (const id of Object.keys(x.set ?? {})) if (!texts.includes(id)) bad(`${what} fills ${id}, which isn't a text column`)
+      return { numbers, set: filled(to) }
+    }
+    const tags = maybe(a.tags, string, 'attacks')
+    if (tags && !def.fields.find(f => f.id === to)!.columns.some(c => c.id === tags && c.type === 'text')) bad(`attacks show properties in ${tags}, which isn't a text column`)
+    return {
+      options,
+      attacks: {
+        ...math(a, rows, 'attacks', ['held']), tags,
+        swap: list(a.swap ?? [], 'attacks').map(s => {
+          if (!rows.some(r => r.id === s.row) || !isObject(s.with)) bad(`attacks swap ${String(s.row)}, which isn't a row`)
+          return { row: s.row, when: formula(s.when, 'attacks'), with: s.with }
+        }),
+        ...(entries && { entries: math(a.entries, Object.values(entries.rows), 'attacks from entries') }),
+      },
     }
   }
   type Mode = 'view' | 'edit' | 'play'
@@ -319,6 +401,10 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
       }
       case 'ranks': return { type: 'ranks', field: field(b.field, what, 'ranks'), perRow: b.perRow ?? 3, heads: b.heads ?? [labelOf(b.field), ''] }
     }
+    if (b.type === 'equipment' && !play) {
+      if (!def.equipment) bad('there is no equipment to show')
+      return { type: 'equipment', empty: view ? empty() : '', help: maybe(b.help, topic, what) }
+    }
     if (view || play) switch (b.type) {
       case 'facts': return { type: 'facts', fields: list(b.fields, what).map(f => field(f, what, 'text', 'int', 'choice')) }
       case 'quote': return { type: 'quote', field: field(b.field, what, 'text') }
@@ -341,6 +427,7 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
       case 'rows': {
         for (const c of Object.values((b.columns ?? {}) as Record<string, Raw>)) maybe(c.help, topic, what)
         const id = field(b.field, what, 'rows')
+        if (b.add && def.equipment?.attacks?.field === id) bad(`${id} are added from the equipment, so they take no table of their own`)
         return { type: 'rows', field: id, one: string(b.one, what), columns: b.columns ?? {}, add: b.add && addFrom(b.add, id) }
       }
       case 'offers': return offered.includes(b.field) ? { type: 'offers', field: b.field } : bad(`nothing is offered for ${String(b.field)}`)
@@ -402,7 +489,7 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
   }
   for (const id of ['name', 'level']) topic(id, 'the header')
   return {
-    def, points, ranks, offers, actions, steps, values, columns, marks, view, edit, play,
+    def, points, ranks, offers, actions, steps, values, columns, marks, view, edit, play, equipment: equipmentRules(),
     follows: list(guide.follows ?? [], 'follows').map(f => ({ pick: pick(f.pick, 'follows'), to: field(f.to, 'follows', 'text'), text: text(f.text, 'follows') })),
     items: raw.items ?? {},
     help: {
