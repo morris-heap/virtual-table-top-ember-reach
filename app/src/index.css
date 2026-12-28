@@ -436,7 +436,11 @@ button.brand:hover span, a.brand:hover span { color: var(--accent); }
 .cs-gear-row { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .9rem; }
 
 /* Edit mode */
-.cs-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: 6px; }
+/* The creation guide's progress stays at the top of the window (VTTER-356), over the help cards. The margins hide what scrolls past beside it. */
+.cs-progress { position: sticky; top: 0; z-index: 6; min-width: 0; margin: -8px; padding: 8px; background: var(--bg); }
+.cs-progress-bar { display: none; }
+.cs-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cs-steps > li { display: grid; min-width: 0; }
 .cs-step { border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; font-size: .75rem; background: var(--panel); color: var(--muted); text-align: left; overflow-wrap: anywhere; }
 .cs-step b { display: block; font-size: .7rem; }
 .cs-step.done { border-color: var(--good); background: var(--good-soft); color: var(--text); }
@@ -482,8 +486,20 @@ textarea.cs-in { resize: vertical; }
   .cs-f.wide { grid-column: span 2; }
   .cs-attrs, .cs-vitals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cs-layout { grid-template-columns: minmax(0, 1fr); }
-  .cs-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .cs-name-row h1 { font-size: 1.5rem; }
+}
+/* A phone, upright or sideways, has room for one line of progress. It opens the steps over the sheet. */
+@media (max-width: 760px), (max-height: 500px) {
+  .cs-progress-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; font-size: .85rem; line-height: 1.3; text-align: left; overflow-wrap: anywhere;
+    color: var(--text); background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; }
+  .cs-progress-bar > span { min-width: 0; }
+  .cs-progress-bar::after { content: ''; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 0; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg; }
+  .cs-progress.open .cs-progress-bar::after { margin-top: 4px; rotate: 225deg; }
+  .cs-progress > nav { display: none; }
+  .cs-progress.open > nav { display: block; position: absolute; top: 100%; left: 8px; right: 8px; max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); overflow: auto; overscroll-behavior: contain;
+    padding: 8px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .45); }
+  .cs-steps { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+  .cs-step { min-height: 44px; }
 }
 @media (max-width: 480px) {
   .cs-character { grid-template-columns: minmax(0, 1fr); }

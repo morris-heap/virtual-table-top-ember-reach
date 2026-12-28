@@ -111,3 +111,53 @@ it('says so when the app has no screen for the GameSet', () => {
   open({}, 'nope')
   expect(screen.getByRole('status')).toHaveTextContent("can't show this game's character sheets yet")
 })
+
+describe('the progress of creation (VTTER-356)', () => {
+  const list = () => within(screen.getByRole('navigation', { name: 'Character creation steps' }))
+  const bar = () => screen.getByRole('button', { name: /^\d+ of \d+ done/ })
+
+  it('says how many of this GameSet’s steps are done and which is next, and follows each choice', () => {
+    open()
+    const rows = list().getAllByRole('listitem')
+    expect(rows).toHaveLength((otherSheet() as { guide: { steps: unknown[] } }).guide.steps.length)
+    expect(bar()).toHaveTextContent(`0 of ${rows.length} done. Next: Frame`)
+    expect(within(rows[0]).getByRole('button')).toHaveAttribute('aria-current', 'step')
+    choose('Frame', 'Hauler')
+    expect(bar()).toHaveTextContent(`1 of ${rows.length} done. Next: `)
+    expect(within(rows[0]).getByRole('button')).not.toHaveAttribute('aria-current')
+    expect(within(rows[1]).getByRole('button')).toHaveAttribute('aria-current', 'step')
+  })
+
+  it('opens the steps, and closes them on Escape, on a press elsewhere and once one is picked', () => {
+    open()
+    const isOpen = () => bar().getAttribute('aria-expanded')
+    expect(isOpen()).toBe('false')
+    fireEvent.click(bar())
+    expect(isOpen()).toBe('true')
+    fireEvent.keyDown(list().getAllByRole('button')[0], { key: 'Escape' })
+    expect(isOpen()).toBe('false')
+    expect(bar()).toHaveFocus()
+    fireEvent.click(bar())
+    fireEvent.pointerDown(document.body)
+    expect(isOpen()).toBe('false')
+    fireEvent.click(bar())
+    fireEvent.click(list().getAllByRole('button')[0])
+    expect(isOpen()).toBe('false')
+    expect(screen.getByLabelText('Frame')).toHaveFocus()
+  })
+
+  it('keeps the page’s scrolling clear of it, only while it is there', () => {
+    open()
+    expect(document.documentElement.style.scrollPaddingTop).not.toBe('')
+    fireEvent.click(screen.getByRole('button', { name: 'View' }))
+    expect(document.documentElement.style.scrollPaddingTop).toBe('')
+    expect(screen.queryByRole('navigation', { name: 'Character creation steps' })).toBeNull()
+  })
+
+  it('is not there once the guide is over', () => {
+    open({ level: 2 })
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.queryByRole('navigation', { name: 'Character creation steps' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /of \d+ done/ })).toBeNull()
+  })
+})

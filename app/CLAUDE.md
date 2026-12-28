@@ -59,6 +59,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   warn, never block. The warning counts **characters**, not members, because each character adds a turn to every round.
 - **Pre-made characters** (VTTER-227): `PremadeCharacters.tsx` lists a GameSet's (`premadeOf` in `engine/premade.ts`) on Characters, the new
   character page and a Game's character picker, and saves a copy like any other character. It draws nothing for a GameSet with none.
+- **The creation guide's progress** (VTTER-356): `characters/CreationSteps.tsx` stays at the top of the window in the sheet's Edit mode, as a row of steps or, on a
+  small screen, one bar that opens them. It sets the page's `scroll-padding-top`, so whatever scrolls into view stops below it.
 - **A Game's table screen** (`/games/<id>`, VTTER-259): `TableScreen.tsx` places the pieces and names no game, `engine/tableScreen.ts`
   has its rules (three layouts: `wide`, `side`, `phone`), and `PlayView` in `GamePage.tsx` fills it. One panel shows at a time, picked by its tab (VTTER-344, [decision](../docs/decisions/2026-12-25-side-panel-tabs.md)); one put away stays mounted and laid out, so it keeps its place. It fills the window and the
   page never scrolls, only panels do. A piece the Game's GameSet doesn't have isn't rendered. Whatever is staged fills `.stage`; with nothing staged, `EmptyStage.tsx` shows the GameSet's logo (VTTER-260).

@@ -22,6 +22,7 @@ the words and controls that went or came, and a before-and-after picture.
 - **Dice thrown for a picture** land on 1, and the API isn't told, so no picture changes the next.
 - **Two runs of the same code match**: the clock, the ids, the dice and who is online are fixed.
 - **Phone sizes** are pictured only for screens laid out another way there (`view` in `screens.mjs`), such as a Game's table.
+- **Something that stays in view** gets a picture of the window alone, scrolled halfway down (`halfway` in `screens.mjs`).
 - **Each state is a Game of its own,** so `room.mjs` lets this API's GM run more than the app's limit.
 - **A new screen** needs a line in `screens.mjs`. `npm test` fails until every route has one. So does a feature no picture
   shows, such as a dialog. The check pictures `main` with the same list, so a new line also gets a picture of how the app
