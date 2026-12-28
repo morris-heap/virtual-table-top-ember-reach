@@ -15,9 +15,10 @@
       "label": "Gunpowder",
       "rule": "Loud: Firing ends Hidden, and everything nearby knows where you are. Misfire: On a Natural 1 it jams. Clearing it takes your Action. Wet powder: In rain, spray or after a soaking, attacks take a Peril until you reload with dry powder. Powder and shot cost 1 silver per 5 shots."
     },
-    {"id": "whole-zone", "label": "Hits a whole zone", "rule": "Hits every foe in one {value} zone with one roll."},
+    {"id": "scatter", "label": "Hits a cone", "rule": "It hits every foe in a cone out to {value} with one roll."},
     {"id": "each-in-zone", "label": "Hits a whole zone", "rule": "It hits every foe in one zone. Roll separately against each of them."},
     {"id": "line", "label": "Line", "rule": "It hits along a line. Roll separately against each foe in it."},
+    {"id": "cone", "label": "Cone", "rule": "It hits every foe in a cone from you, out to {value}. Roll separately against each of them."},
     {"id": "resolve", "label": "Against Resolve", "rule": "Roll against the foe's Resolve, or its Defense if it has none listed."},
     {"id": "dodge", "label": "Dodge +{value}", "rule": "It adds {value} to your Dodge while you wear or carry it."},
     {"id": "peril", "label": "Peril to {value}", "rule": "You take a Peril on {value} Tests while you use it."},
@@ -100,7 +101,7 @@
       "grace": true,
       "skill": "Ranged",
       "range": "near",
-      "properties": [{"id": "whole-zone", "column": "range"}, {"id": "gunpowder"}, {"id": "two-handed"}, {"id": "reloading", "value": "Action"}]
+      "properties": [{"id": "scatter", "column": "range"}, {"id": "gunpowder"}, {"id": "two-handed"}, {"id": "reloading", "value": "Action"}]
     },
     {"id": "unarmed", "name": "Unarmed", "die": "", "might": true, "grace": false, "skill": "Melee", "range": "reach", "properties": [{"id": "reach"}]}
   ],
@@ -122,6 +123,7 @@
   "spells": {
     "Ember Bolt": {"damage": "1d10", "type": "fire", "properties": [{"id": "range", "value": "far"}]},
     "Shatter": {"damage": "2d6", "type": "thunder", "properties": [{"id": "each-in-zone"}]},
+    "Cinderfan": {"damage": "3d6", "type": "fire", "properties": [{"id": "cone", "value": "near"}]},
     "Reach Lance": {"damage": "3d8", "type": "fire", "properties": [{"id": "line"}]},
     "Mindspike": {"damage": "2d6", "type": "psychic", "properties": [{"id": "resolve"}]},
     "Radiant Lash": {"damage": "1d8", "type": "radiant", "properties": []},

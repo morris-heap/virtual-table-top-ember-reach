@@ -299,7 +299,7 @@ export function AimList({ action: current, name, busy, aiming }: { action: Actio
     <div className="fight-aim">
       {current.rangeName !== undefined && <p className="fine">{reaches(current).trim()}</p>}
       <div className="fight-buttons" role="group" aria-label={`Aim ${current.label}`}>
-        {placing && <span className="muted">{current.area!.kind === 'line' ? 'Through' : 'Centred on'}</span>}
+        {placing && <span className="muted">{{ line: 'Through', cone: 'Towards', burst: 'Centred on', around: '' }[current.area!.kind]}</span>}
         {(current.area && !placing ? others : current.targets).map(t => {
           const on = placing ? at[t] : undefined
           return (

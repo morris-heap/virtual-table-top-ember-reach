@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.45)
+# Emberreach — Core Rules (v0.46)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -403,7 +403,7 @@ replace your held mineral.
   a foe's **Resolve**, or a set DC for utility spells). If a foe's stat block lists no Resolve,
   use its Defense.
 - **No Defense, Resolve or DC listed?** The spell needs no roll: pay its Ember and it works.
-- A spell that hits a zone makes a separate roll against each foe in it.
+- A spell that hits a zone, a cone or a line makes a separate roll against each foe in it.
 - **A natural 20 on a spell that deals damage doubles the damage.** Anything else that makes the roll a Triumph (§6.7) does the
   same. A Strong success on a spell adds no die.
 - *Blink* costs your Reaction instead of your Action.
@@ -424,6 +424,7 @@ replace your held mineral.
 |---|---|---|---|
 | Ember Bolt | 0 | 1 foe, Defense | 1d10 fire damage, range far |
 | Shatter | 1 | 1 zone, Defense | 2d6 thunder damage to all, objects crack |
+| Cinderfan | 2 | Cone to Near, Defense | 3d6 fire damage |
 | Binding Glyph | 1 | 1 foe, Resolve | Target cannot move until it passes a DC 12 Might Test at the end of its turn |
 | Blink | 1 | Self | Teleport 2 zones as a Reaction |
 | Veil | 1 | Self/ally, DC 12 | Invisible until you attack or the scene ends |
@@ -556,7 +557,10 @@ The battlefield is split into **zones** (rooms, a bridge, a balcony).
 - Leaving a zone with a foe in it **provokes** a free attack from that foe unless you Disengage
   (§6.2). A free attack is one ordinary attack, and it doesn't use up a turn.
 
-*On a square grid, 1 zone is about 6 squares.*
+**Cones and lines** start at you and point the way you choose. They never hit you.
+
+- **A cone** gets wider as it goes. Without a map, a cone out to Near covers one Near zone.
+- **A line** hits everyone along it, out to its range.
 
 **Terrain.** Some zones are hard going.
 
@@ -574,18 +578,21 @@ The battlefield is split into **zones** (rooms, a bridge, a balcony).
 - **A magic portal** with a partner: end your Move on it and you come out at its partner.
 - **Outside a fight** none of this costs an Action.
 
-**On a hex map.** Count hexes, and only one creature fits in each:
+**On a hex map.** Each hex is **5 feet**, and only one creature fits in it:
 
-| Distance | On a hex map |
-|---|---|
-| **Reach** | An adjacent hex |
-| **Near** | 2 hexes: one hex in between |
-| **Far** | 3–4 hexes |
-| **Extreme** | 5–7 hexes |
+| Distance | On a hex map | In feet |
+|---|---|---|
+| **Reach** | An adjacent hex | 5 ft |
+| **Near** | 2 hexes: one hex in between | 10 ft |
+| **Far** | 3–4 hexes | 20 ft |
+| **Extreme** | 5–7 hexes | 35 ft |
+
+*On a square grid, one 5 ft square counts the same as a hex.*
 
 - Never end a Move in a hex someone else is in. You can pass through an ally's hex, but not a foe's.
 - A foe at 0 Grit or a dead hero doesn't fill its hex: anyone can pass through it or stop there. A Down hero still fills theirs.
 - For Speed, pushes, throws and teleports, read "zone" as **hex**.
+- A cone covers 2 hexes beside you, then 3 in the next row: 5 hexes out to Near (a 10 ft cone).
 - An effect on a zone covers a hex and the six around it. "Your zone" is you and everyone in Reach.
 - "Into a foe's zone" means into Reach of it, and leaving a foe's Reach is leaving its zone.
 
@@ -1021,7 +1028,7 @@ officer breaks the combo.
 | Crossbow | d10 | Grace | Range far, reloading takes your Move |
 | Pistol | d8 | Grace | Range near, **Gunpowder**, reloading takes your Action, concealable |
 | Musket / rifle | d12 | Grace | Range far, **Gunpowder**, two-handed, reloading takes your Action |
-| Blunderbuss | d10 | Grace | Hits every foe in one Near zone with one roll, **Gunpowder**, two-handed, reloading takes your Action |
+| Blunderbuss | d10 | Grace | Hits every foe in a cone out to Near with one roll, **Gunpowder**, two-handed, reloading takes your Action |
 | Unarmed | 1 + Might | Might | Riptides use d8 (§4.8) |
 
 A Spark steps your weapon die up the ladder (d4 → d6 → d8 → d10 → d12 → 2d6 → 2d8) when it's part of the attack:

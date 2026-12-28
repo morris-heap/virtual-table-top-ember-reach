@@ -1,8 +1,9 @@
 // Picking who an action is aimed at, on the map or from the list (VTTER-240). Pure: it reads the fight as this member is sent
 // it, so it only knows the tokens they can see. What it says is a preview: the API works out the same thing and decides.
-import { covered, disc, type Field, needsHex, within } from './reach.ts'
+import { distance, neighbours } from './hex.ts'
+import { covered, disc, type Field, needsHex, turns, within } from './reach.ts'
 import type { ActionView, FightView } from './gameset/fight.ts'
-import type { RangeBand } from './pieceRules.ts'
+import { bandName, type RangeBand } from './pieceRules.ts'
 
 /** The field a page can see: the fighters' hexes, from the fight's tokens and where each token is. Null with no map to aim on. */
 export function fieldOf(view: Pick<FightView, 'grid' | 'tokens'>, pieces: readonly { id: string; at: number | null }[], ranges: RangeBand[]): Field | null {
@@ -27,10 +28,23 @@ export function placed(field: Field, action: ActionView, hex: number | null): Pl
   return 'why' in area ? area : { cells: area.cells, caught: within(field.at, area.cells, action.targets ?? []) }
 }
 
+/**
+ * Where an area is shown before anyone has placed it, so its hexes are there to see at once: on the nearest one it may be aimed at that it
+ * can reach, or else beside whoever acts, or on them. Null for one that needs no hex, or with nowhere to measure from.
+ */
+export function firstPlace(field: Field, action: ActionView): number | null {
+  const from = field.at[action.entity]
+  if (!action.area || !needsHex(action.area) || from === undefined) return null
+  const max = field.ranges.find(b => b.id === action.area!.reach)?.max ?? Infinity
+  const away = (hex: number) => distance(field.grid, from, hex)
+  const near = (action.targets ?? []).flatMap(t => field.at[t] ?? []).filter(hex => hex !== from && away(hex) <= max).sort((a, b) => away(a) - away(b))
+  return near[0] ?? (turns(action.area) ? neighbours(field.grid, from)[0] ?? null : from)
+}
+
 /** The hexes an action reaches from where its user stands, or none when the app can't tell how far. */
 export function reached(field: Field, action: ActionView): number[] {
   const from = field.at[action.entity]
-  const reach = field.ranges.find(b => (action.area ? b.id === action.area.reach : b.label === action.rangeName))
+  const reach = field.ranges.find(b => (action.area ? b.id === action.area.reach : bandName(b) === action.rangeName))
   return from === undefined || !reach ? [] : disc(field.grid, from, reach.max)
 }
 

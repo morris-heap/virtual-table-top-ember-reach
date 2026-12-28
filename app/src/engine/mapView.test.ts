@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { gridPixels, hexAt, hexCenter, hexCorners } from './hex.ts'
+import { gridPixels, hexAt, hexCenter, hexCorners, indexOf } from './hex.ts'
 import { newMap, type MapObject } from './mapModel.ts'
-import { fillOf, fitView, gridLines, keepIn, markOf, MAX_HEX, MIN_HEX, paintOf, panBy, pinchStep, visibleRange, zoomAt } from './mapView.ts'
+import { closeUp, fillOf, fitView, gridLines, keepIn, markOf, MAX_HEX, MIN_HEX, paintOf, panBy, pinchStep, visibleRange, zoomAt } from './mapView.ts'
 
 const large = { width: 100, height: 100 }
 
@@ -177,5 +177,29 @@ describe('a still picture of a map (VTTER-340)', () => {
     expect(still.y).toBeGreaterThanOrEqual(0)
     expect(still.x).toBeGreaterThanOrEqual(0)
     expect(fitView(g, 170, 128).y).toBeLessThan(0)
+  })
+})
+
+describe('bringing hexes close (VTTER-372)', () => {
+  const g = { width: 20, height: 20 }
+  const some = [indexOf(g, 9, 15), indexOf(g, 10, 16), indexOf(g, 11, 15)]
+
+  it('zooms in until they fill the space left for them, clear of what lies over the top', () => {
+    const v = closeUp(fitView(g, 400, 400), g, some, 400, 100, 380)
+    expect(v.size).toBeGreaterThan(fitView(g, 400, 400).size)
+    for (const h of some) {
+      const { x, y } = hexCenter(g, h, v.size)
+      expect(x + v.x).toBeGreaterThan(0)
+      expect(x + v.x).toBeLessThan(400)
+      expect(y + v.y).toBeGreaterThan(100)
+      expect(y + v.y).toBeLessThan(380)
+    }
+  })
+
+  it('never zooms out, and leaves the map alone with nothing to show or no room', () => {
+    const near = { size: MAX_HEX, x: 0, y: 0 }
+    expect(closeUp(near, g, some, 400, 0, 400).size).toBe(MAX_HEX)
+    expect(closeUp(near, g, [], 400, 0, 400)).toBe(near)
+    expect(closeUp(near, g, some, 400, 300, 300)).toBe(near)
   })
 })

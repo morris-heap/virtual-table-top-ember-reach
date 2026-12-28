@@ -101,7 +101,9 @@ describe('the Emberreach draft', () => {
       const die = weapon.die || 'd1'
       expect(row).toEqual({ die, twoHandedDie: weapon.twoHandedDie ?? die, might: weapon.might, grace: weapon.grace, skill: weapon.skill, range: weapon.range,
         // What a talent asks of the weapon in hand (VTTER-308).
-        ...(id === 'light' ? { lightWeapon: true } : {}), ...(weapon.die ? {} : { bareHands: true }) })
+        ...(id === 'light' ? { lightWeapon: true } : {}), ...(weapon.die ? {} : { bareHands: true }),
+        // One that scatters has an Action of its own for the cone (VTTER-372).
+        ...(equipment.weapons.find((w) => w.id === id)!.properties.some((p) => p.id === 'scatter') ? { spread: true } : {}) })
     }
   })
 

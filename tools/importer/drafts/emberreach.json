@@ -1,11 +1,9 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.44",
+  "version": "0.35.45",
   "notes": [
-    {"about":["formula.canAct","formula.foePeril","formula.offPutting","formula.movable","formula.onFeet","condition.scented","condition.singed","condition.phoenix","condition.ablaze","condition.rising","condition.true-colors","condition.striking","condition.outpaced","condition.wild-teeth","condition.nodding","condition.crawling","effect.down","effect.turn-start","effect.foe-turn-start","effect.feat","effect.feat-roll","effect.starve","effect.reek-on-all","effect.void-takes-all","effect.great-loss","effect.split-hands","effect.teeth-stay","effect.nod","effect.drowse-on","effect.cauldron-roll","effect.cauldron-each","effect.cauldron-end","effect.rout-roll","effect.rout-each","effect.rout-end","effect.erasure-roll","effect.erasure-each","effect.erasure-end","effect.silence-pay","effect.blaze","effect.burn-each","effect.ashes","effect.ashes-rise","effect.burst-each","effect.burst-over","effect.thunderclap-roll","effect.thunderclap-each","effect.thunderclap-end","effect.all-at-once-end","effect.devour-bite","effect.stop-pay","effect.let-go","action.move","action.hide","action.short-rest","action.long-rest","action.vanish","action.puppet-strings","action.mend","action.seam","action.bind-the-ember","action.cavitation","action.hull","action.setting","action.cauldron","action.fill-the-sails","action.rout","action.clear-the-air","action.erasure","action.silence","action.doorway","action.burn-through","action.from-the-ashes","action.burst-into-flame","action.pass-the-flame","action.hullbreaker","action.thunderclap","action.true-colors","action.fight-on","action.all-at-once","action.all-at-once-strike","action.anything","action.the-dam","action.devour","action.the-slow-hour","handlers","section.combat","character.passes","character.lastMile","character.stopTurns","character.crawl","character.clears","foe.taken","foe.crawl","foe"],"text":"The other eight Sparks' Ignited Feats work in a fight now, all 24 options, each for an Action, 3 chips and its Spark's cost, once a scene. What only the story can settle says what it does for the table to apply. A Feat used while your Spark is countered takes a Peril on its Tests."},
-    {"about":["actionEconomy","character.moreTurns","effect.crash-hard","effect.burn-out","character.burnout","condition.burnt-out","action.blur","action.out-of-step"],"text":"Blur and Out of Step give you turns in a row, and nobody acts before they are over."},
-    {"about":["effect.pay","effect.pay-two","effect.pay-second","effect.pay-third"],"text":"Paying chips for a Feat or a Spark now asks what you pay with."},
-    {"about":["condition.immolated","condition.stopped","formula.untouched","formula.idled","effect.damage","action.immolation","action.nearly-stopped"],"text":"Immolation and Nearly Stopped keep Grit from being lost while they last."}
+    {"about":["action.splinters","effect.splinters-each","action.scattershot","weapons.spread","weapons.blunderbuss","effect.volley-each","section.map","section.combat"],"text":"Areas can be cones. Splinters is a cone out to Near instead of a line, and a Blunderbuss has Scattershot: one roll against every foe in a cone out to Near. On the map one hex is 5 ft, and every range says how far that is."},
+    {"about":["action.cinderfan","effect.cinderfan-pay","effect.cinderfan-each","spell-names.cinderfan","section.sheet"],"text":"A new Arcane spell: Cinderfan (2 Ember), 3d6 fire damage to every foe in a cone out to Near."}
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -64,6 +62,7 @@
         "range": {"type":"string","options":["reach","near","far","extreme","unknown"],"default":"unknown"},
         "lightWeapon": {"type":"boolean","default":false},
         "bareHands": {"type":"boolean","default":false},
+        "spread": {"type":"boolean","default":false},
         "hitAdjust": {"type":"int","default":0},
         "damageAdjust": {"type":"int","default":0}
       },
@@ -76,7 +75,7 @@
         "crossbow": {"die":"d10","twoHandedDie":"d10","might":false,"grace":true,"skill":"Ranged","range":"far"},
         "pistol": {"die":"d8","twoHandedDie":"d8","might":false,"grace":true,"skill":"Ranged","range":"near"},
         "musket": {"die":"d12","twoHandedDie":"d12","might":false,"grace":true,"skill":"Ranged","range":"far"},
-        "blunderbuss": {"die":"d10","twoHandedDie":"d10","might":false,"grace":true,"skill":"Ranged","range":"near"},
+        "blunderbuss": {"die":"d10","twoHandedDie":"d10","might":false,"grace":true,"skill":"Ranged","range":"near","spread":true},
         "unarmed": {"die":"d1","twoHandedDie":"d1","might":true,"grace":false,"skill":"Melee","range":"reach","bareHands":true},
         "undertow": {"die":"d8","twoHandedDie":"d8","might":true,"grace":false,"skill":"Melee","range":"reach","bareHands":true},
         "undertow-5": {"die":"d10","twoHandedDie":"d10","might":true,"grace":false,"skill":"Melee","range":"reach","bareHands":true}
@@ -164,6 +163,7 @@
       "rows": {
         "ember-bolt": {"name":"ember-bolt"},
         "shatter": {"name":"shatter"},
+        "cinderfan": {"name":"cinderfan"},
         "binding-glyph": {"name":"binding-glyph"},
         "blink": {"name":"blink"},
         "veil": {"name":"veil"},
@@ -1350,6 +1350,12 @@
       {"do":"apply","effect":"cast","with":{"cost":1,"dc":"target.defense"}},
       {"do":"apply","effect":"spell-damage","with":{"spellDice":"'2d6'","times":"result * if(target.thunderWeak, 2, 1)"},"when":"result > 0"}
     ],
+    "cinderfan-pay": [{"do":"apply","effect":"spend-ember","with":{"cost":2}}],
+    "cinderfan-each": [
+      {"do":"apply","effect":"take-opening","when":"opening != ''"},
+      {"do":"apply","effect":"cast","with":{"cost":2,"dc":"target.defense"}},
+      {"do":"apply","effect":"spell-damage","with":{"spellDice":"'3d6'","times":"result * 1"},"when":"result > 0"}
+    ],
     "reach-lance-pay": [{"do":"apply","effect":"spend-ember","with":{"cost":3}}],
     "reach-lance-each": [
       {"do":"apply","effect":"take-opening","when":"opening != ''"},
@@ -1932,7 +1938,7 @@
         {"divide":"2","label":"Glancing hit","when":"glancing"},
         {"divide":"2","label":"Fog-bodied","when":"target.fogBodied"}
       ]}},
-      {"do":"note","text":"The volley misses {target}.","degree":"if(volleyNatural == 1, 'fumble', 'failure')","margin":"margin","against":"target.defense","when":"not hit"},
+      {"do":"note","text":"The attack misses {target}.","degree":"if(volleyNatural == 1, 'fumble', 'failure')","margin":"margin","against":"target.defense","when":"not hit"},
       {"do":"apply","effect":"volley-hit","with":{"dealt":"dealt","strong":"strong","clear":"not glancing"},"when":"hit"}
     ],
     "volley-hit": [
@@ -2009,6 +2015,14 @@
       "when": "self.side == 'characters' and target.side == 'foes' and canAct",
       "cost": {"pay":{"actions":1}},
       "effect": "attack"
+    },
+    "scattershot": {
+      "traits": ["attack"],
+      "grantedBy": "basic",
+      "when": "self.side == 'characters' and not ally and weapon.spread and target.side == 'foes' and canAct",
+      "cost": {"pay":{"actions":1}},
+      "many": {"before":"volley-roll","then":"volley-end"},
+      "effect": "volley-each"
     },
     "use-weapon": {
       "grantedBy": "basic",
@@ -2474,6 +2488,14 @@
       "cost": {"pay":{"actions":1}},
       "many": {"before":"shatter-pay"},
       "effect": "shatter-each"
+    },
+    "cinderfan": {
+      "traits": ["spell"],
+      "grantedBy": {"spell":"Cinderfan"},
+      "when": "self.side == 'characters' and target.side == 'foes' and count(spells, 'cinderfan') > 0 and canAct and not mute",
+      "cost": {"pay":{"actions":1}},
+      "many": {"before":"cinderfan-pay"},
+      "effect": "cinderfan-each"
     },
     "binding-glyph": {
       "traits": ["spell"],

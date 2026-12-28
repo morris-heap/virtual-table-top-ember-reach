@@ -54,15 +54,15 @@
             - text: Acting now
           - listitem:
             - button "Bloatmice 1"
-            - text: Reach
+            - text: Reach (5 ft)
             - button "Hide Bloatmice 1": Hide
           - listitem:
             - button "Bloatmice 2"
-            - text: Reach
+            - text: Reach (5 ft)
             - button "Hide Bloatmice 2": Hide
           - listitem:
             - button "Bloatmice 3" [pressed]
-            - text: Far
+            - text: Far (20 ft)
             - button "Hide Bloatmice 3": Hide
             - button "Take Bloatmice 3 off the map": Take off the map
         - checkbox "Counter active"
@@ -144,7 +144,7 @@
     - paragraph: 4 hexes away (Far)
     - button "Close": ×
     - button "Taunt Until the end of its next turn, the foe takes a Peril on every attack that isn't against you. Action, 1 Ember"
-    - 'button "Attack: Sword Far. This attack reaches Reach Action" [disabled]'
-    - button "Spark attack Far. This attack reaches Reach Action" [disabled]
-    - button "All in Far. This attack reaches Reach Action" [disabled]
-    - button "Crew all in Far. This attack reaches Reach Action" [disabled]
+    - 'button "Attack: Sword Far. This attack reaches Reach (5 ft) Action" [disabled]'
+    - button "Spark attack Far. This attack reaches Reach (5 ft) Action" [disabled]
+    - button "All in Far. This attack reaches Reach (5 ft) Action" [disabled]
+    - button "Crew all in Far. This attack reaches Reach (5 ft) Action" [disabled]

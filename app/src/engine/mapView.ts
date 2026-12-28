@@ -70,6 +70,20 @@ export function keepIn(v: View, points: Point[], width: number, height: number):
   return dx || dy ? panBy(v, dx, dy) : v
 }
 
+/** The biggest a hex is made to bring some of them close. A person may still zoom in further. */
+const CLOSE_HEX = 36
+
+/** Zooms in until these hexes fill the screen between `top` and `bottom`, so what is being placed on them is easy to see (VTTER-372). Never zooms out. */
+export function closeUp(v: View, g: Grid, hexes: number[], width: number, top: number, bottom: number): View {
+  if (!hexes.length || bottom <= top) return v
+  const at = hexes.map(h => hexCenter(g, h, 1))
+  const [x0, x1] = [Math.min(...at.map(p => p.x)) - 1, Math.max(...at.map(p => p.x)) + 1]
+  const [y0, y1] = [Math.min(...at.map(p => p.y)) - 1, Math.max(...at.map(p => p.y)) + 1]
+  const size = clampSize(Math.min(CLOSE_HEX, width / (x1 - x0), (bottom - top) / (y1 - y0)))
+  if (size <= v.size) return keepIn(v, hexes.map(h => hexCenter(g, h, v.size)), width, bottom)
+  return { size, x: width / 2 - ((x0 + x1) / 2) * size, y: (top + bottom) / 2 - ((y0 + y1) / 2) * size }
+}
+
 /**
  * One step of a two-finger pinch: one finger moved from `from` to `to` while the other stayed at `other`.
  * Fingers apart zooms in, fingers together zooms out, about the point between them, and the map follows the

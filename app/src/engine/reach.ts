@@ -2,19 +2,24 @@
 // covers. Pure, shared by the API (which decides) and the app (which shows). Bands and their names come from the GameSet's
 // map rules, and each action's reach from its fight file, so nothing here names a game's ranges.
 import { axial, colOf, distance, hexCount, indexOf, inGrid, isHex, rowOf, type Grid } from './hex.ts'
-import type { RangeBand } from './pieceRules.ts'
+import { bandName, type RangeBand } from './pieceRules.ts'
 
 /** Where the fighters stand, as far as whoever is asking may know. */
 export interface Field {
   grid: Grid
   /** Nearest first. */
   ranges: RangeBand[]
+  /** How much of the GameSet's measure one hex is, for a size written in it. Without it, sizes are in hexes. */
+  hex?: number
   /** By fighter, the hex its token is in. One with no token, or with one that isn't shown to whoever asks, is absent. */
   at: Record<string, number>
 }
 
-/** What an action covers beyond one target: hexes around the one picked, around whoever acts, or a line through the one picked. */
-export type Shape = { kind: 'burst'; hexes: number } | { kind: 'around' } | { kind: 'line' }
+/**
+ * What an action covers beyond one target: hexes around the one picked, around whoever acts, or a line or a cone from whoever acts
+ * towards the one picked. A cone is as many degrees wide as its angle.
+ */
+export type Shape = { kind: 'burst'; hexes: number } | { kind: 'around' } | { kind: 'line' } | { kind: 'cone'; angle: number }
 
 /** How far an action goes. No `reach` means the app can't tell. */
 export interface Extent { reach?: RangeBand; shape?: Shape }
@@ -23,7 +28,7 @@ export interface Extent { reach?: RangeBand; shape?: Shape }
 export function whyNot(ranges: RangeBand[], hexes: number, reach: RangeBand | undefined): string | null {
   if (!reach || hexes <= reach.max) return null
   const band = ranges.find(b => hexes <= b.max)
-  return `${band?.label ?? 'Out of range'}. This attack reaches ${reach.label}`
+  return `${band?.label ?? 'Out of range'}. This attack reaches ${bandName(reach)}`
 }
 
 /** How a target stands: in range, out of it and why, or not known, as when either has no token to measure from. */
@@ -72,8 +77,32 @@ export function ray(g: Grid, from: number, through: number, hexes: number): numb
   return out
 }
 
+/** The direction from one hex's middle to another's, in degrees, clockwise from the right as a map is drawn. */
+function heading(g: Grid, from: number, to: number): number {
+  const [a, b] = [axial(g, from), axial(g, to)]
+  const [q, r] = [b.q - a.q, b.r - a.r]
+  return (Math.atan2(Math.sqrt(3) * (r + q / 2), 1.5 * q) * 180) / Math.PI
+}
+
+/**
+ * The hexes of a cone from one hex towards another, `hexes` long and `angle` degrees wide, the first left out. It points one of six
+ * ways, each between two rows of hexes, so it covers as many whichever way it is turned: at 60 degrees, 2 hexes, then 3, then 4.
+ */
+export function cone(g: Grid, from: number, towards: number, hexes: number, angle: number): number[] {
+  if (from === towards) return []
+  // Halfway between two of the six, it always turns the same way.
+  const aim = Math.floor(heading(g, from, towards) / 60 + 0.5 + 1e-9) * 60
+  return disc(g, from, hexes).filter((hex) => {
+    if (hex === from) return false
+    const off = Math.abs(((heading(g, from, hex) - aim + 540) % 360) - 180)
+    return off <= angle / 2 + 1e-6
+  })
+}
+
 /** Whether a shape needs a hex picked for it. */
 export const needsHex = (shape: Shape) => shape.kind !== 'around'
+/** Whether a shape starts at whoever acts and is only turned, so any hex but their own will do to aim it. */
+export const turns = (shape: Shape) => shape.kind === 'line' || shape.kind === 'cone'
 
 /** The hexes an area covers, or why it can't go there. `hex` is the one picked, for a shape that needs one. */
 export function covered(field: Pick<Field, 'grid' | 'ranges'>, aim: Extent, from: number, hex?: number): { cells: number[] } | { why: string } {
@@ -83,7 +112,10 @@ export function covered(field: Pick<Field, 'grid' | 'ranges'>, aim: Extent, from
   const far = reach?.max ?? hexCount(grid)
   if (!shape || shape.kind === 'around') return { cells: disc(grid, from, far) }
   if (hex === undefined || !isHex(grid, hex)) return { why: 'Pick a hex on the map' }
-  if (shape.kind === 'line') return hex === from ? { why: 'Pick a hex to aim at, not your own' } : { cells: ray(grid, from, hex, far) }
+  if (shape.kind !== 'burst') {
+    if (hex === from) return { why: 'Pick a hex to aim at, not your own' }
+    return { cells: shape.kind === 'line' ? ray(grid, from, hex, far) : cone(grid, from, hex, far, shape.angle) }
+  }
   const why = whyNot(field.ranges, distance(grid, from, hex), reach)
   return why === null ? { cells: disc(grid, hex, shape.hexes) } : { why }
 }

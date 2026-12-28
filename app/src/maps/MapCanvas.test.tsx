@@ -113,3 +113,51 @@ describe('the arrow to whoever an action was aimed at (VTTER-240)', () => {
     expect(arcs(['hidden', 'b']).length).toBe(plain)
   })
 })
+
+describe('placing something that follows the pointer (VTTER-372)', () => {
+  const canvas = (props: Partial<Parameters<typeof MapCanvas>[0]>) => {
+    const map = newMap('Aim', 'small')
+    render(
+      <MapCanvas map={map} mapId="m1" showGrid={false} paint={paintOf(map)} selectedId={null} edgeTarget={false} tool="select"
+        onStroke={() => {}} onStrokeEnd={() => {}} onPick={() => {}} {...props} />,
+    )
+    return screen.getByRole('img', { name: /Hex map/ })
+  }
+  const at = (x: number, more: object = {}) => ({ pointerId: 1, pointerType: 'mouse', clientX: x, clientY: 200, button: 0, ...more })
+
+  it('says each new hex a mouse passes over, once, and none for a finger', () => {
+    const onOver = vi.fn()
+    const c = canvas({ onOver })
+    fireEvent.pointerMove(c, at(200))
+    fireEvent.pointerMove(c, at(200))
+    expect(onOver).toHaveBeenCalledExactlyOnceWith(expect.any(Number), false)
+    fireEvent.pointerMove(c, at(320))
+    expect(onOver).toHaveBeenCalledTimes(2)
+    fireEvent.pointerMove(c, at(200, { pointerType: 'touch' }))
+    expect(onOver).toHaveBeenCalledTimes(2)
+  })
+
+  it('carries what is dragged from its own hexes, and pans from anywhere else', () => {
+    const onOver = vi.fn(), onPick = vi.fn()
+    let c = canvas({ onOver })
+    fireEvent.pointerMove(c, at(200))
+    const from = onOver.mock.calls[0]![0] as number
+    cleanup()
+    onOver.mockClear()
+    c = canvas({ onOver, onPick, carry: [from] })
+    const drag = (x: number, to: number) => {
+      fireEvent.pointerDown(c, at(x, { pointerType: 'touch' }))
+      fireEvent.pointerMove(c, at(to, { pointerType: 'touch' }))
+      fireEvent.pointerUp(c, at(to, { pointerType: 'touch' }))
+    }
+    drag(200, 320)
+    expect(onOver).toHaveBeenCalledExactlyOnceWith(expect.any(Number), true)
+    expect(onOver.mock.calls[0]![0]).not.toBe(from)
+    expect(onPick).not.toHaveBeenCalled()
+    // A tap on it is still a tap.
+    drag(200, 200)
+    expect(onPick).toHaveBeenCalledOnce()
+    drag(420, 320)
+    expect(onOver).toHaveBeenCalledOnce()
+  })
+})

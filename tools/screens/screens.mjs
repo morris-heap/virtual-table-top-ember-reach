@@ -295,6 +295,12 @@ export function screens(ids) {
     add('game-turn-answering-phone', 'game', s.answering, `/games/${s.answering}`, ['player'], { view: PHONE })
     add('game-turn-hand', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: ['Your hand'] })
     add('game-turn-hand-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [ACTION, HOLDS] })
+    // Each shape that is set down on the map, as it first shows (VTTER-372).
+    for (const [shape, name] of Object.entries(s.shapes ?? {})) {
+      const click = [ACTION, { css: `.turn-option:has-text("${name}")`, name: `what makes a ${shape}` }]
+      add(`game-turn-${shape}`, 'game', s.shaping, `/games/${s.shaping}`, ['player'], { click })
+      if (shape === 'cone') add(`game-turn-${shape}-phone`, 'game', s.shaping, `/games/${s.shaping}`, ['player'], { view: PHONE, click })
+    }
     // A round as it starts (VTTER-360): a hand to roll for beside the foes' open ones, who draws it, a hand drawn by itself in the next round.
     // How a fight ends shows only to someone who was watching, so no picture has it.
     for (const field of ['drawing', 'nextRound']) {

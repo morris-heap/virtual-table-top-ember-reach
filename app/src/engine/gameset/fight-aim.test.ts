@@ -15,7 +15,7 @@ import { read } from './battle.ts'
 import { openSpace } from './space.ts'
 
 const rules = loadFightRules(fights.gameSets.emberreach)
-const { ranges } = pieceRulesOf('emberreach')!
+const { ranges, measure } = pieceRulesOf('emberreach')!
 const band = (id: string) => ranges.find((b) => b.id === id)!
 const grid = { width: 21, height: 21 }
 const at = (col: number, row: number) => row * grid.width + col
@@ -43,7 +43,7 @@ function fightOf(name: string, { active = 'me', attacks, block }: { active?: str
   fight.state.cards!.plays = [{ hand: Object.keys(fight.state.cards!.hands)[0]!, card: null, sleeved: false, waiting: [active], bonus: false, paused: { active: null, uses: {} } }]
   return fight
 }
-const field = (others: Record<string, number>): Field => ({ grid, ranges, at: { me: HERE, ...others } })
+const field = (others: Record<string, number>): Field => ({ grid, ranges, hex: measure!.hex, at: { me: HERE, ...others } })
 const attack = (target: string, action = 'attack', entity = 'me'): FightRequest => ({ do: 'act', entity, action, target })
 const go = (fight: Fight, request: FightRequest, f?: Field, viewer: Viewer = ANA) => applyFight(rules, fight, request, viewer, dice, f)
 const offered = (fight: Fight, f: Field | undefined, action: string, viewer: Viewer = ANA) => fightView(rules, fight, viewer, f).can.actions.find((a) => a.action === action)
@@ -64,7 +64,7 @@ describe('reach in Emberreach', () => {
     expect(() => go(fight, attack('raider-1'), far)).not.toThrow()
     expect(() => go(fight, attack('raider-1'), extreme)).toThrow(/Extreme. This attack reaches Far/)
     const aimed = go(fight, { do: 'act', entity: 'me', action: 'steady-aim' }, extreme)
-    expect(offered(aimed, extreme, 'attack')).toMatchObject({ rangeName: 'Extreme', targets: expect.arrayContaining(['raider-1']) })
+    expect(offered(aimed, extreme, 'attack')).toMatchObject({ rangeName: 'Extreme (35 ft)', targets: expect.arrayContaining(['raider-1']) })
     expect(() => go(aimed, attack('raider-1'), extreme)).not.toThrow()
     expect(() => go(aimed, attack('raider-1'), field({ 'raider-1': north(band('extreme').max + 1) }))).toThrow(/Out of range/)
     // It wears off with the turn, by the rule itself.
@@ -81,7 +81,7 @@ describe('reach in Emberreach', () => {
   it('does not block, and says it can\'t tell, when either has no token', () => {
     const fight = fightOf('Bram Ashguard')
     expect(offered(fight, field({ 'raider-1': north(1), 'raider-2': north(6) }), 'attack')).toMatchObject({
-      rangeName: 'Reach', targets: ['raider-1', 'raider-3'], unsure: ['raider-3'], far: [{ id: 'raider-2', why: 'Extreme. This attack reaches Reach' }],
+      rangeName: 'Reach (5 ft)', targets: ['raider-1', 'raider-3'], unsure: ['raider-3'], far: [{ id: 'raider-2', why: 'Extreme. This attack reaches Reach (5 ft)' }],
     })
     expect(() => go(fight, attack('raider-3'), field({}))).not.toThrow()
     expect(() => go(fight, attack('raider-2'), { grid, ranges, at: { 'raider-2': north(9) } })).not.toThrow()
@@ -123,6 +123,29 @@ describe('areas in a fight', () => {
     expect(() => cast({ hex: undefined, targets: ['raider-1'] })).toThrow('Pick a hex')
   })
 
+  it('fans a cone out from whoever acts to Near, whichever way it is turned (VTTER-372)', () => {
+    const fight = caster()
+    fight.state.entities[0]!.values.spells = ['cinderfan']
+    // One beside them, one at Near in the same direction, one at Near behind them, and one straight past Near.
+    const stood = field({ 'raider-1': north(1), 'raider-2': north(2), 'raider-3': at(10, 17) })
+    const cast = (hex: number, f = stood) => go(fight, { do: 'act', entity: 'me', action: 'cinderfan', hex }, f)
+    expect(cast(north(2)).aimed!.targets).toEqual(['raider-1', 'raider-2'])
+    expect(cast(at(10, 17)).aimed!.targets).toEqual(['raider-3'])
+    expect(() => cast(HERE)).toThrow(/not your own/)
+    expect(() => cast(north(2), field({ 'raider-1': north(3), 'raider-2': north(4) }))).toThrow('Nobody is in that area')
+    expect(offered(fight, stood, 'cinderfan')).toMatchObject({ rangeName: 'Near (10 ft)', area: { kind: 'cone', angle: 60, reach: 'near' } })
+  })
+
+  it('gives a Blunderbuss a cone, and no other weapon', () => {
+    const near = field({ 'raider-1': north(1), 'raider-2': north(2), 'raider-3': north(4) })
+    const armed = (name: string) => fightOf('Nim Gale', { attacks: [{ name, toHit: '+5', damage: '1d10 + 3' }] })
+    expect(offered(armed('Longbow'), near, 'scattershot')).toBeUndefined()
+    const fired = go(armed('Blunderbuss'), { do: 'act', entity: 'me', action: 'scattershot', hex: north(1) }, near)
+    expect(fired.aimed!.targets).toEqual(['raider-1', 'raider-2'])
+    // One roll to hit for them both.
+    expect(fired.state.log.filter((l) => l.kind === 'roll' && 'dice' in l && String((l as { check?: string }).check) === 'volley').length).toBeLessThanOrEqual(1)
+  })
+
   it('takes someone with no token by name, beside those in it', () => {
     const { 'raider-3': _gone, ...seen } = spots.at
     const cast = go(caster(), { do: 'act', entity: 'me', action: 'shatter', hex: centre, targets: ['raider-3'] }, { ...spots, at: seen })
@@ -133,7 +156,7 @@ describe('areas in a fight', () => {
     const view = { ...fightView(rules, caster(), ANA, spots), tokens: { me: 'c:me', 'raider-1': 'e:1', 'raider-2': 'e:2', 'raider-3': 'e:3' } }
     const pieces = Object.entries(view.tokens).map(([id, token]) => ({ id: token, at: spots.at[id]! }))
     const page = fieldOf(view, pieces, ranges)!
-    expect(page).toEqual(spots)
+    expect(page).toEqual({ grid, ranges, at: spots.at })
     const shatter = view.can.actions.find((a) => a.action === 'shatter')!
     expect(placed(page, shatter, null)).toBeNull()
     expect(placed(page, shatter, centre)).toMatchObject({ caught: ['raider-1', 'raider-2'] })

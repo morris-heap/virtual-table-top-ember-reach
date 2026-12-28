@@ -106,7 +106,7 @@ describe('tokens on the stage', () => {
   it('measures range from a selected token and moves it with a tap', async () => {
     const change = show({})
     fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
-    expect(screen.getByText('Far')).toBeInTheDocument()
+    expect(screen.getByText('Far (20 ft)')).toBeInTheDocument()
     tap = hex(2, 6)
     fireEvent.click(screen.getByRole('button', { name: 'board' }))
     expect(change).toHaveBeenCalledWith({ move: { piece: 'c:a', to: hex(2, 6) } })
@@ -120,7 +120,7 @@ describe('tokens on the stage', () => {
   it('shows a band’s note beside its name', async () => {
     show({ pieces: [mine, { ...rat, at: hex(2, 2) }] })
     fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
-    expect(screen.getByText('Extreme (Longshot\'s Steady Aim only)')).toBeInTheDocument()
+    expect(screen.getByText('Extreme (35 ft, Longshot\'s Steady Aim only)')).toBeInTheDocument()
   })
 
   it('says who is acting and what the turn bar points at, and tells it which token is picked (VTTER-262)', async () => {
