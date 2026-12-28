@@ -119,6 +119,11 @@ describe('a rule', () => {
     for (const part of [{}, { roll: 'fallen' }, { roll: 'fell', add: 1 }, { add: 1, dice: 'd6' }, { add: 'grit +' }, { add: 1, label: '' }]) expect(sum(part), JSON.stringify(part)).not.toBe('')
   })
 
+  it('takes a move by zones or by a range band, over things or not, and never both or neither (VTTER-359)', () => {
+    for (const move of [{ distance: 2, jumps: true }, { within: "'far'", jumps: true }]) expect(problems(step({ do: 'move', ...move })), JSON.stringify(move)).toBe('')
+    for (const move of [{}, { distance: 1, within: "'far'" }, { distance: 1, jumps: false }, { within: "'far" }]) expect(problems(step({ do: 'move', ...move })), JSON.stringify(move)).not.toBe('')
+  })
+
   it('takes a formula in the text of a note', () => {
     expect(problems(step({ do: 'note', text: 'It has {max(0, grit - 1)} left.' }))).toBe('')
   })

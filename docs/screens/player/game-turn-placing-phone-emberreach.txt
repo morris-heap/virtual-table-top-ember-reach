@@ -1,0 +1,41 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "Where they go (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000039/settings
+  - button
+  - group "Turn":
+    - text: Round 1
+    - status: Vesh Quickcinder's turn
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Vesh Quickcinder: now, 10 of Spades"'
+  - region "Stage":
+    - figure "Foes on every side":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (4)
+      - text: Foes on every side
+    - button "Open your dice": Dice
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "People"
+  - group "Your turn":
+    - status:
+      - paragraph:
+        - text: Tap where Vesh Quickcinder goes on the map.
+        - button "Leave Vesh Quickcinder there"
+      - button "Cancel"
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Vesh Quickcinder · you":
+      - 'button "Vesh Quickcinder, played by you, whose turn it is: open the sheet"'

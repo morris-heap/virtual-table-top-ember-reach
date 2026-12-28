@@ -74,6 +74,40 @@ describe('dice thrown by hand (VTTER-301)', () => {
   })
 })
 
+describe('what a Spark asks for in a fight (VTTER-359)', () => {
+  const base = fightView(rules, newFight(), GM)
+  const show = (waiting: FightView['waiting'], actions: FightView['can']['actions'] = []) => {
+    const change = vi.fn(async () => true)
+    const view = { ...base, waiting, can: { ...base.can, begin: [], actions } }
+    render(<FightMoves view={view} table={table(live({ fight: view }), change)} />)
+    return change
+  }
+
+  it('says to tap where someone goes, and can leave them there', () => {
+    const change = show({ kind: 'place', entity: 'Grubbin 1', who: 'grubbin-1', hexes: [3], cancel: false })
+    expect(screen.getByRole('status')).toHaveTextContent('Tap where Grubbin 1 goes on the map.')
+    fireEvent.click(screen.getByRole('button', { name: 'Leave Grubbin 1 there' }))
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'answer', value: 'stay' } })
+    cleanup()
+    show({ kind: 'place', entity: 'Grubbin 1', who: 'grubbin-1', hexes: [], cancel: false })
+    expect(screen.getByRole('status')).toHaveTextContent('There is nowhere for Grubbin 1 to go.')
+  })
+
+  const shield = { entity: 'bram', action: 'swallow', label: 'Swallow', cost: 'Reaction, 1 Ember', targets: ['ben'], many: false, anyTime: true }
+  it.each([
+    ['your own roll', { kind: 'roll' as const, label: 'Dodge', text: 'Dodge it', cancel: false }], ['another\'s roll', { kind: 'other' as const, text: 'Waiting for Ben', cancel: false }],
+  ])('offers what can be done before %s, aimed at the one attacked', (_whose, waiting) => {
+    const change = show(waiting, [shield])
+    fireEvent.click(within(screen.getByRole('group', { name: 'Before the roll' })).getByRole('button', { name: /Swallow/ }))
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'bram', action: 'swallow', target: 'ben' } })
+  })
+
+  it('shows nothing of another\'s roll with nothing to do before it', () => {
+    show({ kind: 'other', text: 'Waiting for Ben', cancel: false })
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
 describe('undoing the last action (VTTER-337)', () => {
   const undo = (patch: Partial<LiveView>, change = vi.fn(async () => true)) => {
     render(<FightControls table={table(live(patch), change)} />)

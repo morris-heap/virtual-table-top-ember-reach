@@ -17,12 +17,12 @@
       - /url: /friends
   - button "Robin Hart"
   - heading "Welcome, Robin Hart." [level=1]
-  - region "An attack that misses (Emberreach)":
+  - region "Before the roll (Emberreach)":
     - paragraph: Playing now
-    - heading "An attack that misses (Emberreach)" [level=2]
-    - paragraph: You play Bram Ashguard.
+    - heading "Before the roll (Emberreach)" [level=2]
+    - paragraph: You play Vesh Quickcinder.
     - link "Go to the table":
-      - /url: /games/00000000-0000-4000-8000-000000000030
+      - /url: /games/00000000-0000-4000-8000-000000000040
     - text: Emberreach
   - region "Your other Games":
     - heading "Your other Games" [level=2]
@@ -32,41 +32,41 @@
       - /url: /games
     - list:
       - listitem:
-        - link "An attack that hits (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000029
-        - text: You play Bram Ashguard Emberreach Playing now
-        - link "Open An attack that hits (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000029
+        - link "Where they go (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000039
+        - text: You play Vesh Quickcinder Emberreach Playing now
+        - link "Open Where they go (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000039
           - text: Open
       - listitem:
-        - link "With the number to meet (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000028
-        - text: You play Bram Ashguard Emberreach Playing now
-        - link "Open With the number to meet (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000028
+        - link "A later stage (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000038
+        - text: You play Vesh Quickcinder Emberreach Playing now
+        - link "Open A later stage (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000038
           - text: Open
       - listitem:
-        - link "How it came out (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000027
-        - text: You play Bram Ashguard Emberreach Playing now
-        - link "Open How it came out (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000027
+        - link "Told more of the foes (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000037
+        - text: You play Vesh Quickcinder Emberreach Playing now
+        - link "Open Told more of the foes (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000037
           - text: Open
       - listitem:
-        - link "Enemies added to the map (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000026
+        - link "A foe that moved (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000036
         - text: You play Bram Ashguard Emberreach Playing now
-        - link "Open Enemies added to the map (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000026
+        - link "Open A foe that moved (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000036
           - text: Open
       - listitem:
-        - link "The adventure's own rules (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000025
+        - link "A foe's turn (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000035
         - text: You play Bram Ashguard Emberreach Playing now
-        - link "Open The adventure's own rules (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000025
+        - link "Open A foe's turn (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000035
           - text: Open
-    - button "Show 12 more"
+    - button "Show 21 more"
   - region "Your Mythos":
     - heading "Your Mythos" [level=2]
     - link "New Mythos":
@@ -89,13 +89,13 @@
       - /url: /characters/new
     - list:
       - listitem:
-        - link "Bram Ashguard":
-          - /url: /characters/00000000-0000-4000-8000-000000000001
-        - text: Level 1 · Stoneborn Anchor Emberreach
-      - listitem:
         - link "Vesh Quickcinder":
           - /url: /characters/00000000-0000-4000-8000-000000000002
         - text: Level 1 · Wildkin Reachblade Emberreach
+      - listitem:
+        - link "Bram Ashguard":
+          - /url: /characters/00000000-0000-4000-8000-000000000001
+        - text: Level 1 · Stoneborn Anchor Emberreach
   - region "Friends online":
     - heading "Friends online" [level=2]
     - link "All friends":

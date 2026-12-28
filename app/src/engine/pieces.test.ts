@@ -7,7 +7,7 @@ import { registerGameSet, findGameSet } from './gameSets.ts'
 import { indexOf, neighbour } from './hex.ts'
 import { addObject, newMap } from './mapModel.ts'
 import { reachable } from './mapRules.ts'
-import { canMove, closedHexes, freeHex, hasGrid, initials, moves, nextNumber, numbered, obstacles, outMark, pieceRulesOf, placeNear, rangeBetween, readPieceRules, startHex } from './pieces.ts'
+import { canMove, carriedTo, closedHexes, freeHex, hasGrid, initials, moves, nextNumber, numbered, obstacles, outMark, pieceRulesOf, placeNear, rangeBetween, readPieceRules, startHex } from './pieces.ts'
 import { encodeRuns } from './runs.ts'
 
 const rules = pieceRulesOf('emberreach')!
@@ -89,6 +89,46 @@ describe('one creature a hex (core §6.3)', () => {
     expect(neighbour(grid, HERE, 'n')).toBe(freeHex(blank(), HERE, new Set([HERE])))
     const { occupancy: _none, ...rest } = map.pieces
     expect(obstacles(readPieceRules(rest), [me, { ...me, id: 'c:b' }], me).taken.size).toBe(0)
+  })
+})
+
+describe('a token a rule moves (VTTER-359)', () => {
+  const me = { id: 'c:me', kind: 'character' as const, at: HERE }
+  const foe = (at: number) => ({ id: 'e:foe', kind: 'entity' as const, tone: 'hostile', at })
+  const nobody = { taken: new Set<number>(), blocked: new Set<number>() }
+  const wall = (...hexes: number[]) => addObject(blank(), 'chasm', { at: encodeRuns(hexes.sort((a, b) => a - b)) }).map
+  const ring = (['n', 'ne', 'nw', 's', 'se', 'sw'] as const).map(d => neighbour(grid, HERE, d)!)
+
+  it('goes as far as it says on open ground, and never stays', () => {
+    const got = carriedTo(rules, blank(), HERE, { hexes: 2 }, nobody)
+    expect([got.length, got.includes(HERE)]).toEqual([18, false])
+  })
+
+  it('goes over what is in the way only by a jump, and never ends in it or on anyone', () => {
+    const shut = wall(...ring)
+    const over = carriedTo(rules, shut, HERE, { hexes: 2, jumps: true }, { taken: new Set([north(HERE, 2)]), blocked: new Set() })
+    expect(carriedTo(rules, shut, HERE, { hexes: 2 }, nobody)).toEqual([])
+    expect([over.length, over.some(h => ring.includes(h)), over.includes(north(HERE, 2))]).toEqual([11, false, false])
+  })
+
+  it('is held up by slow ground on foot, and not when someone else moves it', () => {
+    const type = map.types.find(t => t.kind === 'space' && t.material === 'mud')!
+    const mud = addObject(blank(), type.id, { at: encodeRuns([...ring].sort((a, b) => a - b)) }).map
+    expect(carriedTo(rules, mud, HERE, { hexes: 1 }, nobody)).toEqual([])
+    expect(carriedTo(rules, mud, HERE, { hexes: 1, thrown: true }, nobody).sort()).toEqual([...ring].sort())
+    expect(carriedTo(rules, wall(...ring), HERE, { hexes: 2, thrown: true }, nobody)).toEqual([])
+  })
+
+  it('ends farther from whoever pushes it than it was', () => {
+    const pusher = neighbour(grid, HERE, 's')!
+    const got = carriedTo(rules, blank(), HERE, { hexes: 1, thrown: true, away: pusher }, nobody)
+    expect(got.sort()).toEqual([neighbour(grid, HERE, 'n')!, neighbour(grid, HERE, 'ne')!, neighbour(grid, HERE, 'nw')!].sort())
+  })
+
+  it('passes through foes on its Move only while it may, and still can\'t end on one', () => {
+    const around = (passes: boolean) => obstacles(rules, [me, foe(north(HERE, 1))], { ...me, passes })
+    expect([around(false).blocked.size, around(true).blocked.size]).toEqual([1, 0])
+    expect(canMove(rules, blank(), HERE, north(HERE, 1), speed, around(true))).toBe(false)
   })
 })
 

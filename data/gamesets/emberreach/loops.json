@@ -2,5 +2,9 @@
   {
     "loop": "handlers[8]: changed:grit can change grit again",
     "why": "A villain dropping to 0 Grit with a Mythic chip can rise on half its Grit. That leaves Grit above 0, so the handler's when (grit at or below 0) is false the second time and the loop stops."
+  },
+  {
+    "loop": "handlers[0]: changed:wounds can change wounds again",
+    "why": "Rise Again clears one Wound slot instead of going Down. It first marks itself used for the adventure and is only offered with the Ember to pay for it, so the second time the Wound slots aren't full, the handler's when is false and the loop stops."
   }
 ]

@@ -123,6 +123,9 @@ describe('what is left', () => {
     expect(stripOf({ ...idle, can: { ...idle.can, begin: ['pod'] } })).toBe('prompt')
     expect(stripOf({ ...idle, waiting: { kind: 'roll', label: 'Dodge', text: '', cancel: false } })).toBe('prompt')
     expect(stripOf({ ...idle, waiting: { kind: 'other', text: 'Waiting for Ben', cancel: false } })).toBe(null)
+    // Someone else's roll is theirs to wait for, but for what can be done before it (VTTER-359).
+    expect(stripOf({ ...idle, waiting: { kind: 'other', text: 'Waiting for Ben', cancel: false }, can: { ...idle.can, actions: [act('shield')] } })).toBe('prompt')
+    expect(stripOf({ ...idle, waiting: { kind: 'place', entity: 'Pod', who: 'pod', hexes: [], cancel: false } })).toBe('prompt')
     expect(stripOf({ ...view([]), over: { winner: null, text: 'Over' } })).toBe(null)
     expect([stripOf(null), stripOf(undefined)]).toEqual([null, null])
   })

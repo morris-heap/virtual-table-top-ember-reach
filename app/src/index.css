@@ -1232,6 +1232,8 @@ main.table .account { flex-wrap: nowrap; }
 .prompt .prompt-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; }
 .ts-hand h3 { margin: 0; font-size: .95rem; }
 .ts-hand > .fight { flex: 1 1 0; min-width: 0; max-width: 34%; max-height: calc(30vh - 26px); overflow: auto; align-content: start; }
+/* What is asked of you, and what you can do first, keep their width beside a full hand (VTTER-359). */
+.ts-hand > .fight:has(.fight-waiting) { flex: 0 0 min(320px, 34%); }
 /* What everyone holds (VTTER-264): a column beside the stage on a computer, or a strip over it where that is narrow. */
 .ts-has-beside { grid-template-columns: 240px minmax(0, 1fr) 380px; grid-template-areas: "top top dock" "beside stage dock" "bottom bottom bottom"; }
 .ts-beside { grid-area: beside; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 10px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }

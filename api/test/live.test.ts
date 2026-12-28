@@ -71,6 +71,11 @@ describe('Emberreach’s live properties (data/gamesets/emberreach/character.jso
     expect(def.table[0].colours.map(c => [c.id, c.worth])).toEqual(tokens.colours.map(c => [c.id, c.worth]))
   })
 
+  it('keeps what is for the rules alone off the page’s lists, and still sends it (VTTER-359)', () => {
+    const read = readLiveDefinition('x', { leftPlay: characterRules.leftPlay, live: { properties: [{ id: 'spent', label: 'Spent', type: 'flag', quiet: true }, { id: 'worn', label: 'Worn', type: 'flag' }] }, table: { properties: [] } } as never)
+    expect(read.character.map(p => [p.id, p.quiet])).toEqual([['spent', true], ['worn', undefined]])
+  })
+
   it('refuses a file shared code couldn’t handle', () => {
     const file = (props: object[]) => ({ leftPlay: characterRules.leftPlay, live: { properties: props }, table: { properties: [] } }) as never
     expect(() => readLiveDefinition('x', file([{ id: 'a', label: 'A', type: 'teleport' }]))).toThrow(/unknown type/)
@@ -89,7 +94,7 @@ describe('startingState and clampToSheet', () => {
       values: {
         grit: max.grit, ember: max.ember, wounds: ['Grace'], deathFails: 0, down: false, stable: false,
         supplyDie: character.supplyDice[1], chips: noChips(),
-        conditions: [], oathSpent: false, oathbreaks: 0, leftPlay: null,
+        conditions: [], oathSpent: false, riseSpent: false, oathbreaks: 0, leftPlay: null,
       },
       memberId: 'sub-1', start: { wounds: ['Grace'], supplyDie: character.supplyDice[1], chips: noChips() },
     })

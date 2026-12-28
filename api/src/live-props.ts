@@ -45,6 +45,8 @@ export interface LiveProp {
   colours: { id: string; label: string; worth: number; tint?: Tint }[]
   apart?: { id: string; label: string; tableTotal: number; tint?: Tint }
   worthLabel?: string
+  /** Kept for the rules alone, such as what is used up for the adventure: no page lists it (VTTER-359). */
+  quiet?: true
   /** What the table log says of a character when this goes up, after their name (VTTER-88). Unset logs nothing. */
   logGain?: string
 }
@@ -62,7 +64,7 @@ const title = (id: string) => id[0].toUpperCase() + id.slice(1).replace(/-/g, ' 
 interface RawProp {
   id: string; label: string; type: string; max?: string; limit?: unknown; length?: unknown; options?: unknown; blank?: boolean
   start?: string; perPlayer?: unknown; writeBack?: string; colours?: unknown; apart?: { id: string; label: string; tableTotal: unknown; tint?: Tint }
-  worthLabel?: string; logGain?: unknown
+  worthLabel?: string; logGain?: unknown; quiet?: unknown
 }
 interface RawCharacterFile { leftPlay: { causes: { id: string; label: string }[] }; live: { properties: RawProp[] }; table: { properties: RawProp[] } }
 
@@ -113,6 +115,7 @@ function readProp(raw: RawProp, file: RawCharacterFile, where: string): LiveProp
     apart: raw.apart ? { id: raw.apart.id, label: raw.apart.label, tableTotal: num(raw.apart.tableTotal, 0, 'apart.tableTotal'), tint: raw.apart.tint } : undefined,
     worthLabel: raw.worthLabel,
     logGain: raw.logGain as string | undefined,
+    ...(raw.quiet === true ? { quiet: true as const } : {}),
   }
 }
 

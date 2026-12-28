@@ -140,7 +140,8 @@ export function keepUndo(before: LiveState, after: LiveState, what: { n: number;
     const at = list.findLastIndex(e => e.open)
     if (at < 0) return forgetUndo(after)
     const { open: _open, ...first } = list[at]!
-    if (what.fight === 'cancel') return withUndo(after, [...list.slice(0, at), ...list.slice(at + 1)])
+    // A roll it was an answer to may still wait (VTTER-359): then the action that waited goes on.
+    if (what.fight === 'cancel' && !waits) return withUndo(after, [...list.slice(0, at), ...list.slice(at + 1)])
     const whole: UndoEntry = {
       ...first, n: what.n, steps: [...steps, ...list.slice(at).reverse().flatMap(e => e.steps)], ...(waits ? { open: true as const } : {}),
     }

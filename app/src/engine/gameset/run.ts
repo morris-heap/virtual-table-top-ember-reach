@@ -7,7 +7,7 @@ import type { Formula } from '../../../../tools/importer/src/rules/formula.ts'
 import { type Engine, declOf, gameDecl, rowOf, type Handler, type Modifier, type Step } from './load.ts'
 import type { Sum, SumPart } from '../rollCard.ts'
 import type {
-  Answer, BattleState, ByHand, ConditionState, Entity, Local, LogEntry, Question, Rng, RollRef, RowRef, RowValues, Scalar, Space, ThrownDice, Value,
+  Answer, BattleState, ByHand, ConditionState, Entity, Goes, Local, LogEntry, Question, Rng, RollRef, RowRef, RowValues, Scalar, Space, ThrownDice, Value,
 } from './types.ts'
 
 /** The most steps one request may run, handlers included, and the most dice one roll may throw (decision 2026-12-03). */
@@ -16,6 +16,9 @@ export const MAX_DICE = 100
 
 /** A `note` step's `sum`, as a rule writes it: formulas, and the names of rolls. */
 interface SumStep { name: string; total: Formula; parts: { roll?: string; add?: Formula; times?: Formula; divide?: Formula; label?: string; when?: Formula }[] }
+
+/** The answer that leaves a token where it is. */
+export const STAY = 'stay'
 
 export class RuleError extends Error {
   override name = 'RuleError'
@@ -450,6 +453,8 @@ export class Run {
         return
       }
       case 'move': {
+        if (this.space.hexOf) return this.place(step, ctx)
+        if (step.within !== undefined || step.jumps !== undefined || step.away !== undefined) throw new RuleError('Not supported yet: a move within a band, a jump or a push on the battle\'s own map')
         const distance = this.number(step.distance, ctx)
         for (const e of this.targets(step, ctx)) {
           const reach = this.space.reach(this.state, e, distance)
@@ -503,6 +508,24 @@ export class Run {
       }
     }
     throw new RuleError(`Unknown step "${step.do}"`)
+  }
+
+  /** A move where the hexes are kept outside the battle: whoever the rule serves picks one, and what keeps them moves the token. */
+  private place(step: Step, ctx: Ctx) {
+    const by = (ctx.actor ?? ctx.self).id
+    for (const e of this.targets(step, ctx)) {
+      const from = this.space.hexOf!(e.id)
+      if (from === undefined) continue
+      const away = step.away === undefined ? undefined : idOf(this.resolve(String(step.away), ctx)) as string
+      const goes: Goes = {
+        ...(step.within === undefined ? { zones: this.number(step.distance, ctx) } : { within: String(this.valueOf(step.within, ctx)) }),
+        ...(step.jumps === true ? { jumps: true as const } : {}), ...(e.id === by ? {} : { thrown: true as const }), ...(away === undefined ? {} : { away }),
+      }
+      const to = this.answer({ kind: 'place', entity: e.id, by, goes })
+      if (to === STAY || to === from) continue
+      if (typeof to !== 'number' || !Number.isInteger(to) || to < 0) throw new RuleError('Pick a hex on the map')
+      this.log({ kind: 'move', entity: e.id, from, to })
+    }
   }
 
   private valueOf(value: unknown, ctx: Ctx): Value {

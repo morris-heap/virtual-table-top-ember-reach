@@ -30,7 +30,7 @@ export function playStats(sheet: CharacterSheet, rules: SheetRules): PlayStats {
 
 /** What to draw: the GameSet's play layout, or every live value in its own order. */
 export const playLayout = (rules: SheetRules | undefined, live: LiveDefinition): Block[] =>
-  rules?.play ?? [{ type: 'live', properties: live.character.map(p => p.id) }]
+  rules?.play ?? [{ type: 'live', properties: live.character.filter(p => !p.quiet).map(p => p.id) }]
 
 /** The live values inside a fold, and the words of those that apply now, so that folding never hides that one is on. */
 export function inFold(blocks: Block[], props: LiveProp[], state: Record<string, LiveValue>): { props: LiveProp[]; on: string[] } {

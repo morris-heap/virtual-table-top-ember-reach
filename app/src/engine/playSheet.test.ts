@@ -118,6 +118,6 @@ describe('the default GameSet’s play layout', () => {
 
   it('leaves out none of its live values', () => {
     const shown = playBlocks(sheetRules(DEFAULT_GAME_SET).play!).flatMap(b => (b.type === 'live' ? b.properties : []))
-    expect(shown.toSorted()).toEqual(liveDefinition(DEFAULT_GAME_SET).character.map(p => p.id).toSorted())
+    expect(shown.toSorted()).toEqual(liveDefinition(DEFAULT_GAME_SET).character.filter(p => !p.quiet).map(p => p.id).toSorted())
   })
 })

@@ -1,0 +1,112 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Library":
+      - /url: /library
+    - link "Friends":
+      - /url: /friends
+  - heading "Before the roll (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000040/settings
+  - button "Robin Hart"
+  - group "Turn":
+    - text: Your move Round 1
+    - status: Bloatmice 1's turn
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 3 of Clubs"'
+  - region "Stage":
+    - figure "Foes on every side":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (4)
+      - text: Foes on every side
+    - group "Your dice":
+      - button "Add a d4": d4
+      - button "Add a d6": d6
+      - button "Add a d8": d8
+      - button "Add a d10": d10
+      - button "Add a d12": d12
+      - button "Add a d20": d20
+      - button "Add a d100": d100
+      - status: Tap a die to add it
+      - button "Roll" [disabled]
+      - button "Clear"
+      - button "Fold your dice away": ▾
+    - button "Others"
+  - group "Panels":
+    - button "Sheet" [pressed]
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "People"
+  - group "Sheet":
+    - region "Vesh Quickcinder's sheet":
+      - heading "Vesh Quickcinder" [level=2]
+      - button "Lower Vesh Quickcinder Grit": −
+      - img "Vesh Quickcinder Grit 15 of 15": 15 / 15
+      - button "Raise Vesh Quickcinder Grit" [disabled]: +
+      - button "Lower Vesh Quickcinder Ember": −
+      - img "Vesh Quickcinder Ember 6 of 6": 6 / 6
+      - button "Raise Vesh Quickcinder Ember" [disabled]: +
+      - button "Lower Vesh Quickcinder Wounds" [disabled]: −
+      - img "Vesh Quickcinder Wounds 0 of 3": 0 / 3
+      - button "Raise Vesh Quickcinder Wounds": +
+      - text: Twin short swords To hit +7 Damage d6 + 4
+      - button "Roll Might, +1": +1 Might
+      - button "Roll Grace, +4": +4 Grace
+      - button "Roll Wits, +2": +2 Wits
+      - button "Roll Lore, −1": −1 Lore
+      - button "Roll Spirit, 0": 0 Spirit
+      - button "Roll Presence, +1": +1 Presence
+      - text: +5 Dodge 0 Will 2 Speed
+      - group: › More Conditions, Spark, Oath, Supply
+      - button "Full sheet"
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character"
+        - option "Vesh Quickcinder — level 1 Wildkin Reachblade" [selected]
+        - option "Bram Ashguard — level 1 Stoneborn Anchor"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Vesh Quickcinder · you":
+      - 'button "Vesh Quickcinder, played by you: open the sheet"'
+  - group "Your sleeve": Empty
+  - group "Your chips":
+    - text: Chips 3 / 6 · 6 Heat
+    - 'button "White: 1"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 1"'
+    - 'button "Mythic: 0"'
+  - group "Dread":
+    - text: Dread
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 0" [disabled]'
+    - 'button "Blue: 0" [disabled]'
+  - group "Your hand":
+    - paragraph: No cards left in your hand.
+  - status:
+    - paragraph:
+      - text: "Bloatmice 1: Foe attack → Vesh Quickcinder"
+      - button "Dodge"
+    - group "Before the roll":
+      - text: First, you can
+      - button "Swallow · Reaction, 1 Ember"

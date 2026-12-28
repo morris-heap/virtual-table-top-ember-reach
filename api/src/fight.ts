@@ -3,10 +3,10 @@
 // and every change to it is numbered like any other. Dice are rolled here, never sent. Each member's view is built by
 // `fightView`, field by field, for what they may see. Nothing here names any one game.
 import fights from '../../data/gamesets/fights.json'
-import type { Field } from '../../app/src/engine/reach.ts'
 import {
-  applyFight, type Arrivals, buildFight, enterFight, type Fight, type FightAlly, type FightCharacter, FightError, type FightFoe, fightLive, fightNews, openTargets, type FightRequest, type FightRules, fightTakesLive, fightView,
-  type FightView, drawsByChoice, loadFightRules, type LiveShapes, mayMove, mayUnlock, moveByGm, moveFighter, removeFoes, requestText, runOn, strideOf, unlockFighter, type Viewer,
+  applyFight, type Arrivals, buildFight, drawsByChoice, enterFight, type Fight, type FightAlly, type FightCharacter, FightError, type FightField, type FightFoe, fightLive, fightNews,
+  type FightRequest, type FightRules, fightTakesLive, fightView, type FightView, type LiveShapes, loadFightRules, mayMove, mayUnlock, moveByGm, movedBy, moveFighter, openTargets, passesFoes,
+  removeFoes, requestText, runOn, strideOf, unlockFighter, type Viewer,
 } from '../../app/src/engine/gameset/fight.ts'
 import { RuleError } from '../../app/src/engine/gameset/run.ts'
 import { hexCount, type Grid } from '../../app/src/engine/hex.ts'
@@ -17,6 +17,7 @@ import { gameSettingsOf, showsTargets } from './game-settings.ts'
 import { liveDefinition, type LiveValue } from './live-props.ts'
 import { outMark, type Piece, pieceRulesOf, settled, withFlag } from './live-pieces.ts'
 import type { PieceRules } from '../../app/src/engine/pieceRules.ts'
+import { carriedTo, obstacles, type PieceMap } from '../../app/src/engine/pieces.ts'
 import { maximaOf, type CharacterLive, type LiveState } from './live.ts'
 import { fail, obj, type CharacterSheet } from './sheet.ts'
 import type { Ally } from './story.ts'
@@ -427,7 +428,20 @@ export function runFightChange(body: FightBody, ctx: {
   if (body.do === 'enter') return bringIn(rules, current, body, ctx)
   if (body.do === 'leave') return takeOut(current, body.entity, ctx)
   const next = applyFight(rules, current, body, viewer, ctx.rng, fieldFor(current, ctx.state, ctx.gm, ctx.on ?? null))
-  return movedOn(rules, current, next, ctx, body.do === 'share' ? body.rolls : undefined)
+  return movedOn(rules, current, next, { ...ctx, state: carried(ctx.state, current, next, ctx.on ?? null) }, body.do === 'share' ? body.rolls : undefined)
+}
+
+/** The state with every token a rule moved put where whoever used it picked (VTTER-359). */
+function carried(state: LiveState, before: Fight, after: Fight, on: FightStage | null): LiveState {
+  const moves = on ? movedBy(before, after) : []
+  if (!on || !moves.length) return state
+  const tokens = tokensOf(after, state, on)
+  const places = { ...state.places?.[on.mapId] }
+  for (const { entity, to } of moves) {
+    const token = tokens[entity]
+    if (token !== undefined) places[token] = { ...places[token], at: to }
+  }
+  return { ...state, places: { ...state.places, [on.mapId]: settled(places, on.pieces) } }
 }
 
 /** A character at the table as the engine takes one into a fight, with its live values. */
@@ -670,7 +684,7 @@ export function stridesInFight<P extends Pick<Piece, 'id' | 'speed'>>(gameSet: s
   if (!rules || !fight) return pieces
   return pieces.map(p => {
     const id = p.speed === undefined ? undefined : fighterOf(fight, mapId, p.id)
-    return id === undefined ? p : { ...p, speed: Math.max(0, p.speed! + strideOf(rules, fight, id)) }
+    return id === undefined ? p : { ...p, speed: Math.max(0, p.speed! + strideOf(rules, fight, id)), ...(passesFoes(rules, fight, id) ? { passes: true as const } : {}) }
   })
 }
 
@@ -698,6 +712,9 @@ export function takeUnlock(state: LiveState, mapId: string, token: string, ctx: 
   return next === state.fight ? null : movedOn(rules, state.fight, next, { ...ctx, state })
 }
 
+/** Which token each fighter is. */
+const tokensOf = (fight: Fight, state: LiveState, on: FightStage) => theirTokens(fight, state, true, on)
+
 /** Which token each fighter is, as far as this member may know. */
 const theirTokens = (fight: Fight, state: LiveState, gm: boolean, on: FightStage) =>
   tokensFor(fight.tokens?.[on.mapId] ?? {}, fight.state.entities.map(e => e.id).filter(id => state.characters[id]), on.pieces, gm)
@@ -706,15 +723,27 @@ const theirTokens = (fight: Fight, state: LiveState, gm: boolean, on: FightStage
  * Where the fighters stand, for measuring range (VTTER-240): only those whose token this member may see, so neither what they
  * are offered nor a refusal can tell of a hidden one. Undefined with no map up, or where the GameSet measures no ranges.
  */
-function fieldFor(fight: Fight, state: LiveState, gm: boolean, on: FightStage | null): Field | undefined {
+function fieldFor(fight: Fight, state: LiveState, gm: boolean, on: FightStage | null): FightField | undefined {
   if (!on?.map || on.rules?.movement !== 'hex' || !on.rules.ranges.length) return undefined
   const grid = { width: on.map.width, height: on.map.height }
-  const hexes = new Map(on.pieces.map(p => [p.id, p.at]))
-  const at = Object.entries(theirTokens(fight, state, gm, on)).flatMap(([id, token]) => {
+  const { map, rules, pieces } = on
+  const hexes = new Map(pieces.map(p => [p.id, p.at]))
+  const tokens = theirTokens(fight, state, gm, on)
+  const at = Object.fromEntries(Object.entries(tokens).flatMap(([id, token]) => {
     const hex = hexes.get(token)
     return hex === null || hex === undefined || hex >= hexCount(grid) ? [] : [[id, hex] as const]
-  })
-  return { grid, ranges: on.rules.ranges, at: Object.fromEntries(at) }
+  }))
+  return {
+    grid, ranges: rules.ranges, at,
+    goes: (id, { zones, within, jumps, thrown, away }, all) => {
+      const piece = pieces.find(p => p.id === tokens[id])
+      if (!piece || at[id] === undefined) return []
+      const hexes = zones ?? rules.ranges.find(b => b.id === within)?.max ?? 0
+      const around = obstacles(rules, all || gm ? pieces : pieces.filter(p => p.shown), piece)
+      const from = away === undefined ? undefined : at[away]
+      return carriedTo(rules, map as PieceMap, at[id], { hexes, jumps, thrown, ...(from === undefined ? {} : { away: from }) }, around)
+    },
+  }
 }
 
 /** The state with its fighters joined to the tokens on the stage map (VTTER-262), after either may have changed. */

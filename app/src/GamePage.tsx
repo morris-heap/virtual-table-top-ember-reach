@@ -40,7 +40,7 @@ import Prompts from './Prompts.tsx'
 import { FightBar, FightMoves } from './FightTracker.tsx'
 import { aimedTokens } from './engine/aiming.ts'
 import { pieceRulesOf } from './engine/pieces.ts'
-import { mapAgainst, mapAim, sender, useAim } from './useAim.ts'
+import { mapAgainst, mapAim, mapPlace, sender, useAim } from './useAim.ts'
 import GmPanel from './GmPanel.tsx'
 import Others, { OthersToggle } from './Others.tsx'
 import GameSettingFields, { GameSettingLines } from './GameSettingFields.tsx'
@@ -285,7 +285,7 @@ export function PlayView({ game, table, maps, onChange }: {
   const holds = table.live && tokensDefinition(table.live.gameSet)
   const handLabel = `Your ${[has.tokens && holds && holds.prop.label.toLowerCase(), 'cards'].filter(Boolean).join(' and ')}`
   const live = seen.table.live
-  const aim = asPlayer || !live?.pieces ? undefined : mapAim(fight ?? null, aiming, pieceRulesOf(live.gameSet)?.ranges ?? [], live.pieces)
+  const aim = asPlayer || !live?.pieces ? undefined : mapPlace(fight ?? null, sendMove) ?? mapAim(fight ?? null, aiming, pieceRulesOf(live.gameSet)?.ranges ?? [], live.pieces)
   const line = seenFight ? aimedTokens(seenFight).join('\n') : ''
   const lights = useMemo(() => ({
     acting: acting ? acting.split('\n') : [], fighting: fighting ? fighting.split('\n') : [], lit, onPicked: setPickedToken,
@@ -396,7 +396,7 @@ export function PlayView({ game, table, maps, onChange }: {
       people={peopleOn && people.length > 0
         ? goTo => <People people={people} faces={faces} seats={(table.live?.characters ?? []).map(c => c.characterId)} onOpen={id => { setWho(id); goTo('sheet') }} />
         : undefined}
-      clearStage={hand?.key ?? (placing ? `placing ${toPlace?.n ?? 'who joins'}` : prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : about ? `turn ${JSON.stringify(about)}` : aim?.whole ? `aim ${aiming.action!.action}` : callShown ? 'a call' : picking ? 'who fights' : undefined)}
+      clearStage={hand?.key ?? (placing ? `placing ${toPlace?.n ?? 'who joins'}` : prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : about ? `turn ${JSON.stringify(about)}` : aim?.whole ? `aim ${aiming.action?.action ?? 'where they go'}` : callShown ? 'a call' : picking ? 'who fights' : undefined)}
       unread={unread}
       panels={{
         sheet: open => <><PlaySheet game={game} table={table} open={open} who={who} onWho={setWho} faces={faces} running={!!running} byHand={byHand && diceMotion} onRoll={rollCheck} />{running && <SheetRests view={running} own={own} busy={table.busy} change={table.change} />}<MyCharacter game={game} onChange={onChange} /></>,

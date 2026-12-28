@@ -486,6 +486,39 @@ for (const [index, set] of gameSets().entries()) {
       const tells = table.fight.can.actions.find(a => a.entity === table.fight.active && actions[a.action]?.steps?.some(s => s.do === 'apply' && knows.includes(s.condition)))
       if (tells) await change('player', { fight: { do: 'act', entity: tells.entity, action: tells.action } })
     })
+    // And what the later stages of what a character has can do (VTTER-359): their list, a rule asking where a token goes, and an answer
+    // to an attack before its target rolls. A version from before that has none of it, so these are new screens.
+    const { combat, version } = data('gamesets/fights.json').gameSets[set.id]
+    const { fields } = combat.characters
+    const given = Object.entries(version.actions).filter(([, a]) => typeof a.grantedBy === 'object' && fields[Object.keys(a.grantedBy)[0]]?.slug)
+    // Their other character for as long as it takes, so no list of characters grows: a fight keeps what it began with.
+    const [, who] = characters.player
+    const having = async ([key, what]) => {
+      // The last of whatever comes in order, such as a stage.
+      const last = Object.values(fields).filter(f => Array.isArray(f.lookup)).map(f => [f.sheet, f.lookup.at(-1).id])
+      await send('player', 'PUT', `/characters/${who}`, { ...sheets[1], ...Object.fromEntries(last), [fields[key].sheet]: what })
+    }
+    const goes = given.filter(([, a]) => a.steps?.some(s => s.do === 'move') && !/\btarget\b/.test(a.when)).at(-1)
+    if (goes) {
+      await having(Object.entries(goes[1].grantedBy)[0])
+      await make(out, 'later', async id => { await ontoTheirTurn(out, id, 'A later stage', undefined, who) })
+      await make(out, 'placing', async id => {
+        const { change } = await ontoTheirTurn(out, id, 'Where they go', undefined, who)
+        await change('player', { fight: { do: 'act', entity: who, action: goes[0] } })
+      })
+    }
+    const answers = given.find(([name]) => combat.answers?.[name])
+    if (answers) {
+      await having(Object.entries(answers[1].grantedBy)[0])
+      await make(out, 'answering', async id => {
+        const { change, table } = await ontoTheirTurn(out, id, 'Before the roll', foe, who)
+        const at = table.pieces.find(p => p.id === `c:${who}`).at
+        const to = Array.from({ length: hexCount(map) }, (_, h) => h).find(h => !closed.has(h) && distance(map, at, h) === 1 && !table.pieces.some(p => p.at === h))
+        await change('gm', { move: { piece: table.fight.tokens[table.fight.active], to } })
+        await change('gm', { fight: { do: 'act', entity: table.fight.active, action: combat.answers[answers[0]][0], target: who } })
+      })
+    }
+    await send('player', 'PUT', `/characters/${who}`, sheets[1])
   }
   // And a round as it starts (VTTER-360): a player who rolls for their hand, beside a foe with a card up its sleeve, and one whose
   // hand is drawn for them, in the round after the first. In a version from before that, somebody has to press each step.

@@ -178,6 +178,8 @@ export interface TurnRule {
   move?: string
   /** The value added to how far their token goes in one Move, which may be less than nothing (VTTER-359). */
   stride?: string
+  /** A true-or-false value: while it is true their token's Move passes through foes (VTTER-359). */
+  passes?: string
   /** The action a character takes by trying a lock on the map (VTTER-209). Without one, trying costs nothing. */
   unlock?: string
 }
@@ -203,6 +205,11 @@ export interface CombatDef {
   once?: Record<string, string>
   /** Actions only whoever runs the table may set off, for anyone. */
   gmActions?: string[]
+  /**
+   * Any-time actions that can be taken once an attack is made and before its target rolls, for that target (VTTER-359): each with
+   * the actions it answers. Only counts while `targetRolls` has the target roll.
+   */
+  answers?: Record<string, string[]>
   setup: SetupRule[]
   byHand: ByHandRule[]
   /** By Entity table, the values whoever runs the table may put right by hand, from 0 to the value `of`. */
@@ -255,7 +262,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   const list = (v: unknown, at: string): unknown[] => (Array.isArray(v) ? v : (say(at, 'is a list'), []))
   const text = (v: unknown, at: string) => { if (typeof v !== 'string' || !v) say(at, 'is text') }
 
-  keys('', file, ['sides', 'characters', 'foes', 'allies', 'aims', 'turns', 'arrivals', 'byItself', 'mirror', 'table', 'bag', 'pot', 'apart', 'once', 'gmActions', 'setup', 'byHand', 'correct', 'practice', 'targetRolls', 'show', 'labels'])
+  keys('', file, ['sides', 'characters', 'foes', 'allies', 'aims', 'turns', 'arrivals', 'byItself', 'mirror', 'table', 'bag', 'pot', 'apart', 'once', 'gmActions', 'answers', 'setup', 'byHand', 'correct', 'practice', 'targetRolls', 'show', 'labels'])
   const version = isObject(context.version) ? context.version : {}
   const tables = (isObject(version.tables) ? version.tables : {}) as Record<string, Obj>
   const gameProps = (isObject(version.properties) ? version.properties : {}) as Obj
@@ -413,6 +420,15 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   if (file.gmActions !== undefined) {
     for (const name of list(file.gmActions, 'gmActions')) action(name, 'gmActions')
   }
+  if (file.answers !== undefined) {
+    for (const [name, answered] of Object.entries(object(file.answers, 'answers'))) {
+      action(name, `answers.${name}`)
+      const own = actions[name] as Obj | undefined
+      if (own && (own.timing !== 'any-time' || own.many !== undefined)) say(`answers.${name}`, 'is an any-time action for one')
+      if (!list(answered, `answers.${name}`).length) say(`answers.${name}`, 'lists at least one action it answers')
+      for (const other of Array.isArray(answered) ? answered : []) action(other, `answers.${name}`)
+    }
+  }
   list(file.setup, 'setup').forEach((raw, n) => {
     const s = object(raw, `setup.${n}`, ['game', 'label', 'options'])
     game(s.game, `setup.${n}.game`)
@@ -449,7 +465,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   for (const [table, raw] of Object.entries(object(file.turns ?? {}, 'turns'))) {
     const at = `turns.${table}`
     if (tables[table]?.object !== 'entity') say(at, `"${table}" is no Entity table of the version`)
-    const rule = object(raw, at, ['spend', 'also', 'waitFor', 'beside', 'move', 'stride', 'unlock', 'groups', 'needs'])
+    const rule = object(raw, at, ['spend', 'also', 'waitFor', 'beside', 'move', 'stride', 'passes', 'unlock', 'groups', 'needs'])
     const named = (key: 'spend' | 'also') => list(rule[key] ?? [], `${at}.${key}`).map((s, n) => {
       const spend = object(s, `${at}.${key}.${n}`, key === 'spend' ? ['value', 'label', 'extra'] : ['value', 'label'])
       prop(table, spend.value, `${at}.${key}.${n}.value`)
@@ -497,6 +513,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
       })
     }
     if (rule.stride !== undefined) prop(table, rule.stride, `${at}.stride`)
+    if (rule.passes !== undefined) prop(table, rule.passes, `${at}.passes`)
     for (const key of ['move', 'unlock'] as const) {
       if (rule[key] === undefined) continue
       action(rule[key], `${at}.${key}`)

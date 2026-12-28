@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FightView, LiveView } from './api/types.ts'
 import { pieceRulesOf } from './engine/pieces.ts'
 import { FightMoves } from './FightTracker.tsx'
-import { mapAgainst, mapAim, sender, useAim, type Action } from './useAim.ts'
+import { mapAgainst, mapAim, mapPlace, sender, useAim, type Action } from './useAim.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
 afterEach(cleanup)
@@ -141,5 +141,25 @@ describe('aiming an action', () => {
     expect(screen.getByLabelText('map')).toHaveTextContent('none')
     click('Rest')
     expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'ana', action: 'Rest' } })
+  })
+})
+
+describe('where a token a rule moves goes (VTTER-359)', () => {
+  const asked = { ...view, waiting: { kind: 'place', entity: 'Rat 1', who: 'rat-1', hexes: [4, 5], cancel: false } } as FightView
+
+  it('marks the token and sends a tap on a hex it can go to, and no other', () => {
+    const send = vi.fn()
+    const map = mapPlace(asked, send)!
+    expect(map).toMatchObject({ marks: { 'e:1': 'picked' }, reach: [4, 5], placing: true })
+    map.onHex(6)
+    expect(send).not.toHaveBeenCalled()
+    map.onHex(5)
+    expect(send).toHaveBeenCalledWith({ do: 'answer', value: 5 })
+    map.cancel()
+    expect(send).toHaveBeenLastCalledWith({ do: 'answer', value: 'stay' })
+  })
+
+  it('is nothing while the fight asks something else', () => {
+    expect([mapPlace(view, vi.fn()), mapPlace(null, vi.fn())]).toEqual([undefined, undefined])
   })
 })

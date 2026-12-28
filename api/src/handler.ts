@@ -1264,7 +1264,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     const fightCast = change.fight.do === 'start' || change.fight.do === 'enter' ? await gameCast(game, deps) : null
     let { fight } = change
     let from = current
-    let on = fight.do === 'act' || fight.do === 'enter' || (fight.do === 'start' && fight.tokens) ? await stagePieces(current, game, characters, deps) : null
+    let on = ['act', 'roll', 'answer', 'throw', 'enter'].includes(fight.do) || (fight.do === 'start' && fight.tokens) ? await stagePieces(current, game, characters, deps) : null
     // Foes put on the map as they join (VTTER-353) are then named by their tokens, like any other there.
     if (fight.do === 'enter' && fight.place && gm && current.fight) {
       if (!on) throw new ValidationError('There is no map with tokens on the stage')

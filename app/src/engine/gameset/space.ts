@@ -109,3 +109,6 @@ export const openSpace: Space = {
   within: () => [],
   reach: (_state, mover) => new Map([[mover.at, 0]]),
 }
+
+/** The same for a live table's fight, whose map is kept outside the battle (VTTER-359): the hexes its tokens are in, if any. */
+export const tableSpace = (hexes: Record<string, number> = {}): Space => ({ ...openSpace, hexOf: (id) => hexes[id] })

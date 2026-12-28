@@ -1,0 +1,102 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Library":
+      - /url: /library
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - heading "Before the roll (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000040/settings
+  - button "Morgan Vale"
+  - group "Turn":
+    - text: Round 1
+    - status: Bloatmice 1's turn
+    - status: Waiting for Vesh Quickcinder
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 3 of Clubs"'
+    - button "Add to the fight": Add
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map"'
+      - 'option "Map: Foes on every side" [selected]'
+    - figure "Foes on every side":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (4) and doors
+      - text: Foes on every side
+    - group "Your dice":
+      - button "Add a d4": d4
+      - button "Add a d6": d6
+      - button "Add a d8": d8
+      - button "Add a d10": d10
+      - button "Add a d12": d12
+      - button "Add a d20": d20
+      - button "Add a d100": d100
+      - status: Tap a die to add it
+      - button "Roll" [disabled]
+      - button "Clear"
+      - button "Fold your dice away": ▾
+    - button "Call a check"
+    - button "Others"
+    - button "Players' view"
+  - group "Panels":
+    - button "Sheet" [pressed]
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "People"
+    - button "GM"
+  - group "Sheet":
+    - region "Vesh Quickcinder's sheet":
+      - heading "Vesh Quickcinder" [level=2]
+      - button "Lower Vesh Quickcinder Grit": −
+      - img "Vesh Quickcinder Grit 15 of 15": 15 / 15
+      - button "Raise Vesh Quickcinder Grit" [disabled]: +
+      - button "Lower Vesh Quickcinder Ember": −
+      - img "Vesh Quickcinder Ember 6 of 6": 6 / 6
+      - button "Raise Vesh Quickcinder Ember" [disabled]: +
+      - button "Lower Vesh Quickcinder Wounds" [disabled]: −
+      - img "Vesh Quickcinder Wounds 0 of 3": 0 / 3
+      - button "Raise Vesh Quickcinder Wounds": +
+      - text: Twin short swords To hit +7 Damage d6 + 4 +1 Might +4 Grace +2 Wits −1 Lore 0 Spirit +1 Presence +5 Dodge 0 Will 2 Speed
+      - group: › More Conditions, Spark, Oath, Supply
+      - button "Full sheet"
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character" [selected]
+        - option "Test Carrier — level 1 Stoneborn Anchor"
+        - option "Tally Brasswick — level 1 Hollowborn Rifter"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Vesh Quickcinder · Robin Hart":
+      - 'button "Vesh Quickcinder, played by Robin Hart: open the sheet"'
+  - group "Bloatmice 1's turn":
+    - status:
+      - group "Before the roll":
+        - text: Waiting for Vesh Quickcinder. First, you can
+        - button "Swallow · Reaction, 1 Ember"
+      - button "Cancel"
+    - button "Your hand": "Dread: 1 white Cards: none yet"

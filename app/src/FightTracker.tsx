@@ -15,7 +15,8 @@ import { besidesMap, countedFoes, firstChoices, readyFoes, startOf, tickedAtFirs
 import { FoeCounts, MapFoe, SetupChoices } from './FightFields.tsx'
 import { isFoe } from './engine/turnBar.ts'
 import { yourMove } from './engine/tableScreen.ts'
-import { nameIn } from './engine/turnOptions.ts'
+import { STAY } from './engine/gameset/run.ts'
+import { asks, nameIn } from './engine/turnOptions.ts'
 import { needsHex } from './engine/reach.ts'
 import { leaveFight } from './useAddFighters.ts'
 import { type Aiming, reaches, sender, useAim } from './useAim.ts'
@@ -126,7 +127,7 @@ interface Part { view: FightView; busy: boolean; send: (f: FightBody) => void }
 /** What the fight waits for you to answer, roll or throw. */
 export function Asked({ view, busy, send }: Part) {
   const w = view.waiting
-  if (!w || (w.kind === 'other' && !w.cancel && !w.roll)) return null
+  if (!w || !asks(view)) return null
   return (
     <div className="notice fight-waiting" role="status">
       {w.kind === 'question' && (
@@ -143,9 +144,26 @@ export function Asked({ view, busy, send }: Part) {
       {w.kind === 'roll' && (
         <p>{w.text} <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'roll' })}>{w.label}</button></p>
       )}
+      {w.kind === 'place' && (
+        <p>
+          {w.hexes.length ? `Tap where ${w.entity} goes on the map.` : `There is nowhere for ${w.entity} to go.`}{' '}
+          <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'answer', value: STAY })}>Leave {w.entity} there</button>
+        </p>
+      )}
       {w.kind === 'throw' && <p>Throw your dice on the stage.</p>}
       {w.kind === 'other' && w.roll && (
         <p>{w.text} <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'throw' })}>Roll for them</button></p>
+      )}
+      {(w.kind === 'roll' || w.kind === 'other') && view.can.actions.length > 0 && (
+        <div className="fight-buttons" role="group" aria-label="Before the roll">
+          <span className="muted">{w.kind === 'other' ? `${w.text}. First, you can` : 'First, you can'}</span>
+          {view.can.actions.map(a => (
+            <button key={`${a.entity} ${a.action}`} type="button" className="chip" title={a.about} disabled={busy}
+              onClick={() => send({ do: 'act', entity: a.entity, action: a.action, ...(a.targets ? { target: a.targets[0] } : {}) })}>
+              {a.label}{a.cost && <small> · {a.cost}</small>}
+            </button>
+          ))}
+        </div>
       )}
       {w.cancel && <button type="button" className="btn ghost" disabled={busy} onClick={() => send({ do: 'cancel' })}>Cancel</button>}
     </div>
@@ -202,8 +220,8 @@ export function FightMoves({ view, table, byHand = false, aim, listed = true }: 
   const busy = table.busy
   const name = nameIn(view)
   const { can, waiting: w } = view
-  const asked = listed && w && (w.kind !== 'other' || w.cancel || w.roll)
-  const offered = !view.over && ((listed && opens(view)) || can.actions.length > 0)
+  const asked = listed && asks(view)
+  const offered = !view.over && !w && ((listed && opens(view)) || can.actions.length > 0)
   // With nothing asked or offered it takes no room beside the cards.
   if (!asked && !offered) return null
   return (
