@@ -4,7 +4,7 @@
   - heading "A hand to roll for (Emberreach)" [level=1]
   - button "Rules"
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000038/settings
+    - /url: /games/00000000-0000-4000-8000-000000000041/settings
   - button
   - group "Turn":
     - text: Your move Round 1

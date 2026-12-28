@@ -25,7 +25,7 @@
     - status: Vesh Quickcinder's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Vesh Quickcinder: now, 10 of Hearts"'
+        - 'button "Vesh Quickcinder: now, 7 of Hearts"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -48,6 +48,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
   - group "Panels":
     - button "Sheet" [pressed]
@@ -95,7 +96,7 @@
       - 'button "Action: left"': Action
       - 'button "Fast action: left"': Fast action
       - 'button "Move: left"': Move
-    - button "Your hand": "Chips: 3 Dread: 1 white Cards: none yet"
+    - button "Your hand": "Chips: 3 Dread: 1 red Cards: none yet"
   - dialog "Your Fast action":
     - heading "Your Fast action" [level=2]
     - button "Close": ×

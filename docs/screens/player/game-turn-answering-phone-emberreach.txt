@@ -11,7 +11,9 @@
     - status: Bloatmice 1's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 3 of Clubs"'
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 4 of Diamonds"'
+      - listitem:
+        - 'button "Vesh Quickcinder: next, 3 of Clubs"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -23,6 +25,7 @@
       - group: Tokens (4)
       - text: Foes on every side
     - button "Open your dice": Dice
+    - status
   - group "Panels":
     - button "Sheet"
     - button "Dice"
@@ -37,7 +40,7 @@
       - group "Before the roll":
         - text: First, you can
         - button "Swallow · Reaction, 1 Ember"
-  - 'button "Chips: 3 Dread: 1 white Cards: none yet Your move"'
+  - 'button "Chips: 3 Dread: 1 white Cards: 3♣ Your move"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Vesh Quickcinder · you":

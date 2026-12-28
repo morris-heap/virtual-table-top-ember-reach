@@ -4,7 +4,7 @@
   - heading "A hand to roll for (Emberreach)" [level=1]
   - button "Rules"
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000038/settings
+    - /url: /games/00000000-0000-4000-8000-000000000041/settings
   - button
   - group "Turn":
     - text: Your move Round 1
@@ -38,7 +38,7 @@
     - button "Table"
     - button "People"
     - button "GM"
-  - 'button "Dread: 1 red Cards: J♥ Your move"'
+  - 'button "Dread: 1 red Cards: 2♣ Your move"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · Robin Hart":

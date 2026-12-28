@@ -20,15 +20,19 @@
   - heading "The next round (Emberreach)" [level=1]
   - button "Rules"
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000039/settings
+    - /url: /games/00000000-0000-4000-8000-000000000042/settings
   - button "Morgan Vale"
   - group "Turn":
     - text: Your move Round 2
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: next, Jack of Hearts"'
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, Joker"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: 2 turns away, 2 of Hearts"'
+        - 'button "Bram Ashguard: 2 turns away, Ace of Spades"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 7 of Hearts"'
+      - listitem:
+        - 'button "Bram Ashguard: 4 turns away, 4 of Spades"'
     - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
@@ -98,16 +102,21 @@
   - group "Your sleeve": Empty
   - group "Your Dread":
     - text: Dread
-    - 'button "White: 0"'
+    - 'button "White: 1"'
     - 'button "Red: 0"'
-    - 'button "Blue: 1"'
+    - 'button "Blue: 0"'
   - group "Your hand":
     - combobox "Whose cards":
-      - option "Bloatmice 1, Bloatmice 2, Bloatmice 3" [selected]
-      - option "Bram Ashguard · can play"
+      - option "Bloatmice 1, Bloatmice 2, Bloatmice 3 · can play" [selected]
+      - option "Bram Ashguard"
     - list "Your cards":
       - listitem:
-        - button "2 of Hearts"
+        - button "Joker, ready to play"
+  - group "Your moves":
+    - button "Joker on Bram Ashguard"
+    - button "Joker on Bloatmice 1"
+    - button "Joker on Bloatmice 2"
+    - button "Joker on Bloatmice 3"
   - group "Bram Ashguard's attacks":
     - text: In hand
     - button "Sword · d20 + 6 · d8 + 4" [pressed]

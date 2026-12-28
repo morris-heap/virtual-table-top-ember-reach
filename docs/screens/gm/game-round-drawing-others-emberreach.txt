@@ -20,7 +20,7 @@
   - heading "A hand to roll for (Emberreach)" [level=1]
   - button "Rules"
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000038/settings
+    - /url: /games/00000000-0000-4000-8000-000000000041/settings
   - button "Morgan Vale"
   - group "Turn":
     - text: Your move Round 1
@@ -33,7 +33,7 @@
       - paragraph:
         - button "Bram Ashguard, sheet": Bram Ashguard
         - text: Robin Hart
-      - text: "Still to draw Sleeve: empty Chips 6 / 6 White: 3 Red: 3"
+      - text: "Still to draw Sleeve: empty Chips 6 / 6 White: 3 Red: 2 Blue: 1"
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
@@ -112,7 +112,13 @@
       - option "Bram Ashguard · to draw"
     - list "Your cards":
       - listitem:
-        - button "Jack of Hearts"
+        - button "2 of Clubs"
+  - group "Your moves":
+    - button "Joker on Bram Ashguard"
+    - button "Joker on Bloatmice 1"
+    - button "Joker on Bloatmice 2"
+    - button "Joker on Grubbin 1"
+    - button "Joker on Grubbin 2"
   - group "Bram Ashguard's attacks":
     - text: In hand
     - button "Sword · d20 + 6 · d8 + 4" [pressed]

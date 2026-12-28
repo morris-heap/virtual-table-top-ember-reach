@@ -25,7 +25,9 @@
     - status: Bloatmice 1's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 3 of Clubs"'
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 4 of Diamonds"'
+      - listitem:
+        - 'button "Vesh Quickcinder: next, 3 of Clubs"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -48,6 +50,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
   - group "Panels":
     - button "Sheet" [pressed]
@@ -91,10 +94,10 @@
       - 'button "Vesh Quickcinder, played by you: open the sheet"'
   - group "Your sleeve": Empty
   - group "Your chips":
-    - text: Chips 3 / 6 · 6 Heat
-    - 'button "White: 1"'
+    - text: Chips 3 / 6 · 4 Heat
+    - 'button "White: 2"'
     - 'button "Red: 1"'
-    - 'button "Blue: 1"'
+    - 'button "Blue: 0"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
@@ -102,7 +105,9 @@
     - 'button "Red: 0" [disabled]'
     - 'button "Blue: 0" [disabled]'
   - group "Your hand":
-    - paragraph: No cards left in your hand.
+    - list "Your cards":
+      - listitem:
+        - button "3 of Clubs"
   - status:
     - paragraph:
       - text: "Bloatmice 1: Foe attack → Vesh Quickcinder"

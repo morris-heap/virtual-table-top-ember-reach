@@ -17,12 +17,12 @@
       - /url: /friends
   - button "Robin Hart"
   - heading "Welcome, Robin Hart." [level=1]
-  - region "Before the roll (Emberreach)":
+  - region "The next round (Emberreach)":
     - paragraph: Playing now
-    - heading "Before the roll (Emberreach)" [level=2]
-    - paragraph: You play Vesh Quickcinder.
+    - heading "The next round (Emberreach)" [level=2]
+    - paragraph: You play Bram Ashguard.
     - link "Go to the table":
-      - /url: /games/00000000-0000-4000-8000-000000000040
+      - /url: /games/00000000-0000-4000-8000-000000000042
     - text: Emberreach
   - region "Your other Games":
     - heading "Your other Games" [level=2]
@@ -31,6 +31,20 @@
     - link "Browse Games":
       - /url: /games
     - list:
+      - listitem:
+        - link "A hand to roll for (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000041
+        - text: You play Bram Ashguard Emberreach Playing now
+        - link "Open A hand to roll for (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000041
+          - text: Open
+      - listitem:
+        - link "Before the roll (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000040
+        - text: You play Vesh Quickcinder Emberreach Playing now
+        - link "Open Before the roll (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000040
+          - text: Open
       - listitem:
         - link "Where they go (Emberreach)":
           - /url: /games/00000000-0000-4000-8000-000000000039
@@ -52,21 +66,7 @@
         - link "Open Told more of the foes (Emberreach)":
           - /url: /games/00000000-0000-4000-8000-000000000037
           - text: Open
-      - listitem:
-        - link "A foe that moved (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000036
-        - text: You play Bram Ashguard Emberreach Playing now
-        - link "Open A foe that moved (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000036
-          - text: Open
-      - listitem:
-        - link "A foe's turn (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000035
-        - text: You play Bram Ashguard Emberreach Playing now
-        - link "Open A foe's turn (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000035
-          - text: Open
-    - button "Show 21 more"
+    - button "Show 23 more"
   - region "Your Mythos":
     - heading "Your Mythos" [level=2]
     - link "New Mythos":
