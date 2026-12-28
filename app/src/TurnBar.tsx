@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import type { FightView, LiveView } from './api/types.ts'
 import { CardFace } from './Card.tsx'
 import CastFace from './CastFace.tsx'
-import { barTurns, fighterLook, playedOn, pointedAt, tokensOfFighters, whenText, whoText, type Fighter } from './engine/turnBar.ts'
+import { barTurns, fighterLook, playedOn, pointedAt, tokensOfFighters, whenText, whoText, isFoe, type Fighter } from './engine/turnBar.ts'
 import { useDismiss } from './useDismiss.ts'
 import { NO_PORTRAITS, type Portraits } from './usePortraits.ts'
 
@@ -27,11 +27,13 @@ export interface TurnBarProps {
   onSheet?: (characterId: string) => void
   /** A turn was tapped open, whose fighters these are: on a small screen, where their cards are a panel away (VTTER-264). */
   onTap?: (fighters: string[]) => void
+  /** Takes a foe out of the fight: the GM's alone (VTTER-353). */
+  onLeave?: (fighter: string) => void
 }
 
 interface Item { key: string; who: string[]; label: string; when: string; note?: string; point: string[]; body: ReactNode; className: string; tag?: string }
 
-export default function TurnBar({ view, live, portraits = NO_PORTRAITS, picked = null, onLight, onRow, onSheet, onTap }: TurnBarProps) {
+export default function TurnBar({ view, live, portraits = NO_PORTRAITS, picked = null, onLight, onRow, onSheet, onTap, onLeave }: TurnBarProps) {
   // Tapped, so it stays open; and pointed at with the mouse or the keyboard, which lasts only as long.
   const [pinned, setPinned] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
@@ -55,6 +57,11 @@ export default function TurnBar({ view, live, portraits = NO_PORTRAITS, picked =
       body: t.cards
         ? <span className="turn-cards">{t.cards.map((c, i) => <CardFace key={i} labels={view.labels} card={c} mini />)}</span>
         : <span className="turn-name">{t.extra ? view.labels.extraTurn : whoText(t, name)}</span>,
+    })),
+    // Whoever joined during the round holds no turn in it yet (VTTER-353).
+    ...(view.order.joining ?? []).map((f): Item => ({
+      key: `joins ${f}`, who: [f], point: [f], label: name(f), when: 'joins next round', className: 'joins', tag: 'Next round',
+      body: <span className="turn-name">{name(f)}</span>,
     })),
   ]
   const open = items.find(i => i.key === (over ?? pinned))
@@ -124,6 +131,9 @@ export default function TurnBar({ view, live, portraits = NO_PORTRAITS, picked =
                 ))}
                 {pinned === i.key && onRow && i.who.map(f => (
                   <button key={f} type="button" className="chip" onClick={() => { setPinned(null); setOver(null); onRow(f) }}>{name(f)} in the Table panel</button>
+                ))}
+                {pinned === i.key && onLeave && i.who.filter(f => isFoe(view, f)).map(f => (
+                  <button key={f} type="button" className="chip" onClick={() => { setPinned(null); setOver(null); onLeave(f) }}>Take {name(f)} out of the fight</button>
                 ))}
               </div>
             )}

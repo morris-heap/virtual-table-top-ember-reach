@@ -42,6 +42,11 @@ const problems = (change: (g: Made) => void = () => {}) => {
 }
 
 describe('checkCombat', () => {
+  it('takes either word for when newcomers act, and no other (VTTER-353)', () => {
+    for (const arrivals of ['next-round', 'this-round']) expect(problems((g) => { Object.assign(g.combat, { arrivals }) })).toEqual([])
+    expect(problems((g) => { Object.assign(g.combat, { arrivals: 'soon' }) })).toEqual(['arrivals: is one of next-round, this-round'])
+  })
+
   it('passes a made-up GameSet', () => {
     expect(problems()).toEqual([])
   })

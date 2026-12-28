@@ -1,6 +1,6 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.36",
+  "version": "0.35.37",
   "notes": [
     { "about": ["section.sheet", "section.screen"], "text": "The character sheet no longer has a Player field. A Game already shows who plays each character." }
   ],

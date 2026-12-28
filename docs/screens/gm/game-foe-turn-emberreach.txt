@@ -28,6 +28,7 @@
     - list "Turns left this round":
       - listitem:
         - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 8 of Clubs"'
+    - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"

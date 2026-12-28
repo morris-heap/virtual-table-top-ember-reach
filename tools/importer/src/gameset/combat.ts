@@ -136,6 +136,9 @@ export interface AimsRule {
   actions: Record<string, AimRule>
 }
 
+/** When someone who joins a fight under way takes their first turn (VTTER-353): once the next round begins, or in this one. */
+export const ARRIVALS = ['next-round', 'this-round'] as const
+
 /** What a turn of one Entity table has to spend (VTTER-310). A table with no rule ends its turns by hand. */
 export interface TurnRule {
   /**
@@ -168,6 +171,8 @@ export interface CombatDef {
   aims?: AimsRule
   /** By Entity table. */
   turns?: Record<string, TurnRule>
+  /** `next-round` where it isn't said. */
+  arrivals?: (typeof ARRIVALS)[number]
   mirror: MirrorRule[]
   table: { live: string; game: string }[]
   bag?: Record<string, string>
@@ -229,7 +234,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   const list = (v: unknown, at: string): unknown[] => (Array.isArray(v) ? v : (say(at, 'is a list'), []))
   const text = (v: unknown, at: string) => { if (typeof v !== 'string' || !v) say(at, 'is text') }
 
-  keys('', file, ['sides', 'characters', 'foes', 'allies', 'aims', 'turns', 'mirror', 'table', 'bag', 'pot', 'apart', 'once', 'gmActions', 'setup', 'byHand', 'correct', 'practice', 'targetRolls', 'show', 'labels'])
+  keys('', file, ['sides', 'characters', 'foes', 'allies', 'aims', 'turns', 'arrivals', 'mirror', 'table', 'bag', 'pot', 'apart', 'once', 'gmActions', 'setup', 'byHand', 'correct', 'practice', 'targetRolls', 'show', 'labels'])
   const version = isObject(context.version) ? context.version : {}
   const tables = (isObject(version.tables) ? version.tables : {}) as Record<string, Obj>
   const gameProps = (isObject(version.properties) ? version.properties : {}) as Obj
@@ -492,6 +497,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
       })
     })
   }
+  if (file.arrivals !== undefined && !(ARRIVALS as readonly unknown[]).includes(file.arrivals)) say('arrivals', `is one of ${ARRIVALS.join(', ')}`)
   if (file.targetRolls !== undefined) {
     const t = object(file.targetRolls, 'targetRolls', ['game', 'is', 'label'])
     game(t.game, 'targetRolls.game')

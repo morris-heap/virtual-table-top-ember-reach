@@ -17,6 +17,8 @@ import { checkLooks } from './engine/tableCheck.ts'
 import CallCheck from './CallCheck.tsx'
 import StartCombat from './StartCombat.tsx'
 import { useStartCombat } from './useStartCombat.ts'
+import AddFighters from './AddFighters.tsx'
+import { enterOf, leaveFight, useAddFighters } from './useAddFighters.ts'
 import { CheckPrompts, type ReadyRoll } from './CheckRoll.tsx'
 import { settingValues } from '../../api/src/game-settings.ts'
 import { invitable, personName } from './engine/friends.ts'
@@ -251,7 +253,10 @@ export function PlayView({ game, table, maps, onChange }: {
   // One button starts a fight (VTTER-352), or has the GM pick who is in it on the map first.
   const startButton = useRef<HTMLButtonElement>(null)
   const combat = useStartCombat(isGm && !hand && !asPlayer ? running : null, table, startButton)
-  const picking = combat.picking !== null
+  // And one adds to it while it runs (VTTER-353).
+  const addButton = useRef<HTMLButtonElement>(null)
+  const adding = useAddFighters(isGm && !hand && !asPlayer ? running : null, table, addButton)
+  const picking = combat.picking !== null || adding.picking !== null
   // Who has rolled shows on the portraits while anyone still has to, and while the GM looks.
   const newest = canCall ? calls.called!.at(-1) : undefined
   const people = peopleAt(game, seenFight ? actingNow(seenFight) : [], newest && (callShown || newest.seats.some(s => !s.result)) ? newest : undefined)
@@ -303,24 +308,25 @@ export function PlayView({ game, table, maps, onChange }: {
   const openSheet = (next: TurnSheetFor) => { letGo(); setSheetFor(next) }
   const spot = about ? { tokens: [taking!.entity, ...('fighter' in about ? [about.fighter] : [])].flatMap(id => tokens[id] ?? []), lid: small ? cover : null, ...(small || !('fighter' in about) ? {} : { onAt: setAnchor }) } : undefined
   const facing = asPlayer || taking ? undefined : mapAgainst(fight ?? null, aiming, pickedToken)
+  const theAim = combat.aim ?? adding.aim ?? aim
   const turn: TurnLights = {
-    ...lights, ...(combat.aim ?? aim ? { aim: combat.aim ?? aim } : {}), ...(facing ? { against: facing } : {}),
+    ...lights, ...(theAim ? { aim: theAim } : {}), ...(adding.joins ? { joins: adding.joins } : {}), ...(facing ? { against: facing } : {}),
     ...(taking ? { taking: { token: tokens[taking.entity], open: about !== null, release, ...(spot ? { spot } : {}) } } : {}),
   }
   // Enemies the GM is about to put on the map (VTTER-305): the next tap says where. A map taken down ends it.
   const [toPlace, setToPlace] = useState<{ what: Placing; n: number } | null>(null)
   if (toPlace && !table.live?.enemies) setToPlace(null)
-  const placing: PlacingHere | null = toPlace && !asPlayer
+  const placing: PlacingHere | null = adding.placing ?? (toPlace && !asPlayer
     ? {
       label: toPlace.what.count > 1 ? `${toPlace.what.count} × ${toPlace.what.name}` : toPlace.what.name,
       onPlace: at => {
-        const { type, id, count } = toPlace.what
+        const { type, id, count, join } = toPlace.what
         setToPlace(null)
-        void table.change({ pieces: { do: 'add', type, id, count, at } })
+        void table.change(join ? { fight: enterOf({ foes: [{ id, count }], place: { type, at } }) } : { pieces: { do: 'add', type, id, count, at } })
       },
       onCancel: () => setToPlace(null),
     }
-    : null
+    : null)
   const toRow = (goTo: GoTo, fighters: string[]) => goTo('table', rowFor(tableRows(seen.game, seen.table.live), fighters))
   const others = (goTo: GoTo) => <Others rows={rows} fight={seenFight} onOpen={id => { setWho(id); goTo('sheet') }} />
   const asksRolls = table.live?.fight !== undefined || calls !== undefined
@@ -336,10 +342,20 @@ export function PlayView({ game, table, maps, onChange }: {
       top={status !== 'running' || seenFight || seenPrompts.length ? goTo => <><PlayBar game={seen.game} table={seen.table} />{seenFight && (
         <FightBar view={seenFight} live={seen.table.live!} portraits={seen.portraits} picked={pickedToken} onLight={setLit} onRow={id => toRow(goTo, [id])}
           onSheet={id => { setWho(id); goTo('sheet') }} onTap={small && othersOn ? who => toRow(goTo, who) : undefined}
+          onLeave={isGm && !asPlayer && running?.joining ? id => leaveFight(seenFight, id, fight => void held.change({ fight })) : undefined}
+          add={adding.offered && (
+            <button
+              ref={addButton} type="button" className="account-btn fight-add" aria-label="Add to the fight" aria-expanded={adding.picking !== null} disabled={table.busy}
+              onClick={() => { if (adding.picking) return adding.cancel(); setCallOpen(false); setToPlace(null); letGo(); aiming.cancel(); adding.open() }}
+            >
+              Add
+            </button>
+          )}
         />
       )}<Prompts prompts={seenPrompts} gm={isGm && !asPlayer} solo={game.solo} /></> : undefined}
       stage={<Stage key={asPlayer ? 'players' : 'own'} {...seen} maps={maps} diceMotion={diceMotion} hand={hand} tray={tray} asPlayer={asPlayer} turn={turn} placing={placing}>
-        {picking && <StartCombat gameSet={running!.gameSet} combat={combat} busy={table.busy} />}
+        {adding.picking && !adding.placing && <AddFighters gameSet={running!.gameSet} adding={adding} busy={table.busy} waits={!!fight?.waiting} />}
+        {combat.picking && <StartCombat gameSet={running!.gameSet} combat={combat} busy={table.busy} />}
         {!picking && ((isGm && !game.solo && !hand) || canCall || combat.offered || (!small && rows.length > 0)) && (
           <div className="stage-view">
             {asPlayer && <span role="status">You see what players see.</span>}
@@ -362,7 +378,7 @@ export function PlayView({ game, table, maps, onChange }: {
       people={peopleOn && people.length > 0
         ? goTo => <People people={people} faces={faces} seats={(table.live?.characters ?? []).map(c => c.characterId)} onOpen={id => { setWho(id); goTo('sheet') }} />
         : undefined}
-      clearStage={hand?.key ?? (placing ? `placing ${toPlace!.n}` : prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : about ? `turn ${JSON.stringify(about)}` : aim?.whole ? `aim ${aiming.action!.action}` : callShown ? 'a call' : picking ? 'who fights' : undefined)}
+      clearStage={hand?.key ?? (placing ? `placing ${toPlace?.n ?? 'who joins'}` : prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : about ? `turn ${JSON.stringify(about)}` : aim?.whole ? `aim ${aiming.action!.action}` : callShown ? 'a call' : picking ? 'who fights' : undefined)}
       unread={unread}
       panels={{
         sheet: open => <><PlaySheet game={game} table={table} open={open} who={who} onWho={setWho} faces={faces} running={!!running} byHand={byHand && diceMotion} onRoll={rollCheck} />{running && <SheetRests view={running} own={own} busy={table.busy} change={table.change} />}<MyCharacter game={game} onChange={onChange} /></>,
@@ -389,7 +405,7 @@ export function PlayView({ game, table, maps, onChange }: {
           <GmPanel
             game={game} table={table} held={held} portraits={portraits} mapName={mapName}
             endFirst={endFirst} onEndFirst={setEndFirst} onMove={onMove} onRoll={roll => void table.change(roll.change)}
-            onPlace={what => { setChecking(false); combat.cancel(); setToPlace(p => ({ what, n: (p?.n ?? 0) + 1 })) }}
+            onPlace={what => { setChecking(false); combat.cancel(); adding.cancel(); setToPlace(p => ({ what, n: (p?.n ?? 0) + 1 })) }}
           />
         ) : undefined,
       }}

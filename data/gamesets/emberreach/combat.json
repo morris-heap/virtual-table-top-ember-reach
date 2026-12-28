@@ -273,6 +273,7 @@
       }
     ]
   },
+  "arrivals": "next-round",
   "targetRolls": { "game": "gmStyle", "is": "storyteller", "label": "Dodge" },
   "show": {
     "character": [

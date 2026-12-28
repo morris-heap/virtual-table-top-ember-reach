@@ -13,6 +13,7 @@ table state: the saved map, and any other Game that uses it, never change. No ga
 4. **Reset puts every enemy back as the map was saved,** hidden, after asking. The characters stay where they are.
 5. **Adding an enemy during a fight doesn't put it in the fight,** because everyone at the table sees who is in one. The GM brings it in,
    and it draws cards from the next round, as foes that arrive later do. Its name there is the stat block's, never the author's own name for the token.
+   *Amended 2026-12-27 ([VTTER-353](2026-12-27-add-to-a-fight.md)): the GM may add it as it is placed, and one that joins is shown.*
 6. **A foe whose token is taken off leaves the fight,** and isn't marked as defeated. The fight is over if it was the last one. It waits for the
    end of its turn, and for the session to resume. An ally stays its character's ally, and in the fight.
 7. **A player is never told** of an added, hidden or removed enemy: not in the view, the log, the last change or a refusal.

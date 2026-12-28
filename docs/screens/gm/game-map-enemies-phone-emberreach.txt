@@ -13,6 +13,9 @@
         - 'button "Bram Ashguard: still to draw"'
       - listitem:
         - 'button "Bloatmice: still to draw"'
+      - listitem:
+        - 'button "Grubbin 1: joins next round"': Grubbin 1
+    - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"

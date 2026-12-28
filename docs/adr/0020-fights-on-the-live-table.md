@@ -104,6 +104,9 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
   back both. One that is GM only on the map is refused, and then nothing starts ([decision](../decisions/2026-12-27-start-combat.md)).
 - *Built 2026-12-23 (VTTER-305):* **the GM brings foes on the map into a fight that is under way** (`enter`, naming tokens). They get
   cards from the next round. Taking a foe's token off the map takes the foe out of the fight, which ends if no foe is left.
+- *Built 2026-12-27 (VTTER-353):* **`enter` brings in anyone who isn't in the fight** ([decision](../decisions/2026-12-27-add-to-a-fight.md)): tokens, counted
+  foes (with `place`, put on the map first, in the same change), and characters and allies by id (`who`). `arrivals` in `combat.json` says whether they act from the next
+  round or in this one, and `joining` in the order names those who wait. `leave` takes one foe out. The GM's view says who may be added (`joining`); nobody else's does.
 - *Built 2026-12-27 (VTTER-337):* **the GM takes back the last action** ([decision](../decisions/2026-12-27-undo-in-a-fight.md)). Each change made
   during a fight leaves the steps that put back what it changed, on the live item as `undo` (at most 20, and 120 KB). They are found by
   comparing the table before and after, so they name no game's values. The fight's log is left out: an undone line stays as a blank `undone`

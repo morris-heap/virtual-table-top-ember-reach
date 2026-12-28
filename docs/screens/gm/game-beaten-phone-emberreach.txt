@@ -13,6 +13,7 @@
         - 'button "Bram Ashguard: still to draw"'
       - listitem:
         - 'button "Grubbin 1, Grubbin 2: still to draw"'
+    - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"

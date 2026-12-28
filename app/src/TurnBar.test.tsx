@@ -47,6 +47,12 @@ const said = (card: string) => faceOf(rules.def.labels, card).name
 describe('with cards', () => {
   const player = (fight = emberreach(CARDS), tokens = TOKENS): FightView => ({ ...fightView(rules, fight, ANA), tokens })
 
+  it('ends with whoever joins next round, for everyone (VTTER-353)', () => {
+    const view = player()
+    render(<TurnBar view={{ ...view, order: { ...view.order, joining: ['grubbin-2'] } }} live={live} />)
+    expect(turns().at(-1)).toBe('Grubbin 2: joins next round')
+  })
+
   it('has a card for each turn left, in order, a foe\'s face down, each saying whose it is and how far off', () => {
     render(<TurnBar view={player()} live={live} />)
     const pack = 'Grubbin 1, Grubbin 2, Grubbin 3, Grubbin 4'

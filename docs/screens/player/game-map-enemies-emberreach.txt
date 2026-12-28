@@ -27,6 +27,8 @@
         - 'button "Bram Ashguard: still to draw"'
       - listitem:
         - 'button "Bloatmice: still to draw"'
+      - listitem:
+        - 'button "Grubbin 1: joins next round"': Grubbin 1
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"

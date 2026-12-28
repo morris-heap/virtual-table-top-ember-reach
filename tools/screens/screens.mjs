@@ -35,6 +35,10 @@ const DICE = { css: '.stage-tray-open', name: 'your dice, folded away' }
 const BY_HAND = { css: '.fight-by-hand summary', name: 'By hand' }
 const CALL = 'Call a check'
 const START = 'Start combat'
+const TO_ADD = { css: '.stage-combat .on-map input', name: 'enemy to add' }
+const ADD_FIGHTERS = 'Add to the fight'
+const MORE_FOES = { css: '.stage-combat details:last-of-type summary', name: "Add foes who aren't here yet" }
+const LAST_TURN = { css: '.turn-strip li:last-child button', name: 'last in the turn bar' }
 const LIST = { css: '.stage-combat summary', name: 'Pick from a list' }
 const PARTY = { css: '.party-name', name: 'character in the party' }
 const TURN = { css: '.turn-strip button', name: 'turn in the turn bar' }
@@ -266,12 +270,20 @@ export function screens(ids) {
     add('game-foe-moved-phone', 'game', s.foeMoved, `/games/${s.foeMoved}`, ['gm'], { view: PHONE })
     add('game-turn-hand', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: ['Your hand'] })
     add('game-turn-hand-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [ACTION, HOLDS] })
-    // Enemies the GM put on the map and took off it (VTTER-305): the list, the panel, placing one, and bringing some into the fight.
+    // Enemies the GM put on the map and took off it (VTTER-305): the list, the panel, placing one, and the foes in the fight.
     add('game-map-enemies', 'game', s.setUp, `/games/${s.setUp}`, BOTH, { click: [TOKENS] })
     add('game-map-enemies-phone', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { view: PHONE, click: [TOKENS] })
     add('game-map-enemies-gm', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { click: ['GM', 'Enemies'] })
     add('game-map-enemies-phone-gm', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { view: PHONE, click: ['GM', 'Enemies'] })
     add('game-map-enemies-fight', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { click: ['GM', 'Fight'] })
+    // Adding to the fight that is on (VTTER-353): who may join, tapped and counted out, and one who has joined, at the end of the turn bar.
+    add('game-add', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { click: [ADD_FIGHTERS, LIST, TO_ADD] })
+    add('game-add-list', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { click: [ADD_FIGHTERS, LIST, MORE_FOES] })
+    add('game-add-phone', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { view: PHONE, click: [ADD_FIGHTERS] })
+    add('game-add-phone-list', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { view: PHONE, click: [ADD_FIGHTERS, MORE_FOES] })
+    add('game-add-sideways', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { view: SIDEWAYS, click: [ADD_FIGHTERS] })
+    add('game-joined', 'game', s.setUp, `/games/${s.setUp}`, BOTH, { click: [LAST_TURN] })
+    add('game-joined-phone', 'game', s.setUp, `/games/${s.setUp}`, BOTH, { view: PHONE, click: [LAST_TURN] })
     // Doors to open (VTTER-209): what a player beside one can do, and every one the GM can.
     add('game-doors', 'game', s.doors, `/games/${s.doors}`, BOTH, { click: [TOKENS, DOORS] })
     add('game-doors-phone', 'game', s.doors, `/games/${s.doors}`, BOTH, { view: PHONE, click: [TOKENS, DOORS] })
