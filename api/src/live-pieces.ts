@@ -8,6 +8,7 @@ import {
   addableTypes, canMove, closedHexes, concealed, firstHex, freeHex, nextNumber, numbered, fillsHex, obstacles, outMark, pieceRulesOf, placeNear, startHex, tokenEntities,
   type PieceMap, type PieceRules,
 } from '../../app/src/engine/pieces.ts'
+import type { Wall } from '../../app/src/engine/walls.ts'
 import type { CastRef } from './cast.ts'
 import type { LiveChangeRequest, PiecesRequest, Place } from './live.ts'
 import { findSheetDefinition, sheetNumber } from './sheet-definition.ts'
@@ -211,6 +212,8 @@ export const withFlag = (flags: string[] | undefined, flag: string, on: boolean)
  */
 export function applyPieceChange(
   rules: PieceRules, map: PieceMap, places: Record<string, Place>, pieces: Piece[], change: PieceChange, gm: boolean, userId: string,
+  /** Walls raised on it (VTTER-372). They hold back players, never the GM. */
+  walls: readonly Wall[] = [],
 ): Record<string, Place> {
   const next = { ...places }
   const find = (id: string) => pieces.find(p => p.id === id) ?? fail('That token is not on this map')
@@ -220,7 +223,7 @@ export function applyPieceChange(
     const piece = pieces.find(p => p.id === change.piece)
     if (!gm && piece?.memberId !== userId) throw new NotYours('You can only move your own character')
     const p = find(change.piece)
-    const around = obstacles(rules, pieces, p)
+    const around = obstacles(rules, pieces, p, gm ? [] : walls)
     if (!isHex(map, change.to) || change.to >= map.width * map.height) fail('That is off the map')
     // A player is only told who is there if they can see them: a hidden token reads like any other blocked way.
     if (around.taken.has(change.to) && change.to !== p.at && (gm || pieces.some(o => o.at === change.to && o.shown))) {

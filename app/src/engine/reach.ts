@@ -20,6 +20,8 @@ export interface Field {
  * towards the one picked. A cone is as many degrees wide as its angle.
  */
 export type Shape = { kind: 'burst'; hexes: number } | { kind: 'around' } | { kind: 'line' } | { kind: 'cone'; angle: number }
+  /** A row of hexes from the one picked, towards another. One that stays there is a wall (walls.ts). */
+  | { kind: 'strip'; hexes: number }
 
 /** How far an action goes. No `reach` means the app can't tell. */
 export interface Extent { reach?: RangeBand; shape?: Shape }
@@ -104,14 +106,23 @@ export const needsHex = (shape: Shape) => shape.kind !== 'around'
 /** Whether a shape starts at whoever acts and is only turned, so any hex but their own will do to aim it. */
 export const turns = (shape: Shape) => shape.kind === 'line' || shape.kind === 'cone'
 
-/** The hexes an area covers, or why it can't go there. `hex` is the one picked, for a shape that needs one. */
-export function covered(field: Pick<Field, 'grid' | 'ranges'>, aim: Extent, from: number, hex?: number): { cells: number[] } | { why: string } {
+/** The hexes of a strip that starts in one hex and runs towards another, or only the first with no way picked for it. */
+export const strip = (g: Grid, start: number, towards: number | undefined, hexes: number): number[] =>
+  [start, ...(towards === undefined ? [] : ray(g, start, towards, hexes - 1))]
+
+/** The hexes an area covers, or why it can't go there. `hex` is the one picked, for a shape that needs one, and `towards` the way a wall runs from it. */
+export function covered(field: Pick<Field, 'grid' | 'ranges'>, aim: Extent, from: number, hex?: number, towards?: number): { cells: number[] } | { why: string } {
   const { grid } = field
   const { shape, reach } = aim
   // As far as the map goes, where the app can't tell how far.
   const far = reach?.max ?? hexCount(grid)
   if (!shape || shape.kind === 'around') return { cells: disc(grid, from, far) }
   if (hex === undefined || !isHex(grid, hex)) return { why: 'Pick a hex on the map' }
+  if (shape.kind === 'strip') {
+    if (hex === from) return { why: 'Pick a hex for it to start in, not your own' }
+    const why = whyNot(field.ranges, distance(grid, from, hex), reach)
+    return why === null ? { cells: strip(grid, hex, towards, shape.hexes) } : { why }
+  }
   if (shape.kind !== 'burst') {
     if (hex === from) return { why: 'Pick a hex to aim at, not your own' }
     return { cells: shape.kind === 'line' ? ray(grid, from, hex, far) : cone(grid, from, hex, far, shape.angle) }

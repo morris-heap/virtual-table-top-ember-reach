@@ -113,7 +113,7 @@ const { gameSets } = await load('app/src/engine/gameSets.ts')
 const { generateMap } = await load('app/src/engine/mapGen.ts')
 const { liveDefinition } = await load('api/src/live-props.ts')
 const { newMap } = await load('app/src/engine/mapModel.ts')
-const { distance, hexCount } = await load('app/src/engine/hex.ts')
+const { distance, hexCount, neighbours } = await load('app/src/engine/hex.ts')
 const { closedHexes, pieceRulesOf } = await load('app/src/engine/pieces.ts')
 const shipped = data('gamesets/shipped.json').gameSets
 const builtIns = data('gamesets/built-ins.json').adventures
@@ -541,6 +541,23 @@ for (const [index, set] of gameSets().entries()) {
     }
     const [, who] = characters.player
     await send('player', 'PUT', `/characters/${who}`, { ...caster, [field]: Object.values(out.shapes).map(name => ({ ...caster[field][0], name })) })
+    // And a wall as it stands, with their turn still going. A version without walls has the same table with none.
+    await make(out, 'standing', async id => {
+      const { change, table } = await ontoTheirTurn(out, id, 'What still stands', undefined, who)
+      const raises = table.fight.can.actions.find(a => a.area?.kind === 'strip')
+      if (!raises) return
+      // In the middle of the map, where zooming in shows them: a room with floor all round.
+      const map = await send('gm', 'GET', `/maps/${out.aimMap}`)
+      const closed = closedHexes(pieceRulesOf(set.id), map)
+      const middle = Math.floor(map.height / 2) * map.width + Math.floor(map.width / 2)
+      const from = Array.from({ length: hexCount(map) }, (_, h) => h).filter(h => [h, ...neighbours(map, h)].every(n => !closed.has(n)))
+        .sort((a, b) => distance(map, middle, a) - distance(map, middle, b))[0]
+      const round = neighbours(map, from)
+      const { [who]: own, ...others } = table.fight.tokens
+      await change('gm', { move: { piece: own, to: from } })
+      await change('gm', { move: { piece: Object.values(others)[0], to: round[3] } })
+      await change('player', { fight: { do: 'act', entity: who, action: raises.action, hex: round[0], towards: round[1] } })
+    })
     await make(out, 'shaping', async id => { await ontoTheirTurn(out, id, 'Where it lands', undefined, who) })
     await send('player', 'PUT', `/characters/${who}`, sheets[1])
   }

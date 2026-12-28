@@ -55,6 +55,7 @@
     "gutter-one",
     "binding-glyph",
     "bless",
+    "reachglass",
     "blink",
     "calm",
     "cinderfan",
@@ -63,6 +64,7 @@
     "mend-wounds",
     "mindspike",
     "radiant-lash",
+    "hearthline",
     "rekindle",
     "shatter",
     "smite-the-dark",
@@ -658,6 +660,28 @@
         "spell": "Binding Glyph"
       }
     },
+    "cast-reachglass": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 2
+        },
+        "overdraw": "gutter-one"
+      },
+      "effect": "reachglass",
+      "traits": [
+        "cast",
+        "arcane"
+      ],
+      "grantedBy": {
+        "spell": "Reachglass"
+      }
+    },
     "cast-blink": {
       "coverage": "full",
       "gaps": [],
@@ -857,6 +881,28 @@
       ],
       "grantedBy": {
         "spell": "Ward of Flame"
+      }
+    },
+    "cast-hearthline": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 1
+        },
+        "overdraw": "gutter-one"
+      },
+      "effect": "hearthline",
+      "traits": [
+        "cast",
+        "divine"
+      ],
+      "grantedBy": {
+        "spell": "Hearthline"
       }
     },
     "cast-rekindle": {

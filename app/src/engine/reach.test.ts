@@ -86,6 +86,22 @@ describe('areas', () => {
     expect(covered({ grid, ranges }, { reach: pole, shape: { kind: 'line' } }, me, me)).toHaveProperty('why')
   })
 
+  it('runs a strip from the hex picked towards another, as long as it is, and starts it within reach', () => {
+    const strip = { reach: arm, shape: { kind: 'strip', hexes: 3 } } as const
+    const start = at(7, 6)
+    const got = covered({ grid, ranges }, strip, me, start, at(7, 5))
+    expect(got).toEqual({ cells: [at(7, 6), at(7, 5), at(7, 4)] })
+    for (const towards of neighbours(grid, start)) {
+      const { cells } = covered({ grid, ranges }, strip, me, start, towards) as { cells: number[] }
+      expect([cells[0], cells[1], cells.length]).toEqual([start, towards, 3])
+      expect(distance(grid, cells[0]!, cells[2]!)).toBe(2)
+    }
+    // It may be cut at the map's edge, but never starts on whoever raises it or out of reach.
+    expect(covered({ grid, ranges }, { ...strip, reach: undefined }, me, at(3, 1), at(3, 0))).toEqual({ cells: [at(3, 1), at(3, 0)] })
+    expect(covered({ grid, ranges }, strip, me, me, at(7, 5))).toHaveProperty('why')
+    expect(covered({ grid, ranges }, strip, me, at(7, 5), at(7, 4))).toHaveProperty('why')
+  })
+
   it('covers everyone around whoever acts, out to its reach', () => {
     expect(covered({ grid, ranges }, { reach: pole, shape: { kind: 'around' } }, me)).toEqual({ cells: disc(grid, me, pole.max) })
   })

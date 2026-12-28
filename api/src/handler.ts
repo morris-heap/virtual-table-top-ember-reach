@@ -22,6 +22,7 @@ import {
   canMoveInFight, choosesDraw, closeFight, dropTokens, fightChangeName, fightEndView, fightFollowsTable, FightError, fightFoes, fightGoesOn, fightMarks, fightSetupView, fightViewFor, foesToBring, joinFightTokens, joiningView, markFightTokens, moveInFight, RuleError, runFightChange, stridesInFight, type FightCast,
 } from './fight.ts'
 import { doorsView, lockTried, runDoor } from './doors.ts'
+import { takeDown, wallsPass, wallsView } from './walls.ts'
 import { comesOutAt, playedMap, withDoors } from '../../app/src/engine/doors.ts'
 import { obstacles } from '../../app/src/engine/pieces.ts'
 import { applyPieceChange, applyPiecesRequest, mapPieces, NotYours, pieceRulesOf, piecesView, roomToAdd } from './live-pieces.ts'
@@ -770,6 +771,7 @@ function currentState(stored: LiveState | null, game: GameRecord, characters: Ta
     ...(pot ? { pot } : {}),
     ...(base.places ? { places: base.places } : {}),
     ...(base.doors ? { doors: base.doors } : {}),
+    ...(base.walls ? { walls: base.walls } : {}),
     ...(base.fight ? { fight: base.fight } : {}),
     ...(base.throws ? { throws: base.throws } : {}),
     ...(base.checks ? { checks: base.checks } : {}),
@@ -993,6 +995,8 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     ...(on ? { pieces: piecesView(on.pieces, gm, userId, open('move'), promptTags(prompts), id => canMoveInFight(gs, state, on.mapId, id)) } : {}),
     // What opens on the map, how it stands and what this member can do to it (VTTER-209).
     ...(on ? { doors: doorsView({ ...on, map: on.map as PieceMap, saved: on.saved as PieceMap }, gs, state, userId, gm, open('openable')) } : {}),
+    // The walls raised on it, the same for everyone (VTTER-372).
+    ...(on && state.walls?.[on.mapId]?.length ? { walls: wallsView(state, on.mapId) } : {}),
     // Who the GM may add to the map, put back on it or bring into the fight (VTTER-305): never a player's.
     ...(gm && on ? { enemies: enemiesView(gs, on, state) } : {}),
     people,
@@ -1423,11 +1427,11 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
       throw new ValidationError("While a fight is on, it says which of its fighters are out. Correct the fighter's value instead.")
     }
     try {
-      let places = applyPieceChange(on.rules, on.map as PieceMap, on.places, on.pieces, change, gm, owner)
+      let places = applyPieceChange(on.rules, on.map as PieceMap, on.places, on.pieces, change, gm, owner, current.walls?.[on.mapId])
       // A player's move that ends on a linked portal comes out at its partner (VTTER-209). The GM puts a token just where they drop it.
       const mover = change.kind === 'move' && !gm ? on.pieces.find(p => p.id === change.piece) : undefined
       if (change.kind === 'move' && mover && mover.at !== null) {
-        const outAt = comesOutAt(on.rules, on.map as PieceMap, mover.at, change.to, mover.speed ?? 0, obstacles(on.rules, on.pieces, mover))
+        const outAt = comesOutAt(on.rules, on.map as PieceMap, mover.at, change.to, mover.speed ?? 0, obstacles(on.rules, on.pieces, mover, current.walls?.[on.mapId]))
         if (outAt !== null) places = { ...places, [mover.id]: { ...places[mover.id], at: outAt } }
       }
       next.places = { ...current.places, [on.mapId]: places }
@@ -1475,6 +1479,13 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
       if (e instanceof RuleError) throw new ValidationError(e.message)
       throw e
     }
+  } else if (change.kind === 'raised') {
+    if (!gm) throw new HttpError(403, 'Only the Game Master takes one down')
+    const out = takeDown(current, current.stage.mapId, change.raised.id)
+    if (!out) throw new ValidationError('That is already gone')
+    put(out.state)
+    events = [out.line]
+    characterName = out.line
   } else if (change.kind === 'pieces') {
     if (!gm) throw new HttpError(403, 'Only the Game Master does that')
     const gs = gameSetOfGame(game)
@@ -1564,6 +1575,12 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
   if (closed) {
     put(closed)
     events = [...events, 'The fight ended']
+  }
+  // What stood for some rounds goes once they are up, or with the fight (VTTER-372). An undo puts it all back as it was.
+  const passed = change.kind === 'undo' ? null : wallsPass(next)
+  if (passed) {
+    put(passed.state)
+    events = [...events, ...passed.lines]
   }
   // How a fight ended is told until the next one, or until the table moves on.
   if (next.fight || next.stage.sceneId !== current.stage.sceneId || next.stage.mapId !== current.stage.mapId) delete next.ended
@@ -1710,6 +1727,7 @@ async function playRoute(req: Request, game: GameRecord, step: Exclude<PlayStep,
     delete fresh.ended
     delete fresh.story
     delete fresh.undo
+    delete fresh.walls
     const begun = startSession(fresh, game, characters, live.rng)
     next = begun.state
     events = ['The adventure started', begun.line]
@@ -1729,7 +1747,7 @@ async function playRoute(req: Request, game: GameRecord, step: Exclude<PlayStep,
     const { name, visibility, solo, listed, gameSet, settings } = game
     playing = await deps.games.save(game.ownerId, game.id, { name, adventure: ref, visibility, solo, listed, gameSet: gameSet ?? gs, ...(settings ? { settings } : {}) })
     next = {
-      ...current, play: { status: 'new', session: 0, startedAt: null, played: play.played }, characters: {}, places: {}, doors: {},
+      ...current, play: { status: 'new', session: 0, startedAt: null, played: play.played }, characters: {}, places: {}, doors: {}, walls: {},
       stage: { ...emptyStage(), rev: current.rev + 1 },
     }
     delete next.story
@@ -1777,7 +1795,7 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
   const next: LiveState = {
     ...current, ...(pot?.type === 'tokens' ? { table: { ...current.table, [pot.id]: emptyValue(pot) } } : {}),
     play: finished(play, (await gameAdventure(game, deps))?.adventure.title ?? 'An adventure no longer available', at),
-    rev: current.rev + 1, runId: crypto.randomUUID(), stage: { ...emptyStage(), rev: current.rev + 1 }, characters: {}, pot: emptyPot(), places: {}, doors: {},
+    rev: current.rev + 1, runId: crypto.randomUUID(), stage: { ...emptyStage(), rev: current.rev + 1 }, characters: {}, pot: emptyPot(), places: {}, doors: {}, walls: {},
     lastChange: { playerId: me.playerId, what: 'The adventure ended', at }, updatedAt: at,
   }
   // A fight left running ends with the adventure (VTTER-36): its values were already on the table and are written back.

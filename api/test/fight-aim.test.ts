@@ -37,10 +37,12 @@ async function table(at = [NEXT, FAR], sheet: object = {}) {
   await send(GM, { move: { piece: `c:${BEN_CHARACTER}`, to: HERE + 5 * grid.width } })
   await send(GM, { fight: { do: 'start', foes: [], tokens: ['e:one', 'e:two'], setup: {} } })
   /** Whoever is named takes their turn: cards are drawn and played until it is theirs. */
-  const turnOf = async (entity: string) => {
+  const turnOf = (entity: string) => until(f => f.active === entity, entity)
+  /** Cards are drawn and played until the fight is as asked. */
+  const until = async (done: (fight: { active: string | null; round: number }) => boolean, entity = '') => {
     for (let n = 0; n < 60; n++) {
       const { fight } = (await view(GM)).body
-      if (fight.active === entity) return
+      if (done(fight)) return
       const { can } = fight
       const next = can.draw.length ? { do: 'draw', hand: can.draw[0] }
         : can.begin.length ? { do: 'begin', entity: can.begin.includes(entity) ? entity : can.begin[0] }
@@ -48,11 +50,11 @@ async function table(at = [NEXT, FAR], sheet: object = {}) {
             : can.play.length ? { do: 'play', hand: can.play[0].hand, card: can.play[0].card } : { do: 'endRound' }
       await send(GM, { fight: next })
     }
-    throw new Error(`${entity} never had a turn`)
+    throw new Error(`It never came to that${entity && `: a turn for ${entity}`}`)
   }
   const act = (who: string, fight: object) => post(who, { fight: { do: 'act', ...fight } })
   const state = () => w.states.get(`${GM}/${G1}`)!
-  return { view, post, send, act, turnOf, state }
+  return { view, post, send, act, turnOf, until, state }
 }
 const strike = (target: string) => ({ entity: ANA_CHARACTER, action: 'attack', target })
 type Offered = { action: string; targets: string[]; far?: { id: string; why: string }[]; unsure?: string[] }
@@ -457,5 +459,93 @@ describe('a Spark’s Ignited Feat at the table (VTTER-359)', () => {
     expect(Math.max(...hexes.map((h: number) => distance(grid, HERE, h)))).toBe(far)
     await t.send(ANA, { fight: { do: 'answer', value: there } })
     expect((await t.view(BEN)).body.pieces.find((p: { id: string }) => p.id === `c:${ANA_CHARACTER}`).at).toBe(there)
+  })
+})
+
+describe('walls at the table (VTTER-372)', () => {
+  const spells = [{ name: 'Reachglass', ember: 2, target: 'x', effect: 'x' }, { name: 'Hearthline', ember: 1, target: 'x', effect: 'x' }]
+  const north = (n: number) => HERE - n * grid.width
+  const me = `c:${ANA_CHARACTER}`
+  /** Ana's turn, with a wall across the hexes one and two north of her. */
+  const raised = async (action = 'reachglass', more: object = {}, at?: number[]) => {
+    const t = await table(at ?? [HERE - 6 * grid.width, HERE - 6 * grid.width + 3], { spells })
+    await t.send(GM, { character: { id: ANA_CHARACTER, set: { ember: 3 } } })
+    await t.turnOf(ANA_CHARACTER)
+    const r = await t.act(ANA, { entity: ANA_CHARACTER, action, hex: north(1), towards: north(2), ...more })
+    expect(r.status, r.text).toBe(200)
+    return t
+  }
+  const walls = async (t: Awaited<ReturnType<typeof table>>, who = BEN) => (await t.view(who)).body.walls
+
+  it('stands for everyone the same, holds back players and not the GM, and says nothing of who raised it but a name', async () => {
+    const t = await raised('reachglass', { cells: [0] })
+    const seen = await walls(t)
+    expect(seen).toEqual([{ id: expect.any(String), label: 'Reachglass', by: expect.any(String), cells: [north(1), north(2), north(3)], does: 'blocks', hostile: false, left: 3 }])
+    expect((await t.view(BEN)).text).not.toMatch(new RegExp(ANA))
+    for (const who of [ANA, GM]) expect(await walls(t, who)).toEqual(seen)
+    const no = await t.post(ANA, { move: { piece: me, to: north(1) } })
+    expect([no.status, no.body.error]).toEqual([400, expect.stringMatching(/the way is blocked/)])
+    await t.send(GM, { move: { piece: me, to: north(1) } })
+    // Whoever is in it may step out.
+    const by = `c:${BEN_CHARACTER}`
+    await t.send(GM, { move: { piece: by, to: north(2) } })
+    await t.turnOf(BEN_CHARACTER)
+    await t.send(BEN, { move: { piece: by, to: north(2) + 1 } })
+  })
+
+  it('goes once its rounds are up, and an undo brings it back', async () => {
+    const t = await raised()
+    const { round } = (await t.view(GM)).body.fight
+    for (const left of [2, 1]) {
+      await t.until(f => f.round === round + 3 - left)
+      expect((await walls(t))[0].left).toBe(left)
+    }
+    await t.until(f => f.round === round + 3)
+    expect(await walls(t)).toBeUndefined()
+    await t.send(GM, { undo: { n: (await t.view(GM)).body.undo.n } })
+    expect((await walls(t))[0].left).toBe(1)
+  })
+
+  it('goes with the fight if it stands for rounds, and with the scene if it doesn\'t', async () => {
+    const t = await raised()
+    await t.send(GM, { fight: { do: 'end' } })
+    expect(await walls(t)).toBeUndefined()
+    const line = await raised('hearthline')
+    expect((await walls(line))[0]).toMatchObject({ does: 'slows', only: 'foes', hostile: false })
+    expect((await walls(line))[0]).not.toHaveProperty('left')
+    await line.send(GM, { fight: { do: 'end' } })
+    expect(await walls(line)).toHaveLength(1)
+    // Slow for foes: Ana walks through it as if it wasn't there.
+    await line.send(ANA, { move: { piece: me, to: north(2) } })
+    const { stage } = (await line.view(GM)).body
+    await line.send(GM, { scene: { do: 'open', title: 'Down the well', end: false } })
+    await line.send(GM, { stage: { sceneId: (await line.view(GM)).body.stage.sceneId, mapId: stage.mapId } })
+    expect(await walls(line)).toHaveLength(1)
+    await line.send(GM, { scene: { do: 'end' } })
+    expect(await walls(line)).toBeUndefined()
+  })
+
+  it('is taken down by the GM alone, once', async () => {
+    const t = await raised()
+    const [{ id }] = await walls(t)
+    expect((await t.post(ANA, { raised: { do: 'remove', id } })).status).toBe(403)
+    await t.send(GM, { raised: { do: 'remove', id } })
+    expect(await walls(t)).toBeUndefined()
+    expect((await t.post(GM, { raised: { do: 'remove', id } })).status).toBe(400)
+    for (const bad of [{ do: 'add', id }, { do: 'remove' }, { do: 'remove', id: '../x' }]) expect((await t.post(GM, { raised: bad })).status).toBe(400)
+  })
+
+  it('is raised on a hidden foe with no word of it, and none in who it holds back', async () => {
+    const t = await raised('reachglass', {}, [north(2), FAR + 3])
+    const r = await t.view(ANA)
+    expect(r.body.walls[0].cells).toContain(north(2))
+    expect(r.text).not.toMatch(/e:one|e:two/)
+  })
+
+  it('goes with one undo of the spell, its Ember back', async () => {
+    const t = await raised()
+    await t.send(GM, { undo: { n: (await t.view(GM)).body.undo.n } })
+    expect(await walls(t)).toBeUndefined()
+    expect((await t.view(ANA)).body.characters.find((c: { characterId: string }) => c.characterId === ANA_CHARACTER).state.ember).toBe(3)
   })
 })

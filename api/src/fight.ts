@@ -5,7 +5,7 @@
 import fights from '../../data/gamesets/fights.json'
 import {
   applyFight, type Arrivals, buildFight, drawsByChoice, enterFight, type Fight, type FightAlly, type FightCharacter, FightError, type FightField, type FightFoe, fightLive, fightNews,
-  type FightRequest, type FightRules, fightTakesLive, fightView, type FightView, type LiveShapes, loadFightRules, mayMove, mayUnlock, moveByGm, movedBy, moveFighter, openTargets, passesFoes,
+  type FightRequest, type FightRules, fightTakesLive, fightView, type FightView, type LiveShapes, loadFightRules, mayMove, mayUnlock, moveByGm, movedBy, moveFighter, openTargets, passesFoes, raisedBy,
   removeFoes, requestText, runOn, strideOf, unlockFighter, type Viewer,
 } from '../../app/src/engine/gameset/fight.ts'
 import { RuleError } from '../../app/src/engine/gameset/run.ts'
@@ -22,6 +22,7 @@ import { maximaOf, type CharacterLive, type LiveState } from './live.ts'
 import { fail, obj, type CharacterSheet } from './sheet.ts'
 import type { Ally } from './story.ts'
 import type { RollCard } from './table-log.ts'
+import { raise } from './walls.ts'
 import { addCounts, bagLeft, emptyPot, potHolds, tokensDefinition, type Counts, type Once, type Pot } from './tokens.ts'
 
 export { FightError, RuleError }
@@ -160,6 +161,7 @@ export function parseFightBody(raw: unknown): FightBody {
         ...(b.target === undefined ? {} : { target: key(b.target, 'target') }),
         ...(b.targets === undefined ? {} : { targets: (b.targets as unknown[]).map((t, i) => key(t, `targets[${i}]`)) }),
         ...(b.hex === undefined ? {} : { hex: whole(b.hex, 'hex', 0, MAX_HEX) }),
+        ...(b.towards === undefined ? {} : { towards: whole(b.towards, 'towards', 0, MAX_HEX) }),
         ...(b.die === undefined ? {} : { die: whole(b.die, 'die', 0, 99) }),
         ...byHand,
       }
@@ -428,7 +430,7 @@ export function runFightChange(body: FightBody, ctx: {
   if (body.do === 'enter') return bringIn(rules, current, body, ctx)
   if (body.do === 'leave') return takeOut(current, body.entity, ctx)
   const next = applyFight(rules, current, body, viewer, ctx.rng, fieldFor(current, ctx.state, ctx.gm, ctx.on ?? null))
-  return movedOn(rules, current, next, { ...ctx, state: carried(ctx.state, current, next, ctx.on ?? null) }, body.do === 'share' ? body.rolls : undefined)
+  return movedOn(rules, current, next, { ...ctx, state: raised(rules, carried(ctx.state, current, next, ctx.on ?? null), current, next, ctx.on ?? null) }, body.do === 'share' ? body.rolls : undefined)
 }
 
 /** The state with every token a rule moved put where whoever used it picked (VTTER-359). */
@@ -443,6 +445,10 @@ function carried(state: LiveState, before: Fight, after: Fight, on: FightStage |
   }
   return { ...state, places: { ...state.places, [on.mapId]: settled(places, on.pieces) } }
 }
+
+/** The state with every wall an action raised standing on the map (VTTER-372). */
+const raised = (rules: FightRules, state: LiveState, before: Fight, after: Fight, on: FightStage | null): LiveState =>
+  (on ? raise(state, on.mapId, raisedBy(rules, before, after), () => crypto.randomUUID().slice(0, 8)) : state)
 
 /** A character at the table as the engine takes one into a fight, with its live values. */
 const fighterFrom = (s: FightSeat, state: LiveState, gameSet: string): FightCharacter => ({
@@ -739,7 +745,7 @@ function fieldFor(fight: Fight, state: LiveState, gm: boolean, on: FightStage | 
       const piece = pieces.find(p => p.id === tokens[id])
       if (!piece || at[id] === undefined) return []
       const hexes = zones ?? rules.ranges.find(b => b.id === within)?.max ?? 0
-      const around = obstacles(rules, all || gm ? pieces : pieces.filter(p => p.shown), piece)
+      const around = obstacles(rules, all || gm ? pieces : pieces.filter(p => p.shown), piece, state.walls?.[on.mapId])
       const from = away === undefined ? undefined : at[away]
       return carriedTo(rules, map as PieceMap, at[id], { hexes, jumps, thrown, ...(from === undefined ? {} : { away: from }) }, around)
     },

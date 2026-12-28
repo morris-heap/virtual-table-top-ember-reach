@@ -379,6 +379,40 @@ describe('a turn taken on the map (VTTER-311)', () => {
   })
 })
 
+describe('walls on the stage (VTTER-372)', () => {
+  const ice = { id: 'w1', label: 'Ice', by: 'Ash', cells: [hex(2, 7), hex(3, 7), hex(1, 7)], does: 'blocks' as const, hostile: false, left: 2 }
+
+  it('holds a player back, says why, and lists what stands', async () => {
+    const change = show({ walls: [ice] })
+    fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
+    tap = hex(2, 7)
+    fireEvent.click(screen.getByRole('button', { name: 'board' }))
+    expect(change).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent('Ice, raised by Ash: nobody can enter it, for 2 rounds.')
+    const list = within(screen.getByRole('list', { name: 'Walls' }))
+    expect(list.getByRole('listitem')).toHaveTextContent('Ice raised by Ash: nobody can enter it, for 2 rounds')
+    expect(list.queryByRole('button')).toBeNull()
+  })
+
+  it('lets the GM move someone in, and take it down', async () => {
+    const change = show({ gm: true, walls: [ice] })
+    fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
+    tap = hex(2, 7)
+    fireEvent.click(screen.getByRole('button', { name: 'board' }))
+    expect(change).toHaveBeenCalledWith({ move: { piece: 'c:a', to: hex(2, 7) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Take down Ice, raised by Ash' }))
+    expect(change).toHaveBeenLastCalledWith({ raised: { do: 'remove', id: 'w1' } })
+  })
+
+  it('says what one is when a hex of it is tapped', async () => {
+    show({ walls: [ice] })
+    await screen.findByRole('button', { name: 'board' })
+    tap = hex(3, 7)
+    fireEvent.click(screen.getByRole('button', { name: 'board' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Ice, raised by Ash')
+  })
+})
+
 describe('doors on the stage (VTTER-209)', () => {
   type Door = NonNullable<LiveView['doors']>[number]
   const door: Door = { id: withDoor.id, label: 'Oak door', open: false, barred: false, can: ['open'] }

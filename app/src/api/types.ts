@@ -424,6 +424,8 @@ export interface LiveView extends Partial<import('../../../api/src/story.ts').St
   pieces?: import('../../../api/src/live-pieces.ts').PieceView[]
   /** What opens on the stage map, and what you can do to it now (VTTER-209). Only with a map up. */
   doors?: import('../../../api/src/doors.ts').DoorView[]
+  /** Walls raised on it that still stand (VTTER-372). */
+  walls?: import('../../../api/src/walls.ts').WallView[]
   /**
    * The NPCs in the current scene, and those met earlier, that you may see (VTTER-224, VTTER-350): a player only those the GM has shown. Only the GM gets `personId`
    * and `shown`. Absent from an API older than this.
@@ -533,6 +535,7 @@ export type LiveChange =
   | { pieces: import('../../../api/src/live.ts').PiecesRequest }
   /** A door on the stage map (VTTER-209). For a player, by their own character standing beside it. */
   | { openable: import('../../../api/src/doors.ts').DoorRequest }
+  | { raised: import('../../../api/src/walls.ts').WallRequest }
   /** GM only: show an NPC of the current scene to the players, or hide them (VTTER-224). */
   | { person: { id: string; shown: boolean } }
   /** A fight change (VTTER-36). What it does is the API's to say. */

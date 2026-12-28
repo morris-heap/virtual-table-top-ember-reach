@@ -195,7 +195,7 @@
   - button "Close"
   - banner:
     - heading "The Emberreach rulebook" [level=1]
-    - paragraph: Core Rules v0.46, Spark Catalogue v0.9. The game is still being played and tuned, so numbers can change.
+    - paragraph: Core Rules v0.47, Spark Catalogue v0.10. The game is still being played and tuned, so numbers can change.
   - search:
     - text: Search this book
     - searchbox "Search this book"

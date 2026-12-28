@@ -25,7 +25,7 @@
 12. **Where the app reads a line of text one way:** a Peril on Presence Tests counts on that character's own Presence Spark Tests; Shroud counts against attackers
     from beyond Reach, for whoever stood in the zone when it was used; Souring helps attacks, spells and Spark Tests at that foe, not dodges or a Test
     against a whole zone; a Frightened foe takes a Peril on its attacks; and Rise Again needs its 2 Ember, because Guttering would fill the Wound slot it clears.
-13. **What changes a zone, an object or the ground is a note:** Slick, Barricade, Drift, Unmake, Through, soup poured on a thing, dropped items and hovering.
+13. **What changes a zone, an object or the ground is a note:** Slick, Barricade (a wall on the map since [VTTER-372](2026-12-28-walls-that-stay.md)), Drift, Unmake, Through, soup poured on a thing, dropped items and hovering.
     Effects drawn on the map are VTTER-110's.
 14. **The GameSet says all of it.** Four general pieces came with the Tricks, for any game: an action that may be aimed at its user too (`self`), a condition that
    lasts to the end of its holder's next turn, a value added to how far a token goes (`stride`), and a value shown only to those whose character has a condition (`knows`). Four more came with the Techniques: a `move` that asks where on the map,

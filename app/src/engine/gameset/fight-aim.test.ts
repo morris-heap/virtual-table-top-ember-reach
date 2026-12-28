@@ -10,7 +10,7 @@ import pregens from '../../../../data/pregens.json'
 import type { Field } from '../reach.ts'
 import { aimedTokens, against, fieldOf, marks, placed, reached } from '../aiming.ts'
 import { pieceRulesOf } from '../pieces.ts'
-import { applyFight, buildFight, type Fight, fightEngine, type FightRequest, type FightRules, fightView, loadFightRules, type Viewer } from './fight.ts'
+import { applyFight, buildFight, type Fight, fightEngine, type FightRequest, type FightRules, fightView, loadFightRules, raisedBy, type Viewer } from './fight.ts'
 import { read } from './battle.ts'
 import { openSpace } from './space.ts'
 
@@ -134,6 +134,30 @@ describe('areas in a fight', () => {
     expect(() => cast(HERE)).toThrow(/not your own/)
     expect(() => cast(north(2), field({ 'raider-1': north(3), 'raider-2': north(4) }))).toThrow('Nobody is in that area')
     expect(offered(fight, stood, 'cinderfan')).toMatchObject({ rangeName: 'Near (10 ft)', area: { kind: 'cone', angle: 60, reach: 'near' } })
+  })
+
+  it('raises a wall from the hex picked, in the way picked, whatever cells a request says', () => {
+    const fight = caster()
+    fight.state.entities[0]!.values.spells = ['reachglass', 'hearthline']
+    const raise = (more: object, f: Field | undefined = field({}), action = 'reachglass') => go(fight, { do: 'act', entity: 'me', action, ...more } as FightRequest, f)
+    const after = raise({ hex: north(2), towards: north(3), cells: [0, 1] })
+    const [glass] = raisedBy(rules, fight, after)
+    const { round } = fight.state.turn
+    expect(glass).toEqual({ label: 'Reachglass', by: fight.names.me, cells: [north(2), north(3), north(4)], does: 'blocks', hostile: false, until: round + 3 })
+    expect(raisedBy(rules, fight, raise({ hex: north(1), towards: north(2) }, field({}), 'hearthline'))).toEqual([expect.objectContaining({ does: 'slows', only: 'foes', hostile: false })])
+    expect(raisedBy(rules, fight, raise({ hex: north(1), towards: north(2) }, field({}), 'hearthline'))[0]).not.toHaveProperty('until')
+    expect(raisedBy(rules, after, after)).toEqual([])
+    expect(offered(fight, field({}), 'reachglass')).toMatchObject({ targets: null, area: { kind: 'strip', hexes: 3, reach: 'near' } })
+    for (const bad of [{}, { hex: north(1) }, { hex: north(1), towards: north(1) }, { hex: north(1), towards: 9999 }]) expect(() => raise(bad)).toThrow('Pick a hex for it to start in, and the way it runs')
+    expect(() => raise({ hex: north(3), towards: north(4) })).toThrow(/reaches Near/)
+    expect(() => raise({ hex: HERE, towards: north(1) })).toThrow(/not your own/)
+    // With no map, or no token on it, the table places it: it still goes, and nothing stands.
+    for (const f of [undefined, { grid, ranges, at: {} }]) {
+      const plain = go(fight, { do: 'act', entity: 'me', action: 'reachglass' }, f)
+      expect(raisedBy(rules, fight, plain)).toEqual([])
+      expect(plain.state.log).toContainEqual(expect.objectContaining({ kind: 'note', text: expect.stringContaining('Reachglass') }))
+      expect(offered(fight, f, 'reachglass')).not.toHaveProperty('area')
+    }
   })
 
   it('gives a Blunderbuss a cone, and no other weapon', () => {

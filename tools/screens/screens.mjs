@@ -54,6 +54,7 @@ const ADD = { css: '.play-tags button[aria-expanded]', name: 'Add beside what ap
 const STEPS = { css: '.cs-progress-bar', name: 'progress of the creation guide' }
 const PREMADE = { css: '.premade summary', name: 'Start from a pre-made character' }
 const DOORS = { css: '.stage-doors summary', name: 'doors' }
+const ZOOM = { css: '[aria-label="Zoom in"]', name: 'Zoom in' }
 const TOKENS = { css: '.stage-pieces summary', name: 'Tokens' }
 const ACTION = { css: '.turn-pip:first-child', name: 'first thing left to spend' }
 const FAST = { css: '.turn-pip:nth-child(2)', name: 'second thing left to spend' }
@@ -299,8 +300,11 @@ export function screens(ids) {
     for (const [shape, name] of Object.entries(s.shapes ?? {})) {
       const click = [ACTION, { css: `.turn-option:has-text("${name}")`, name: `what makes a ${shape}` }]
       add(`game-turn-${shape}`, 'game', s.shaping, `/games/${s.shaping}`, ['player'], { click })
-      if (shape === 'cone') add(`game-turn-${shape}-phone`, 'game', s.shaping, `/games/${s.shaping}`, ['player'], { view: PHONE, click })
+      if (shape === 'cone' || shape === 'strip') add(`game-turn-${shape}-phone`, 'game', s.shaping, `/games/${s.shaping}`, ['player'], { view: PHONE, click })
     }
+    // A wall that stands on the map (VTTER-372), and the list of tokens that says what it is.
+    add('game-turn-standing', 'game', s.standing, `/games/${s.standing}`, ['gm', 'player'], { click: [TOKENS] })
+    add('game-turn-standing-close', 'game', s.standing, `/games/${s.standing}`, ['player'], { click: [ZOOM, ZOOM, ZOOM, ZOOM] })
     // A round as it starts (VTTER-360): a hand to roll for beside the foes' open ones, who draws it, a hand drawn by itself in the next round.
     // How a fight ends shows only to someone who was watching, so no picture has it.
     for (const field of ['drawing', 'nextRound']) {

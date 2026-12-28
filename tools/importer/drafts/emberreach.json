@@ -1,9 +1,9 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.45",
+  "version": "0.35.46",
   "notes": [
-    {"about":["action.splinters","effect.splinters-each","action.scattershot","weapons.spread","weapons.blunderbuss","effect.volley-each","section.map","section.combat"],"text":"Areas can be cones. Splinters is a cone out to Near instead of a line, and a Blunderbuss has Scattershot: one roll against every foe in a cone out to Near. On the map one hex is 5 ft, and every range says how far that is."},
-    {"about":["action.cinderfan","effect.cinderfan-pay","effect.cinderfan-each","spell-names.cinderfan","section.sheet"],"text":"A new Arcane spell: Cinderfan (2 Ember), 3d6 fire damage to every foe in a cone out to Near."}
+    {"about":["action.reachglass","action.hearthline","spell-names.reachglass","spell-names.hearthline","section.sheet"],"text":"Two new spells raise walls. Reachglass (Arcane, 2 Ember): a 15 ft wall nobody can move through for 3 rounds. Hearthline (Divine, 1 Ember): a 15 ft wall that is Difficult terrain for foes until the scene ends."},
+    {"about":["action.barricade","section.combat"],"text":"Barricade is a 15 ft wall starting beside you, placed on the map. It is still cover, and Difficult terrain for foes, until the scene ends."}
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -165,6 +165,7 @@
         "shatter": {"name":"shatter"},
         "cinderfan": {"name":"cinderfan"},
         "binding-glyph": {"name":"binding-glyph"},
+        "reachglass": {"name":"reachglass"},
         "blink": {"name":"blink"},
         "veil": {"name":"veil"},
         "reach-lance": {"name":"reach-lance"},
@@ -174,6 +175,7 @@
         "radiant-lash": {"name":"radiant-lash"},
         "bless": {"name":"bless"},
         "ward-of-flame": {"name":"ward-of-flame"},
+        "hearthline": {"name":"hearthline"},
         "rekindle": {"name":"rekindle"},
         "smite-the-dark": {"name":"smite-the-dark"},
         "calm": {"name":"calm"},
@@ -2509,6 +2511,13 @@
         {"do":"set","property":"lastSpellOn","value":"target"}
       ]
     },
+    "reachglass": {
+      "traits": ["spell"],
+      "grantedBy": {"spell":"Reachglass"},
+      "when": "self.side == 'characters' and count(spells, 'reachglass') > 0 and canAct and not mute",
+      "cost": {"pay":{"actions":1}},
+      "steps": [{"do":"apply","effect":"spend-ember","with":{"cost":2}},{"do":"note","text":"Reachglass: a 15 ft wall starting within Near. Nobody can move through it for 3 rounds, this one among them."}]
+    },
     "blink": {
       "traits": ["spell"],
       "grantedBy": {"spell":"Blink"},
@@ -2597,6 +2606,13 @@
         {"do":"apply","effect":"spend-ember","with":{"cost":1}},
         {"do":"apply","condition":"warded","target":"target"}
       ]
+    },
+    "hearthline": {
+      "traits": ["spell"],
+      "grantedBy": {"spell":"Hearthline"},
+      "when": "self.side == 'characters' and count(spells, 'hearthline') > 0 and canAct and not mute",
+      "cost": {"pay":{"actions":1}},
+      "steps": [{"do":"apply","effect":"spend-ember","with":{"cost":1}},{"do":"note","text":"Hearthline: a 15 ft wall starting within Near. It's Difficult terrain for foes until the scene ends."}]
     },
     "rekindle": {
       "traits": ["spell"],
@@ -3872,7 +3888,7 @@
       "points": {"budget":"technique-1","extra":-1,"pieces":{"utility":2}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":1}},
-        {"do":"note","text":"Barricade: a barricade in your zone until the scene ends. It's cover, and foes entering the zone find it Difficult terrain."},
+        {"do":"note","text":"Barricade: a 15 ft wall starting beside you, until the scene ends. It's cover, and Difficult terrain for foes."},
         {"do":"apply","effect":"teeth-grow"}
       ]
     },

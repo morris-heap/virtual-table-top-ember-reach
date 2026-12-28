@@ -75,6 +75,8 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   Enemies the GM adds to or takes off the staged map (VTTER-305) are in `places` too (`add`, `off`), never in the saved map; only the GM's view has `enemies`.
   **Doors** (VTTER-209) are the item's `doors`, by map id then map object id (`api/src/doors.ts`, shared parts in `app/src/engine/doors.ts`). Read the staged map through
   `playedMap`, never as saved, or movement and what a player sees ignore them. A door a player hasn't found is refused in the words of one that isn't there.
+  **Walls** an action raised (VTTER-372, `api/src/walls.ts`, shared parts in `app/src/engine/walls.ts`) are the item's `walls`, by map id, the same for every member. Pass them to `obstacles`
+  wherever a player's move or a move by a rule is checked, and clear them wherever `places` and `doors` are. Never refuse one for who stands there: it may be a hidden foe.
   **Dice thrown freely** (VTTER-266, `api/src/free-throws.ts`) are rolled here; a request says only which dice. The item's `throws` holds
   Cognito ids (`by`) and the GM's unseen dice, so it is sent only through `throwsView`.
   **Checks** (VTTER-228, `api/src/table-checks.ts`, [decision](../docs/decisions/2026-12-15-hidden-checks.md)) are the item's `checks`: the GM calls,

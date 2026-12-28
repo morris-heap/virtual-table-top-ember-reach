@@ -18,6 +18,7 @@ const ACTIONS = [
   action({ action: 'Strike', rangeName: bandName(close), targets: ['rat-1', 'rat-3'], far: [{ id: 'rat-2', why: 'Too far away' }], unsure: ['rat-3'] }),
   action({ action: 'Boom', rangeName: bandName(far), targets: ['rat-1', 'rat-2', 'rat-3'], many: true, unsure: ['rat-3'], area: { kind: 'burst', hexes: 1, reach: far.id } }),
   action({ action: 'Fan', rangeName: bandName(near), targets: ['rat-1', 'rat-2'], many: true, area: { kind: 'cone', angle: 60, reach: near.id } }),
+  action({ action: 'Fence', rangeName: bandName(near), area: { kind: 'strip', hexes: 3, reach: near.id } }),
   action({ action: 'Rest' }),
   action({ action: 'Curse', rangeName: null, targets: ['rat-1', 'rat-2', 'rat-3'], many: true }),
 ]
@@ -42,7 +43,7 @@ function Table({ change, picked = null }: { change: Live['change']; picked?: str
     <>
       <FightMoves view={view} table={table} aim={aiming} />
       {facing && <div role="group" aria-label={`Against ${facing.name}`}>{facing.options.map(o => <button key={o.key} type="button" disabled={o.why !== undefined} onClick={o.choose}>{o.label}{o.why}</button>)}</div>}
-      <output aria-label="map">{map ? JSON.stringify({ says: map.says, marks: map.marks, cells: map.cells.length }) : 'none'}</output>
+      <output aria-label="map">{map ? JSON.stringify({ says: map.says, marks: map.marks, cells: map.cells.length, on: map.cells }) : 'none'}</output>
       {map && ['e:1', 'e:2'].map(t => <button key={t} type="button" onClick={() => map.onToken(t)}>tap {t}</button>)}
       {map && <button type="button" onClick={() => map.onHex(hex(5, 4))}>tap between</button>}
       {map && <button type="button" onClick={() => map.onHex(hex(0, 0))}>tap the corner</button>}
@@ -50,6 +51,8 @@ function Table({ change, picked = null }: { change: Live['change']; picked?: str
       {map && <button type="button" onClick={() => map.onOver?.(hex(5, 9), false)}>point behind</button>}
       {map && <button type="button" onClick={() => map.onOver?.(hex(5, 9), true)}>drag behind</button>}
       {map && <button type="button" onClick={() => map.onOver?.(hex(5, 6), false)}>point at Ana</button>}
+      {map && <button type="button" onClick={() => map.onOver?.(hex(5, 7), true)}>drag beside Ana</button>}
+      {map && <button type="button" onClick={() => map.onHex(hex(5, 6))}>tap Ana's hex</button>}
     </>
   )
 }
@@ -133,6 +136,59 @@ describe('aiming an action', () => {
     click('tap between')
     click('Go')
     expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'ana', action: 'Fan', hex: hex(5, 4), targets: [] } })
+  })
+
+  it('starts a wall where it is tapped, turns it, and sends both', () => {
+    const change = setUp()
+    click('Fence')
+    // Three hexes to look at from the start, and nothing sent.
+    expect(map()).toMatchObject({ says: 'Fence: tap the hex it starts in.', cells: 3 })
+    expect(screen.getByRole('button', { name: 'Go' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Turn it' })).toBeNull()
+    click('point between')
+    expect(map().on[0]).toBe(hex(5, 4))
+    click('tap the corner')
+    expect(map().says).toMatch(`reaches ${near.label}`)
+    expect(screen.getByRole('button', { name: 'Go' })).toBeDisabled()
+    click('tap between')
+    expect(map()).toMatchObject({ says: 'Fence: tap a hex to turn it that way.', cells: 3 })
+    const across = map().on
+    click('point behind')
+    expect(map().on).toEqual([hex(5, 4), hex(5, 5), hex(5, 6)])
+    click('tap the corner')
+    expect(map().says).toBe('Fence: tap a hex to turn it again, or its first hex to move it.')
+    const set = map().on
+    click('point behind')
+    expect(map().on).toEqual(set)
+    // Dragged, it starts again from there.
+    click('drag beside Ana')
+    expect(map().on[0]).toBe(hex(5, 7))
+    click("tap Ana's hex")
+    expect(map().on).toEqual([hex(5, 7), hex(5, 6), hex(5, 5)])
+    expect(across).not.toEqual(set)
+    click('Go')
+    expect(change).toHaveBeenCalledExactlyOnceWith({ fight: { do: 'act', entity: 'ana', action: 'Fence', hex: hex(5, 7), towards: hex(5, 6) } })
+  })
+
+  it('lets go of a wall\'s first hex when it is tapped again', () => {
+    setUp()
+    click('Fence')
+    click('tap between')
+    click('tap between')
+    expect(map().says).toBe('Fence: tap the hex it starts in.')
+  })
+
+  it('places a wall from the list too, all the way round', () => {
+    const change = setUp()
+    click('Fence')
+    const list = within(screen.getByRole('group', { name: 'Aim Fence' }))
+    expect(list.queryByRole('button', { name: 'Ana' })).toBeNull()
+    fireEvent.click(list.getByRole('button', { name: 'Rat 1' }))
+    const seen = new Set<string>()
+    for (let n = 0; n < 6; n++) { click('Turn it'); seen.add(String(map().on)) }
+    expect(seen.size).toBe(6)
+    click('Go')
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'ana', action: 'Fence', hex: hex(5, 5), towards: expect.any(Number) } })
   })
 
   it('centres an area on someone from the list', () => {

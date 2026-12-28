@@ -18,20 +18,18 @@
   - heading "Where it lands (Emberreach)" [level=1]
   - button "Rules"
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000043/settings
+    - /url: /games/00000000-0000-4000-8000-000000000044/settings
   - button "Robin Hart"
   - group "Turn":
     - text: Round 1
     - status: Tally Brasswick's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Tally Brasswick: now, Ace of Hearts"'
+        - 'button "Tally Brasswick: now, 6 of Clubs"'
       - listitem:
-        - 'button "Tally Brasswick: next, Jack of Spades"'
+        - 'button "Tally Brasswick: next, 4 of Spades"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: 2 turns away, 9 of Spades"'
-      - listitem:
-        - 'button "Tally Brasswick: 3 turns away, 3 of Diamonds"'
+        - 'button "Tally Brasswick: 2 turns away, 3 of Diamonds"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -104,4 +102,4 @@
       - 'button "Action: left"': Action
       - 'button "Fast action: left"': Fast action
       - 'button "Move: left"': Move
-    - button "Your hand": "Chips: 3 Dread: 1 red Cards: 3♦, J♠"
+    - button "Your hand": "Chips: 3 Dread: 1 blue Cards: 4♠, 3♦"

@@ -231,6 +231,8 @@ export interface CrossOptions {
   throughDoors?: boolean
   /** Hexes that can't be entered at all, such as ones an enemy holds (VTTER-258). */
   blocked?: ReadonlySet<number>
+  /** Hexes something at the table makes slow to enter, such as a wall that was raised (VTTER-372). */
+  slow?: ReadonlySet<number>
   /** Never through a magic portal. */
   onFoot?: boolean
 }
@@ -334,7 +336,10 @@ function search(map: MapLike, start: number, budget: number, goal: number | null
   const prev = new Int32Array(n).fill(-1)
   const costs = new Map<number, number | null>()
   const costInto = (to: number) => {
-    if (!costs.has(to)) costs.set(to, hexCost(map, to))
+    if (!costs.has(to)) {
+      const cost = hexCost(map, to)
+      costs.set(to, cost !== null && options.slow?.has(to) ? Math.max(cost, difficultCost(gameSetOf(map.gameSet))) : cost)
+    }
     return costs.get(to)!
   }
   const jumps = options.onFoot ? new Map<number, number>() : portalJumps(map)

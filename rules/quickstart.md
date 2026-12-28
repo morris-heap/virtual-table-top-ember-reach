@@ -1,4 +1,4 @@
-# Emberreach — Quickstart (v0.46)
+# Emberreach — Quickstart (v0.47)
 
 > For someone who has never played. It teaches what a first session needs and leaves the rest to the core rules, which win
 > where the two differ. `app/src/engine/quickstart.test.ts` holds its numbers to the GameSet.

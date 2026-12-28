@@ -36,6 +36,12 @@
                 "target": "1 foe, Resolve",
                 "effect": "Target cannot move until it passes a DC 12 Might Test at the end of its turn"
               },
+              "Reachglass": {
+                "list": "Arcane",
+                "ember": 2,
+                "target": "15 ft wall, starting within Near",
+                "effect": "Nobody can move through it for 3 rounds"
+              },
               "Blink": {
                 "list": "Arcane",
                 "ember": 1,
@@ -89,6 +95,12 @@
                 "ember": 1,
                 "target": "Ally",
                 "effect": "+2 Dodge until the end of the scene"
+              },
+              "Hearthline": {
+                "list": "Divine",
+                "ember": 1,
+                "target": "15 ft wall, starting within Near",
+                "effect": "Difficult terrain for foes until the scene ends"
               },
               "Rekindle": {
                 "list": "Divine",
@@ -789,6 +801,31 @@
       }
     },
     {
+      "id": "reachglass",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Reachglass",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Only its cost is written. The wall is the map's: `aims` in combat.json.",
+      "rule": {
+        "uses": [
+          "pay-ember"
+        ],
+        "effects": {
+          "reachglass": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 2
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "blink",
       "source": "../../rules/core-rules.md §5.3",
       "title": "Blink",
@@ -1285,6 +1322,31 @@
               "condition": "warded",
               "target": "target",
               "until": "scene-end"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hearthline",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Hearthline",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Only its cost is written. The wall is the map's: `aims` in combat.json.",
+      "rule": {
+        "uses": [
+          "pay-ember"
+        ],
+        "effects": {
+          "hearthline": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 1
             }
           ]
         }

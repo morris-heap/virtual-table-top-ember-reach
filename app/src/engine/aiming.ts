@@ -1,7 +1,7 @@
 // Picking who an action is aimed at, on the map or from the list (VTTER-240). Pure: it reads the fight as this member is sent
 // it, so it only knows the tokens they can see. What it says is a preview: the API works out the same thing and decides.
 import { distance, neighbours } from './hex.ts'
-import { covered, disc, type Field, needsHex, turns, within } from './reach.ts'
+import { covered, disc, type Field, needsHex, ray, turns, within } from './reach.ts'
 import type { ActionView, FightView } from './gameset/fight.ts'
 import { bandName, type RangeBand } from './pieceRules.ts'
 
@@ -20,11 +20,11 @@ export function fieldOf(view: Pick<FightView, 'grid' | 'tokens'>, pieces: readon
 export type Placed = { cells: number[]; caught: string[] } | { why: string }
 
 /** What an action's area covers with this hex picked, or null while it still needs one. */
-export function placed(field: Field, action: ActionView, hex: number | null): Placed | null {
+export function placed(field: Field, action: ActionView, hex: number | null, towards?: number): Placed | null {
   const from = field.at[action.entity]
   if (!action.area || from === undefined || (needsHex(action.area) && hex === null)) return null
   const reach = field.ranges.find(b => b.id === action.area!.reach)
-  const area = covered(field, { shape: action.area, ...(reach ? { reach } : {}) }, from, hex ?? undefined)
+  const area = covered(field, { shape: action.area, ...(reach ? { reach } : {}) }, from, hex ?? undefined, towards)
   return 'why' in area ? area : { cells: area.cells, caught: within(field.at, area.cells, action.targets ?? []) }
 }
 
@@ -38,7 +38,27 @@ export function firstPlace(field: Field, action: ActionView): number | null {
   const max = field.ranges.find(b => b.id === action.area!.reach)?.max ?? Infinity
   const away = (hex: number) => distance(field.grid, from, hex)
   const near = (action.targets ?? []).flatMap(t => field.at[t] ?? []).filter(hex => hex !== from && away(hex) <= max).sort((a, b) => away(a) - away(b))
+  if (action.area.kind === 'strip') {
+    // Beside whoever raises it, where nobody they can see stands.
+    const beside = neighbours(field.grid, from)
+    const held = new Set(Object.values(field.at))
+    return beside.find(hex => !held.has(hex)) ?? beside[0] ?? null
+  }
   return near[0] ?? (turns(action.area) ? neighbours(field.grid, from)[0] ?? null : from)
+}
+
+/** The way a wall runs until someone turns it: across the way from whoever raises it to where it starts, or on from there at the map's edge. */
+export function acrossFrom(field: Field, action: ActionView, start: number): number | undefined {
+  const from = field.at[action.entity]
+  const next = neighbours(field.grid, start)
+  return next.find(hex => from !== undefined && distance(field.grid, from, hex) === distance(field.grid, from, start)) ?? next[0]
+}
+
+/** The next way round for a wall: the neighbour of its first hex after the one it runs through. */
+export function turnedFrom(field: Pick<Field, 'grid'>, start: number, towards: number): number {
+  const [first] = ray(field.grid, start, towards, 1)
+  const ways = neighbours(field.grid, start)
+  return ways[(ways.indexOf(first!) + 1) % ways.length]!
 }
 
 /** The hexes an action reaches from where its user stands, or none when the app can't tell how far. */
