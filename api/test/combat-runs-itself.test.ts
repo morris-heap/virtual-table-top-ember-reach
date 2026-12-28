@@ -163,13 +163,19 @@ describe('the last enemy defeated', () => {
 
   it('never closes one with an enemy and a character still in it, however long it goes on', async () => {
     const t = table()
-    await t.fight({ ...START, foes: [{ id: 'pocketwarden', count: 1 }] })
-    for (let i = 0; i < 60; i++) {
-      const { fight } = t.state()
-      if (!fight) break
-      const sides = new Set(fight.state.entities.filter(e => e.inPlay).map(e => e.values.side))
-      expect(sides.size).toBe(2)
+    const again = table()
+    const both = (of: typeof t) => expect(new Set(of.state().fight!.state.entities.filter(e => e.inPlay).map(e => e.values.side)).size).toBe(2)
+    await t.fight(START)
+    for (let i = 0; i < 12; i++) {
       await t.step()
+      both(t)
+    }
+    // Playing every card of many rounds takes hundreds of requests, so these rounds have none left to play.
+    await again.fight(START)
+    for (let round = 1; round <= 8; round++) {
+      again.deal({})
+      expect((await again.send({ character: { id: ANA_CHARACTER, set: { grit: round } } })).fight.round).toBe(round + 1)
+      both(again)
     }
   })
 
