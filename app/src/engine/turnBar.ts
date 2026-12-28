@@ -52,6 +52,9 @@ export const pointedAt = (t: Pick<BarTurn, 'who' | 'due'>) => (t.due.length ? t.
 /** The tokens of these fighters, for those this member may see. */
 export const tokensOfFighters = (view: Pick<FightView, 'tokens'>, ids: string[]) => ids.flatMap(id => view.tokens?.[id] ?? [])
 
+/** Is this one of the foes still in the fight? */
+export const isFoe = (view: Pick<FightView, 'entities' | 'sides'>, id: string) => view.entities.some(e => e.id === id && e.inPlay && e.side !== view.sides[0])
+
 export interface Fighter {
   id: string
   name: string

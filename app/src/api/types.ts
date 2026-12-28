@@ -452,6 +452,15 @@ export interface LiveView extends Partial<import('../../../api/src/story.ts').St
   }
   /** GM only (VTTER-337): the last action of the fight, to take back, or null with nothing left. Absent with no fight, between sessions, or from an API older than this. */
   undo?: { n: number; label: string } | null
+  /** GM only (VTTER-353): who may be added to the fight under way, and when they first act. Absent with none, between sessions, or from an API older than this. */
+  joining?: {
+    when: 'next-round' | 'this-round'
+    foes: { id: string; name: string }[]
+    /** Characters at the table and allies who aren't in it. */
+    who: { id: string; name: string; ally?: true }[]
+    /** Foes on the stage map who aren't in it. Absent with no map up. */
+    tokens?: NonNullable<FightSetup['tokens']>
+  }
   /** GM only, with no fight under way: what a fight may start with. */
   fightSetup?: FightSetup
 }

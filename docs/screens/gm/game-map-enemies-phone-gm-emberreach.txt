@@ -13,6 +13,9 @@
         - 'button "Bram Ashguard: still to draw"'
       - listitem:
         - 'button "Bloatmice: still to draw"'
+      - listitem:
+        - 'button "Grubbin 1: joins next round"': Grubbin 1
+    - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
@@ -82,6 +85,8 @@
           - option "Pick an enemy…" [disabled] [selected]
         - text: How many
         - spinbutton "How many": "1"
+        - checkbox "Add to the fight"
+        - text: Add to the fight
         - button "Place on the map" [disabled]
         - paragraph: Then tap where they go. Players see them once you show them.
         - group "Taken off the map":
@@ -108,23 +113,14 @@
     - group "Fight":
       - region "Fight":
         - heading "Fight" [level=2]
-        - 'button "Undo: The fight starts"'
+        - 'button "Undo: A foe joins the fight"'
         - list "Foes":
-          - listitem "Bloatmice": Bloatmice Grit 5 / 1 Defense 10 Phase 1
-        - group "On the map, not in the fight":
-          - text: On the map, not in the fight
-          - list:
-            - listitem:
-              - checkbox "Grubbin 1"
-              - text: Grubbin 1
-            - listitem:
-              - checkbox "Grubbin 2"
-              - text: Grubbin 2 Not shown yet
-            - listitem:
-              - checkbox "Grubbin 3"
-              - text: Grubbin 3 Not shown yet
-        - button "Bring into the fight" [disabled]
-        - paragraph: They take turns from the next round. Everyone at the table sees who is in a fight, even someone whose token you haven't shown.
+          - listitem "Bloatmice":
+            - text: Bloatmice Grit 5 / 1 Defense 10 Phase 1
+            - button "Take Bloatmice out of the fight": Take out of the fight
+          - listitem "Grubbin 1":
+            - text: Grubbin 1 Grit 9 / 9 Defense 12 Phase 1
+            - button "Take Grubbin 1 out of the fight": Take out of the fight
         - group: By hand
         - button "End the fight"
     - group "Values":

@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-27 | [Adding to a fight under way (VTTER-353)](decisions/2026-12-27-add-to-a-fight.md) | The GM adds anyone from the turn bar, shown as they join. When they first act is the GameSet's; the turn being taken never changes. Players learn only that someone joined. |
 | 12-27 | [Everything an Action can do, and a foe's Fast action (VTTER-354)](decisions/2026-12-27-what-an-action-can-do.md) | Tapping what is left lists all it can go on, and what can't be done with a reason in the GameSet's words. A foe has a Fast action, never an attack. Its Move reminds, never limits. |
 | 12-27 | [A People tab, and NPCs who stay met (VTTER-350)](decisions/2026-12-27-people-tab.md) | Foes, characters and NPCs you may see, each opening large. A shown NPC stays met until hidden or the adventure ends; never say they are in a new scene before the GM does. |
 | 12-27 | [Starting a fight with one button (VTTER-352)](decisions/2026-12-27-start-combat.md) | One press starts it with the scene's enemies and shows them. With none, the GM picks tokens on the map, unseen by players. One marked GM only never joins by itself. |

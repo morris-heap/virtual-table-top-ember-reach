@@ -63,6 +63,7 @@ function startRound(run: Run) {
   const s = run.state
   s.turn.round++
   s.turn.acted = []
+  delete s.turn.joined
   for (const e of s.entities) run.emit('start-of-round', e)
   run.settle()
   let candidates = s.turn.sides.filter((side) => s.entities.some((e) => e.inPlay && sideOf(run, e) === side))

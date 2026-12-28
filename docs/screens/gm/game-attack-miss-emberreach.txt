@@ -30,6 +30,7 @@
         - 'button "Bram Ashguard: now, 4 of Spades"'
       - listitem:
         - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, 3 of Hearts"'
+    - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"

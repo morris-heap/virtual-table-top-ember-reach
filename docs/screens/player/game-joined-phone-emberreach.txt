@@ -1,0 +1,61 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "Enemies added to the map (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000026/settings
+  - button
+  - group "Turn":
+    - text: Your move Round 1
+    - list "Still to draw":
+      - listitem:
+        - 'button "Bram Ashguard: still to draw"'
+      - listitem:
+        - 'button "Bloatmice: still to draw"'
+      - listitem:
+        - 'button "Grubbin 1: joins next round" [expanded]': Grubbin 1
+        - group "Grubbin 1":
+          - text: Grubbin 1 joins next round
+          - button "Grubbin 1 in the Table panel"
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (2)
+      - text: The first map
+    - button "Open your dice": Dice
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table" [expanded]
+    - button "People"
+  - group "Table":
+    - button "Close panel": ×
+    - region "Table":
+      - heading "Table" [level=2]
+      - status: Catching up…
+      - button "Others" [pressed]
+      - button "Portraits" [pressed]
+      - list "At the table":
+        - listitem "Bram Ashguard":
+          - paragraph:
+            - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
+            - text: you
+          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 6 / 6 Dodge 5
+          - text: "Still to draw White: 4 Red: 1 Blue: 1"
+        - listitem "Bloatmice":
+          - paragraph: Bloatmice
+          - text: Still to draw
+        - listitem "Grubbin 1":
+          - paragraph: Grubbin 1
+        - listitem "Game Master":
+          - paragraph: Game Master
+          - paragraph: Dread 1
+          - text: "White: 1"
+      - group: › Adventure and settings Session 1

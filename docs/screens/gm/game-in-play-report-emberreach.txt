@@ -38,11 +38,11 @@
     - term: Page
     - definition: /games/00000000-0000-4000-8000-000000000012
     - term: Game rules
-    - definition: Emberreach 0.35.35
+    - definition: Emberreach 0.35.36
     - term: App version
     - definition: screens
     - term: Browser
-    - definition: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36
+    - definition: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36
     - term: Screen
     - definition: 1280 × 800
     - term: From
@@ -62,6 +62,7 @@
         - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, 7 of Spades"'
       - listitem:
         - 'button "Grubbin 1, Grubbin 2: 5 turns away, 2 of Hearts, bonus action only"'
+    - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"

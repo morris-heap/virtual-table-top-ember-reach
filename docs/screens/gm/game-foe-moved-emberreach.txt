@@ -32,6 +32,7 @@
         - 'button "Bram Ashguard: next, 3 of Diamonds"'
       - listitem:
         - 'button "Bram Ashguard: 2 turns away, 2 of Diamonds"'
+    - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"

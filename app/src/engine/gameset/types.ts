@@ -57,6 +57,8 @@ export interface TurnState {
   acted: string[]
   /** Set while the active Entity may take one action only, one with this trait (`card-hands`). */
   only?: { trait: string; spent: boolean }
+  /** Who joined during the round and waits for the next one (VTTER-353). */
+  joined?: string[]
 }
 
 /** One hand under `card-hands`: an Entity's, or the one identical Entities share. */
@@ -125,6 +127,8 @@ export interface TurnOrder {
   turns: Turn[]
   /** Who has still to draw, a list for each hand, before anyone can act. */
   toDraw: string[][]
+  /** Who came in during the round and has no turn until the next (VTTER-353). Absent with nobody. */
+  joining?: string[]
 }
 
 export type LogEntry =

@@ -431,6 +431,8 @@ for (const [index, set] of gameSets().entries()) {
       await change(add(first, 1, token.at))
       await change({ pieces: { do: 'remove', piece: token.id } })
       await change({ fight: { do: 'start', foes: [], tokens: now.pieces.filter(p => p.id.startsWith('a:')).slice(-1).map(p => p.id), setup: {} } })
+      // One joins once it is under way (VTTER-353).
+      await change({ fight: { do: 'enter', tokens: now.pieces.filter(p => p.id.startsWith('a:')).slice(0, 1).map(p => p.id), show: true } })
     } catch { /* the picture of that version shows how it looked without */ }
   }))
   // And a character standing where the most doors are in reach (VTTER-209), one of them a secret one the GM showed. A version
