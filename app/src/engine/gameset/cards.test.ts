@@ -24,6 +24,7 @@ const cards = {
     { when: 'slow', last: true },
   ],
   follower: 'leader',
+  again: 'encore',
   jokers: { onPlay: { crew: 'bless' }, held: { wild: 'curse' } },
   surprise: { crew: 1 },
 }
@@ -39,7 +40,7 @@ const fixture = {
       properties: {
         side: { type: 'string', live: true }, hp: { type: 'int', min: 0 }, nerve: { type: 'int' },
         pack: { type: 'boolean', default: false }, chief: { type: 'boolean', default: false }, slow: { type: 'boolean', default: false },
-        leader: { type: 'string', default: '', live: true },
+        leader: { type: 'string', default: '', live: true }, encore: { type: 'int', min: 0, default: 0, live: true },
       },
       rows: {
         hand: { hp: 5, nerve: 2 }, pup: { hp: 3, nerve: 0 }, rats: { hp: 3, nerve: 0, pack: true },
@@ -217,6 +218,69 @@ describe('sleeves and interrupts', () => {
     let low = holdCard(engine, dealt(), space, 'ada', '3:gears')
     low = playCard(engine, low, space, { hand: 'ada', card: '9:bolts' })
     expect(playable(engine, low, space)).toEqual([])
+  })
+})
+
+describe('turns in a row (VTTER-359)', () => {
+  const two: Unit[] = [['ada', 'hand', 'crew'], ['bo', 'hand', 'crew'], ['pup-1', 'pup', 'wild']]
+  const begin = (s: BattleState, id: string) => beginMember(engine, s, space, id, still).state
+  const end = (s: BattleState) => endMember(engine, s, space, still)
+
+  it('come on the same card, and nobody breaks in or goes on until they are over', () => {
+    let s = deal(start(two), ['9:bolts', '3:gears', '8:bolts', '2:bolts'], [['ada', 10], ['bo', 1], ['wild|unit|pup', 1]])
+    s = holdCard(engine, s, space, 'ada', '9:bolts')
+    s = begin(playCard(engine, s, space, { hand: 'bo', card: '8:bolts' }), 'bo')
+    expect(playable(engine, s, space).map((p) => p.card)).toEqual(['9:bolts'])
+    entity(s, 'bo').values.encore = 2
+    for (const owed of [1, 0]) {
+      expect(playable(engine, s, space)).toEqual([])
+      s = end(s)
+      expect([s.turn.active, entity(s, 'bo').values.encore, s.cards!.plays.at(-1)!.waiting]).toEqual([null, owed, ['bo']])
+      expect(playable(engine, s, space)).toEqual([])
+      expect(() => finishCard(engine, s, space)).toThrow('turns still to take')
+      s = begin(s, 'bo')
+    }
+    expect(playable(engine, s, space)).toEqual([])
+    s = end(s)
+    expect(handsOf(s, 'bo').acted).toEqual(['bo'])
+    s = finishCard(engine, s, space)
+    expect(playable(engine, s, space).map((p) => p.card)).toContain('9:bolts')
+  })
+
+  it('go before anyone else on a shared card, and what the card gives comes once', () => {
+    let s = start([['ada', 'hand', 'crew'], ['pup-1', 'pup', 'wild'], ['pup-2', 'pup', 'wild']])
+    s = deal(s, ['9:bolts', '2:bolts'], [['wild|unit|pup', 1], ['ada', 1]])
+    s = begin(playCard(engine, s, space, { hand: 'wild|unit|pup', card: '9:bolts' }), 'pup-2')
+    entity(s, 'pup-2').values.encore = 1
+    s = end(s)
+    expect(() => begin(s, 'pup-1')).toThrow('can\'t start a turn now')
+    s = begin(end(begin(s, 'pup-2')), 'pup-1')
+    expect(s.turn.active).toBe('pup-1')
+
+    let j = deal(start(PAIR), ['joker:1', '2:bolts'], [['ada', 1], ['wild|unit|pup', 1]])
+    j = begin(playCard(engine, j, space, { hand: 'ada', card: 'joker:1' }), 'ada')
+    expect(entity(j, 'ada').conditions.map((c) => c.name)).toEqual(['blessed'])
+    entity(j, 'ada').values.encore = 1
+    expect(entity(begin(end(j), 'ada'), 'ada').conditions).toEqual([])
+  })
+
+  it('are over for whoever leaves play', () => {
+    let s = deal(start(two), ['9:bolts', '8:bolts', '2:bolts'], [['ada', 1], ['bo', 1], ['wild|unit|pup', 1]])
+    s = begin(playCard(engine, s, space, { hand: 'ada', card: '9:bolts' }), 'ada')
+    Object.assign(entity(s, 'ada').values, { encore: 2, hp: 0 })
+    entity(s, 'ada').inPlay = false
+    expect(finishCard(engine, end(s), space).cards!.plays).toEqual([])
+  })
+
+  it('hold nobody up once whoever had them is out of play between two of them', () => {
+    let s = start([['ada', 'hand', 'crew'], ['pup-1', 'pup', 'wild'], ['pup-2', 'pup', 'wild']])
+    s = deal(s, ['joker:1', '2:bolts'], [['wild|unit|pup', 1], ['ada', 1]])
+    s = begin(playCard(engine, s, space, { hand: 'wild|unit|pup', card: 'joker:1' }), 'pup-1')
+    entity(s, 'pup-1').values.encore = 1
+    s = end(s)
+    entity(s, 'pup-1').inPlay = false
+    s = end(begin(s, 'pup-2'))
+    expect(finishCard(engine, s, space).cards!.plays).toEqual([])
   })
 })
 
@@ -413,6 +477,7 @@ describe('the GameSet check', () => {
     ['a hand rule reading nothing', { hands: [{ when: 'winged' }] }, /"winged" is read/],
     ['a joker effect nothing defines', { jokers: { held: { wild: 'nope' } } }, /no effect "nope"/],
     ['a follower Property nothing has', { follower: 'owner' }, /no Entity has the Property "owner"/],
+    ['a count of turns in a row nothing has', { again: 'owed' }, /no Entity has the Property "owed"/],
   ])('refuses %s', (_, change, message) => {
     expect(broken(change)).toThrow(GameSetError)
     expect(broken(change)).toThrow(message)

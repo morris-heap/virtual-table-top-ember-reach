@@ -74,6 +74,7 @@ describe('the schema', () => {
     expect(problems(edit((d) => { (d.diceChecks as any).shot.add = 'sling.speed' }))).toMatch(/names: "sling\.speed" is read/)
     expect(problems(edit((d) => { (d.effects as any).hit[0].value = 'heft' }))).toMatch(/names: "heft" is read/)
     expect(problems(edit((d) => { walker(d).properties.strain!.value = 'wear - stamina' }))).toMatch(/names: "stamina" is read/)
+    expect(problems(edit((d) => { d.conditions = { shut: { bars: [{ property: 'wera', against: 'more' }] } } }))).toMatch(/names: "wera" is read/)
   })
 
   it('resolves locals, carried values, game Properties and one step through a reference', () => {

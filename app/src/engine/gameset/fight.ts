@@ -8,7 +8,7 @@ import { type Extent, covered, type Field, needsHex, type Shape, standing, withi
 import { attackRows, type AttackLine, matchRow, textOf, armsTable } from './attacks.ts'
 import { act, correctValue, costs, newBattle, type Offer, offers, read, reckon, type Refusal, refusals, resume, setCondition, setValue, type Placement } from './battle.ts'
 import {
-  beginBonus, beginMember, cardView, drawByHand, endMember, endRound, extraTurn, finishCard, holdCard, isJoker, mayPass, pairs,
+  beginBonus, beginMember, cardView, drawByHand, endMember, endRound, extraTurn, finishCard, holdCard, inARow, isJoker, mayPass, pairs,
   passCard, playable, playCard, playCombo, roundSpent, startCards, toDraw, useJoker as playJoker, type ComboCard,
 } from './cards.ts'
 import { declOf, type Engine, gameDecl, GameSetError, loadGameSet, rowOf } from './load.ts'
@@ -1529,7 +1529,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
         return [{ cards: combo, text: `${cardText(def, a.card)} ${name(first)} + ${cardText(def, b.card)} ${name(partner)}` }]
       })
       if (play) {
-        canView.begin = play.waiting.filter((id) => present(id) && mine(id))
+        canView.begin = play.waiting.filter((id) => present(id) && mine(id) && (inARow(s, play) ?? id) === id)
         if (play.bonus) canView.bonus = cards.hands[play.hand]!.members.filter((id) => present(id) && mine(id))
         canView.finish = can(() => checkAllowed(fight, { do: 'finish' }, viewer)) && can(() => finishCard(engine, s, space))
       }

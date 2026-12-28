@@ -27,6 +27,8 @@ export interface CardsConfig {
   hands?: HandRule[]
   /** An Entity Property naming the Entity on whose card this one acts, once a round. It draws no cards. */
   follower?: string
+  /** An Entity Property counting the whole turns it takes straight after the one it is on, before anyone else acts (VTTER-359). */
+  again?: string
   jokers?: {
     /** By Side: an effect on each Entity that takes a turn on a joker. */
     onPlay?: Record<string, string>
@@ -111,7 +113,7 @@ export function checkCards(value: unknown, context: CardsContext, say: (at: stri
   const side = (where: string, name: unknown) => {
     if (!isText(name) || (context.sides && !context.sides.includes(name))) say(where, `no Side "${String(name)}"`)
   }
-  keys(at, value, ['deck', 'draw', 'sleeves', 'openSides', 'passSides', 'sharedSides', 'bonusTrait', 'hands', 'follower', 'jokers', 'surprise', 'combos'])
+  keys(at, value, ['deck', 'draw', 'sleeves', 'openSides', 'passSides', 'sharedSides', 'bonusTrait', 'hands', 'follower', 'again', 'jokers', 'surprise', 'combos'])
 
   const { deck, draw } = value
   if (!isObject(deck)) say(`${at}.deck`, 'is { ranks, suits, jokers }')
@@ -148,6 +150,9 @@ export function checkCards(value: unknown, context: CardsContext, say: (at: stri
   if (value.bonusTrait !== undefined && !isText(value.bonusTrait)) say(`${at}.bonusTrait`, 'is an action trait')
   if (value.follower !== undefined && !context.entity.has(String(value.follower))) {
     say(`${at}.follower`, `no Entity has the Property "${String(value.follower)}"`)
+  }
+  if (value.again !== undefined && !context.entity.has(String(value.again))) {
+    say(`${at}.again`, `no Entity has the Property "${String(value.again)}"`)
   }
   if (value.hands !== undefined) {
     if (!Array.isArray(value.hands)) say(`${at}.hands`, 'lists hand rules')

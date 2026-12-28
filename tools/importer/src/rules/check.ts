@@ -285,6 +285,21 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
       if (modifier.once !== undefined && typeof modifier.once !== 'boolean') say(here, '"once" must be true or false')
     })
   }
+  /** What a condition keeps rules from changing: { property, against, note }. */
+  const bars = (at: string, value: unknown) => {
+    if (!Array.isArray(value) || value.length === 0) return say(at, 'must be a list of bars')
+    value.forEach((bar, index) => {
+      const here = `${at}[${index}]`
+      if (!isObject(bar)) return say(here, 'must be an object')
+      unknown(here, bar, ['property', 'against', 'note'])
+      if (!isName(bar.property)) say(here, '"property" must name a Property')
+      else formula(`${here}.property`, bar.property)
+      if (bar.against !== 'less' && bar.against !== 'more') say(here, '"against" is less or more')
+      if (bar.note === undefined) return
+      if (typeof bar.note !== 'string') return say(here, '"note" must be text')
+      for (const [, hole] of bar.note.matchAll(NOTE_HOLE)) formula(`${here}.note`, hole)
+    })
+  }
   const effectName = (at: string, value: unknown) => {
     if (!isName(value)) return say(at, 'must name an effect')
     if (!known(effects, value, 'effects')) say(at, `no effect "${value}": define it or list it in uses`)
@@ -629,9 +644,10 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
       say(here, 'must be an object')
       continue
     }
-    unknown(here, condition, ['modifiers', 'handlers', 'lasts'])
+    unknown(here, condition, ['modifiers', 'handlers', 'bars', 'lasts'])
     if (condition.modifiers !== undefined) modifiers(`${here}.modifiers`, condition.modifiers)
     if (condition.handlers !== undefined) handlerList(`${here}.handlers`, condition.handlers)
+    if (condition.bars !== undefined) bars(`${here}.bars`, condition.bars)
     if (condition.lasts !== undefined) span(`${here}.lasts`, condition.lasts)
   }
 

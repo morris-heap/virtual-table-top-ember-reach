@@ -1,6 +1,7 @@
 // VTTER-359: the pieces a Spark's Tricks are built from, in a made-up game with a made-up Spark. Its rules and its fight file
 // are all there is of it: nothing in the code knows either.
 import { describe, expect, it, vi } from 'vitest'
+import { correctValue } from './battle.ts'
 import type { FightFoe } from './fight.ts'
 import { applyFight, buildFight, type Fight, type FightField, type FightRequest, type FightRules, fightView, loadFightRules, movedBy, passesFoes, strideOf } from './fight.ts'
 import { Run, STAY } from './run.ts'
@@ -14,8 +15,9 @@ const version = {
   tables: {
     hand: {
       object: 'entity', removedWhen: 'hp <= 0', rows: { blank: {} },
-      properties: { ...entity, spark: { type: 'string', default: '' }, go: { type: 'int', min: 0, default: 1, live: true }, lope: { type: 'formula', value: 'if(has(loping), 2, 0)' }, thin: { type: 'formula', value: 'has(misty)' } },
+      properties: { ...entity, spark: { type: 'string', default: '' }, go: { type: 'int', min: 0, default: 1, live: true }, lope: { type: 'formula', value: 'if(has(loping), 2, 0)' }, thin: { type: 'formula', value: 'has(misty)' }, haul: { type: 'table', table: 'finds', default: [], live: true } },
     },
+    finds: { properties: { what: { type: 'string', default: '' } }, rows: {} },
     drone: { object: 'entity', removedWhen: 'hp <= 0', rows: {}, properties: { ...entity, mood: { type: 'formula', value: "if(hp > 3, 'Humming', 'Rattling')" } } },
   },
   actionEconomy: {
@@ -23,7 +25,7 @@ const version = {
     cards: { deck: { ranks: ['1', '2', '3', '4'], suits: ['bolts', 'cogs'], jokers: 0 }, draw: { check: 'ready', base: 1, gain: [], max: 1 }, sleeves: 0, openSides: ['crew'], sharedSides: ['drones'], bonusTrait: 'x', hands: [], follower: 'leader' },
   },
   diceChecks: { ready: { type: 'add-and-beat', dice: 'd20', add: '0', against: 1 } },
-  effects: {}, conditions: { loping: {}, listening: {}, misty: {}, dimmed: {} },
+  effects: {}, conditions: { loping: {}, listening: {}, misty: {}, dimmed: {}, shelled: { bars: [{ property: 'hp', against: 'less', note: '{self} is shut tight.' }, { property: 'haul', against: 'more' }] } },
   actions: {
     glow: glim({ self: true, when: "self.side == 'crew' and spark == 'lanternjaw' and target.side == side", steps: [{ do: 'add', property: 'hp', target: 'target', value: 2 }] }),
     lope: glim({ when: "self.side == 'crew' and spark == 'lanternjaw'", steps: [{ do: 'apply', condition: 'loping', until: 'end-of-next-turn' }] }),
@@ -32,6 +34,7 @@ const version = {
     shove: glim({ when: "self.side == 'crew' and spark == 'lanternjaw' and target.side != side", steps: [{ do: 'move', target: 'target', distance: 1, away: 'self' }] }),
     mist: glim({ when: "self.side == 'crew' and spark == 'lanternjaw'", steps: [{ do: 'apply', condition: 'misty', until: 'end-of-turn' }] }),
     dim: glim({ timing: 'any-time', self: true, when: "self.side == 'crew' and spark == 'lanternjaw' and target.side == side and not has(target, dimmed)", steps: [{ do: 'apply', target: 'target', condition: 'dimmed', until: 'end-of-round' }] }),
+    shell: glim({ when: "self.side == 'crew' and spark == 'lanternjaw' and count(haul) >= 0", steps: [{ do: 'apply', condition: 'shelled', until: 'end-of-turn' }] }),
     zap: { grantedBy: 'basic', when: "self.side == 'drones' and target.side != side", steps: [{ do: 'add', property: 'hp', target: 'target', value: 'if(has(target, dimmed), -1, -3)' }] },
     poke: { grantedBy: 'basic', cost: { pay: { go: 1 } }, when: 'target.side == side', steps: [{ do: 'add', property: 'hp', target: 'target', value: 1 }] },
   },
@@ -104,6 +107,23 @@ describe('a made-up Spark in a made-up game', () => {
     run.addCondition(run.entity('pip'), 'loping', {}, 'end-of-next-turn')
     run.emit('end-of-turn', run.entity('pip'))
     expect(run.entity('pip').conditions.map(c => c.name)).toEqual(['loping'])
+  })
+
+  it('bars a value from changing while a condition says so, one way only, and never from whoever runs the table', () => {
+    const shut = act(start(), 'shell')
+    const hurt = (fight: Fight, by: number) => {
+      const run = new Run(rules.engine, fight.state, openSpace, dice)
+      run.write(run.entity('pip'), 'hp', 5 + by)
+      run.write(run.entity('pip'), 'haul', [{ what: 'a cog' }])
+      return run
+    }
+    const told = (run: Run) => run.state.log.flatMap(l => (l.kind === 'note' ? [l.text] : []))
+    const kept = hurt(shut, -3)
+    expect([kept.stored(kept.entity('pip'), 'hp'), kept.stored(kept.entity('pip'), 'haul'), told(kept)]).toEqual([5, [], ['{@pip} is shut tight.']])
+    expect(hurt(shut, 3).entity('pip').values.hp).toBe(8)
+    const open = hurt(endsTurn(shut, 'pip'), -3)
+    expect([open.entity('pip').values.hp, open.entity('pip').values.haul]).toEqual([2, [{ what: 'a cog' }]])
+    expect(correctValue(rules.engine, shut.state, openSpace, 'pip', 'hp', 1, dice).state.entities.find(e => e.id === 'pip')!.values.hp).toBe(1)
   })
 
   describe('what one finds out', () => {

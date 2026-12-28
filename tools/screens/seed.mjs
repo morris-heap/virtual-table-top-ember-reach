@@ -408,7 +408,9 @@ for (const [index, set] of gameSets().entries()) {
     if (!now.fightSetup?.scene.length) return
     const change = async body => { now = await send('gm', 'POST', live, { rev: now.rev, ...body }) }
     await change({ fight: { do: 'start', foes: now.fightSetup.scene, setup: {} } })
-    const [condition] = now.fight.conditions
+    // One the sheet shows, not one that only the rules keep.
+    const known = shipped[set.id].character?.live?.properties.find(p => p.id === 'conditions')?.options ?? []
+    const condition = now.fight.conditions.find(c => known.includes(c)) ?? now.fight.conditions[0]
     // In a scene no other Game fights in, so only this one shows them.
     const scene = 'the-end'
     await change({ stage: { sceneId: scene, mapId: out.map ?? null } })
@@ -504,7 +506,9 @@ for (const [index, set] of gameSets().entries()) {
       await make(out, 'later', async id => { await ontoTheirTurn(out, id, 'A later stage', undefined, who) })
       await make(out, 'placing', async id => {
         const { change } = await ontoTheirTurn(out, id, 'Where they go', undefined, who)
-        await change('player', { fight: { do: 'act', entity: who, action: goes[0] } })
+        let now = await change('player', { fight: { do: 'act', entity: who, action: goes[0] } })
+        // What it is paid with is asked first, where it costs something they choose.
+        for (let n = 0; n < 5 && now.fight.waiting?.options; n++) now = await change('player', { fight: { do: 'answer', value: now.fight.waiting.options[0] } })
       })
     }
     const answers = given.find(([name]) => combat.answers?.[name])

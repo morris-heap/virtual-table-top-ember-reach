@@ -90,6 +90,8 @@ export interface CardPlay {
   /** A pair played together: the finisher first, and each one's card. */
   combo?: { members: [string, string]; cards: [string, string] }
   sleeved: boolean
+  /** Set while its Entity takes turns in a row: no other card breaks in, and nobody else on this one goes before (VTTER-359). */
+  again?: true
   /** Entities still to take their turn on it. */
   waiting: string[]
   /** A bonus action is still to be had. */

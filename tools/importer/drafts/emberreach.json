@@ -1,13 +1,11 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.43",
+  "version": "0.35.44",
   "notes": [
-    {"about":["formula.blurred","formula.shroudedFrom","formula.onFeet","formula.hurt","condition.souped","condition.rent","condition.shrouded","condition.severed","condition.afterimage","condition.lockjaw","effect.attack","effect.save","effect.test","effect.heal","effect.turn-start","effect.shatter-each","effect.reach-lance-each","effect.spark-test","effect.zone-roll","effect.zone-test","effect.zone-clean","effect.pay-two","effect.pay-white","effect.pay-red","effect.pay-blue","effect.zone-end","effect.snare-net-roll","effect.snare-net-each","effect.snare-net-end","effect.take-opening","effect.spark-harm","effect.fed","effect.small-loss","effect.crack","effect.crash-due","effect.crash","effect.lose-turn","effect.drowse","effect.open-to","effect.unshroud","effect.miasma-roll","effect.miasma-each","effect.miasma-end","effect.flashover-roll","effect.flashover-each","effect.flashover-end","effect.concussion-roll","effect.concussion-each","effect.concussion-end","effect.splinters-roll","effect.splinters-each","effect.splinters-end","effect.stillness-roll","effect.stillness-each","effect.stillness-end","effect.shroud-pay","effect.reduce-pay","effect.ember-bolt-hit","effect.binding-glyph-hit","effect.mindspike-hit","effect.volley-roll","effect.volley-own","effect.volley-each","action.short-rest","action.long-rest","action.pour","action.pour-on-a-thing","action.broth","action.slick","action.quench","action.reduce","action.choke","action.shroud","action.blast","action.miasma","action.souring","action.step","action.hollow","action.unmake","action.severance","action.pyre","action.wings","action.cauterize","action.flashover","action.shockwave","action.cavitation","action.concussion","action.pistol-strike","action.rush","action.follow-through","action.desperation","action.afterimage","action.eat-wood","action.rend","action.through","action.barricade","action.lockjaw","action.splinters","action.gnaw-it-down","action.drag","action.drift","action.stillness","action.lag","supply-ladder.back","character.netMargin","character.opening","character.shroudTurns","character.cracks","character.crashes","character.drowsy","character.passes","handlers","section.combat","supply-ladder.d4","supply-ladder.out"],"text":"The other eight Sparks' Techniques work in a fight now, all 40 of them, with the Ember each takes and what your Spark costs you afterward. What only the story can settle says what it does for the table to apply."},
-    {"about":["action.web-line","action.puppet-strings"],"text":"Web Line and Puppet Strings move the token on the map: you tap where it goes. So do Blast, Step, Wings, Cavitation, Rush and Follow Through."},
-    {"about":["condition.swallow","condition.slack","action.swallow","action.slack"],"text":"Swallow, Slack and Ember Shield can answer an attack after it is made, before its target rolls. Each ends once that attack is dodged or lands."},
-    {"about":["effect.dodge","effect.damage","effect.down","effect.brace-pay","effect.push-on-now","effect.rise-again-now","character.riseSpent","condition.push-on","section.character.live.riseSpent"],"text":"You are asked about Brace when an attack hits you, Push On when you take damage, and Rise Again when you would go Down."},
-    {"about":["formula.foePeril","formula.foePerils"],"text":"A foe that is Frightened now takes a Peril on its attacks, as the rules say."},
-    {"about":["formula.hungry","formula.offPutting","formula.mute","effect.hunger","effect.reek-on","effect.teeth-grow","effect.void-takes","condition.reeking","condition.long-teeth","condition.voice-gone","condition.warmth-gone","action.hide","action.vanish","action.redeem","action.ember-bolt","action.shatter","action.binding-glyph","action.blink","action.veil","action.reach-lance","action.mindspike","action.kindle","action.mend-wounds","action.radiant-lash","action.bless","action.ward-of-flame","action.rekindle","action.smite-the-dark","action.calm","action.purify","action.seal-the-breach","action.mend-self","action.twinned"],"text":"A Spark's cost counts: Soup's hunger, Foulwind's smell and Gnaw's teeth are a Peril on the Tests they name, and without your voice you can't cast unless you know Quiet Casting."}
+    {"about":["formula.canAct","formula.foePeril","formula.offPutting","formula.movable","formula.onFeet","condition.scented","condition.singed","condition.phoenix","condition.ablaze","condition.rising","condition.true-colors","condition.striking","condition.outpaced","condition.wild-teeth","condition.nodding","condition.crawling","effect.down","effect.turn-start","effect.foe-turn-start","effect.feat","effect.feat-roll","effect.starve","effect.reek-on-all","effect.void-takes-all","effect.great-loss","effect.split-hands","effect.teeth-stay","effect.nod","effect.drowse-on","effect.cauldron-roll","effect.cauldron-each","effect.cauldron-end","effect.rout-roll","effect.rout-each","effect.rout-end","effect.erasure-roll","effect.erasure-each","effect.erasure-end","effect.silence-pay","effect.blaze","effect.burn-each","effect.ashes","effect.ashes-rise","effect.burst-each","effect.burst-over","effect.thunderclap-roll","effect.thunderclap-each","effect.thunderclap-end","effect.all-at-once-end","effect.devour-bite","effect.stop-pay","effect.let-go","action.move","action.hide","action.short-rest","action.long-rest","action.vanish","action.puppet-strings","action.mend","action.seam","action.bind-the-ember","action.cavitation","action.hull","action.setting","action.cauldron","action.fill-the-sails","action.rout","action.clear-the-air","action.erasure","action.silence","action.doorway","action.burn-through","action.from-the-ashes","action.burst-into-flame","action.pass-the-flame","action.hullbreaker","action.thunderclap","action.true-colors","action.fight-on","action.all-at-once","action.all-at-once-strike","action.anything","action.the-dam","action.devour","action.the-slow-hour","handlers","section.combat","character.passes","character.lastMile","character.stopTurns","character.crawl","character.clears","foe.taken","foe.crawl","foe"],"text":"The other eight Sparks' Ignited Feats work in a fight now, all 24 options, each for an Action, 3 chips and its Spark's cost, once a scene. What only the story can settle says what it does for the table to apply. A Feat used while your Spark is countered takes a Peril on its Tests."},
+    {"about":["actionEconomy","character.moreTurns","effect.crash-hard","effect.burn-out","character.burnout","condition.burnt-out","action.blur","action.out-of-step"],"text":"Blur and Out of Step give you turns in a row, and nobody acts before they are over."},
+    {"about":["effect.pay","effect.pay-two","effect.pay-second","effect.pay-third"],"text":"Paying chips for a Feat or a Spark now asks what you pay with."},
+    {"about":["condition.immolated","condition.stopped","formula.untouched","formula.idled","effect.damage","action.immolation","action.nearly-stopped"],"text":"Immolation and Nearly Stopped keep Grit from being lost while they last."}
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -16,8 +14,8 @@
   "budgets": {"trick":1,"technique-1":3,"technique-2":5,"technique-3":7,"feat":10},
   "events": ["start-of-bonus"],
   "formulas": {
-    "canAct": "(not has(down) or has(last-stand)) and not has(stunned) and not has(pocketed)",
-    "foePeril": "foePerils + if(has(actor, frightened), 1, 0) + if(blurred, 1, 0) + if(shroudedFrom, 1, 0)",
+    "canAct": "(not has(down) or has(last-stand)) and not has(stunned) and not has(pocketed) and not has(stopped)",
+    "foePeril": "foePerils + if(has(actor, frightened), 1, 0) + if(blurred, 1, 0) + if(shroudedFrom, 1, 0) + if(has(actor, crawling), 1, 0)",
     "foePerils": "if(has(actor, shaken), 1, 0) + if(has(actor, blinded), 1, 0) + if(has(actor, mocked), 1, 0) + if(has(actor, holy-ground), 1, 0) + if(has(actor, taunted) and actor.taunter != self, 1, 0)",
     "mineralsHeld": "if(has(sulfur), 1, 0) + if(has(slate), 1, 0) + if(has(cinnabar), 1, 0) + if(has(rootstone), 1, 0) + if(has(wakeglass), 1, 0) + if(has(hushstone), 1, 0) + if(has(stillsalt), 1, 0)",
     "threadsCut": "has(countered) or has(aflame)",
@@ -27,10 +25,13 @@
     "painless": "has(surging) or has(stillsalt) or redlining",
     "hungry": "spark == 'soup' and sparkStage >= 2 and supply != 'd8'",
     "mute": "has(voice-gone) and count(talents, 'quiet-casting') == 0",
-    "offPutting": "if(has(reeking), 1, 0) + if(has(long-teeth), 1, 0)",
+    "offPutting": "if(has(reeking), 1, 0) + if(has(long-teeth) or has(wild-teeth), 1, 0)",
     "blurred": "has(afterimage) and not has(countered)",
     "shroudedFrom": "has(shrouded) and (actor.attackRange == 'near' or actor.attackRange == 'far' or actor.attackRange == 'extreme')",
-    "onFeet": "not has(rooted) and not has(pinned) and (has(rootstone) or (not has(grabbed) and not has(prone)))",
+    "movable": "not has(target, lockjaw) and not has(target, stopped) and not has(target, rootstone)",
+    "untouched": "has(stopped) or has(immolated)",
+    "idled": "has(stopped) or (has(crawling) and crawl > 0)",
+    "onFeet": "not has(rooted) and not has(pinned) and not has(crawling) and (has(rootstone) or (not has(grabbed) and not has(prone)))",
     "hurt": "target.grit < target.maxGrit or count(target.wounds) > 0"
   },
   "properties": {
@@ -303,7 +304,13 @@
         "crashes": {"type":"int","min":0,"default":0,"live":true},
         "drowsy": {"type":"boolean","default":false,"live":true},
         "riseSpent": {"type":"boolean","default":false,"live":true},
-        "passes": {"type":"formula","value":"blurred"},
+        "moreTurns": {"type":"int","min":0,"default":0,"live":true},
+        "burnout": {"type":"int","min":0,"default":0,"live":true},
+        "lastMile": {"type":"int","min":0,"default":0,"live":true},
+        "stopTurns": {"type":"int","min":0,"default":0,"live":true},
+        "crawl": {"type":"int","min":0,"default":0,"live":true},
+        "clears": {"type":"string","default":"","live":true},
+        "passes": {"type":"formula","value":"blurred or has(immolated)"},
         "swings": {"type":"int","min":1,"default":1},
         "actions": {"type":"int","min":0,"default":1,"live":true},
         "fast": {"type":"int","min":0,"default":1,"live":true},
@@ -588,7 +595,7 @@
     },
     "foe": {
       "object": "entity",
-      "removedWhen": "grit <= 0 or redeemed",
+      "removedWhen": "grit <= 0 or redeemed or taken",
       "properties": {
         "side": {"type":"string","live":true},
         "wits": {"type":"int","default":0},
@@ -628,6 +635,8 @@
         "redGambled": {"type":"boolean","default":false,"live":true},
         "pressed": {"type":"boolean","default":false,"live":true},
         "taunter": {"type":"string","default":"","live":true},
+        "taken": {"type":"boolean","default":false,"live":true},
+        "crawl": {"type":"int","min":0,"default":0,"live":true},
         "redeemed": {"type":"boolean","default":false,"live":true}
       },
       "rows": {
@@ -723,7 +732,21 @@
     "push-on": {"modifiers":[{"on":"dodge","op":"add","value":1}]},
     "afterimage": {},
     "long-teeth": {},
-    "lockjaw": {}
+    "lockjaw": {},
+    "scented": {},
+    "immolated": {"bars":[{"property":"grit","against":"less","note":"{self} is living fire, and isn't harmed."}]},
+    "singed": {},
+    "phoenix": {},
+    "ablaze": {},
+    "rising": {},
+    "true-colors": {},
+    "burnt-out": {"modifiers":[{"on":"perils","op":"add","value":1}]},
+    "striking": {},
+    "outpaced": {},
+    "wild-teeth": {},
+    "nodding": {},
+    "stopped": {"bars":[{"property":"grit","against":"less","note":"Time has stopped around {self}, so no harm comes of it."}]},
+    "crawling": {"handlers":[{"on":"start-of-round","when":"crawl > 0","apply":[{"do":"add","property":"crawl","value":-1}]}]}
   },
   "effects": {
     "stoke": [
@@ -738,15 +761,15 @@
     ],
     "pay": [
       {"do":"set","as":"due","value":"owed"},
-      {"do":"set","as":"c1","value":"''"},
-      {"do":"ask","who":"player","as":"c1","options":["white","red","blue"],"offer":{"white":"white > 0","red":"red > 0","blue":"blue > 0"},"when":"due > 0"},
-      {"do":"add","property":"white","value":-1,"when":"c1 == 'white'"},
-      {"do":"add","property":"game.bagWhite","value":1,"when":"c1 == 'white'"},
-      {"do":"add","property":"red","value":-1,"when":"c1 == 'red'"},
-      {"do":"add","property":"game.bagRed","value":1,"when":"c1 == 'red'"},
-      {"do":"add","property":"blue","value":-1,"when":"c1 == 'blue'"},
-      {"do":"add","property":"game.bagBlue","value":1,"when":"c1 == 'blue'"},
-      {"do":"set","as":"due","value":"due - if(c1 == 'white', 1, if(c1 == 'red', 2, if(c1 == 'blue', 3, 0)))"},
+      {"do":"set","as":"pay-with","value":"''"},
+      {"do":"ask","who":"player","as":"pay-with","options":["white","red","blue"],"offer":{"white":"white > 0","red":"red > 0","blue":"blue > 0"},"when":"due > 0"},
+      {"do":"add","property":"white","value":-1,"when":"pay-with == 'white'"},
+      {"do":"add","property":"game.bagWhite","value":1,"when":"pay-with == 'white'"},
+      {"do":"add","property":"red","value":-1,"when":"pay-with == 'red'"},
+      {"do":"add","property":"game.bagRed","value":1,"when":"pay-with == 'red'"},
+      {"do":"add","property":"blue","value":-1,"when":"pay-with == 'blue'"},
+      {"do":"add","property":"game.bagBlue","value":1,"when":"pay-with == 'blue'"},
+      {"do":"set","as":"due","value":"due - if(pay-with == 'white', 1, if(pay-with == 'red', 2, if(pay-with == 'blue', 3, 0)))"},
       {"do":"apply","effect":"pay-second","with":{"owed":"due"},"when":"due > 0"}
     ],
     "session-draw": [{"do":"apply","effect":"draw-chip"},{"do":"apply","effect":"draw-chip"},{"do":"apply","effect":"draw-chip"}],
@@ -1127,7 +1150,7 @@
       {"do":"remove","condition":"joker-peril"}
     ],
     "damage": [
-      {"do":"apply","effect":"wound","when":"amount > grit and not ally and not has(combo-unwoundable)"},
+      {"do":"apply","effect":"wound","when":"amount > grit and not ally and not has(combo-unwoundable) and not untouched"},
       {"do":"set","property":"grit","value":"max(0, grit - amount)"},
       {"do":"set","as":"push-on","value":"'no'"},
       {"do":"ask","who":"player","as":"push-on","options":["yes","no"],"when":"amount > 0 and spark == 'overdrive' and sparkStage >= 2 and reactions > 0 and canAct and not has(countered) and count(wounds) < woundSlots"},
@@ -1142,7 +1165,10 @@
       {"do":"set","as":"rise-again","value":"'no'"},
       {"do":"ask","who":"player","as":"rise-again","options":["yes","no"],"when":"side == 'characters' and spark == 'rebirth' and sparkStage >= 2 and not riseSpent and reactions > 0 and ember >= 2 and canAct and not has(countered)"},
       {"do":"apply","effect":"rise-again-now","when":"rise-again == 'yes'"},
-      {"do":"apply","condition":"down","when":"rise-again != 'yes' and not has(down)"}
+      {"do":"set","as":"falls","value":"rise-again != 'yes' and not has(down) and lastMile == 0"},
+      {"do":"apply","condition":"down","when":"falls"},
+      {"do":"apply","effect":"ashes","when":"falls and has(phoenix) and not has(countered)"},
+      {"do":"note","text":"Fight On: your Wound slots are full, and you keep fighting.","when":"rise-again != 'yes' and lastMile > 0"}
     ],
     "death-roll": [
       {"do":"set","property":"deathRolled","value":true},
@@ -1181,22 +1207,25 @@
     ],
     "turn-start": [
       {"do":"set","property":"struckFoe","value":"''","when":"struckFoe != ''"},
-      {"do":"set","property":"actions","value":"if(has(stunned) or has(pocketed), if(has(pocketed), 1, 0), if(has(last-stand), 3, swings))"},
-      {"do":"set","property":"fast","value":"if(has(stunned), 0, 1)"},
-      {"do":"set","property":"moves","value":1},
+      {"do":"set","property":"actions","value":"if(idled or has(stunned) or has(pocketed), if(has(pocketed) and not idled, 1, 0), if(has(last-stand), 3, swings))"},
+      {"do":"set","property":"fast","value":"if(idled or has(stunned), 0, 1)"},
+      {"do":"set","property":"moves","value":"if(idled, 0, 1)"},
+      {"do":"apply","effect":"nod","when":"has(nodding) and not drowsy and not idled"},
       {"do":"apply","effect":"lose-turn","when":"drowsy"},
+      {"do":"apply","effect":"burn-out","when":"burnout > 0"},
       {"do":"apply","effect":"crash-due","when":"crashes > 0 and actions > 0"},
-      {"do":"apply","effect":"death-roll","when":"has(down) and not has(stable) and not has(last-stand) and not deathRolled"},
-      {"do":"roll","dice":"1d6","as":"burn","by":"player","when":"has(aflame)"},
-      {"do":"apply","effect":"damage","amount":"burn","when":"has(aflame)"}
+      {"do":"apply","effect":"death-roll","when":"has(down) and not has(stable) and not has(last-stand) and not deathRolled and not has(stopped)"},
+      {"do":"roll","dice":"1d6","as":"burn","by":"player","when":"has(aflame) and not has(stopped)"},
+      {"do":"apply","effect":"damage","amount":"burn","when":"has(aflame) and not has(stopped)"}
     ],
     "foe-turn-start": [
-      {"do":"set","property":"actions","value":"if(has(stunned), 0, swings)"},
-      {"do":"set","property":"fast","value":"if(has(stunned), 0, 1)"},
+      {"do":"set","property":"actions","value":"if(idled or has(stunned), 0, swings)"},
+      {"do":"set","property":"fast","value":"if(idled or has(stunned), 0, 1)"},
       {"do":"set","property":"bigState","value":"'ready'","when":"bigState == 'shown'"},
-      {"do":"set","property":"moves","value":1},
-      {"do":"roll","dice":"1d6","as":"burn","by":"gm","when":"has(aflame)"},
-      {"do":"apply","effect":"harm","amount":"burn","when":"has(aflame)"}
+      {"do":"set","property":"moves","value":"if(idled, 0, 1)"},
+      {"do":"set","property":"crawl","value":2,"when":"has(crawling) and crawl == 0"},
+      {"do":"roll","dice":"1d6","as":"burn","by":"gm","when":"has(aflame) and not has(stopped)"},
+      {"do":"apply","effect":"harm","amount":"burn","when":"has(aflame) and not has(stopped)"}
     ],
     "phase": [
       {"do":"set","property":"phase","value":2},
@@ -1344,8 +1373,7 @@
     ],
     "feat": [
       {"do":"apply","effect":"pay","with":{"owed":3}},
-      {"do":"set","property":"featUsed","value":true},
-      {"do":"apply","effect":"numb","with":{"feat":true}}
+      {"do":"set","property":"featUsed","value":true}
     ],
     "tripline": [
       {"do":"apply","effect":"spark-test","with":{"bonus":"grace + sparkBonus","dc":"target.defense","attribute":"'grace'"}},
@@ -1385,10 +1413,10 @@
       {"do":"set","property":"result","value":2,"when":"clean == 'clean'"}
     ],
     "pay-two": [
-      {"do":"ask","who":"player","as":"c1","options":["white","red","blue"],"offer":{"white":"white >= 2","red":"red > 0","blue":"blue > 0"}},
-      {"do":"apply","effect":"pay-white","when":"c1 == 'white'"},
-      {"do":"apply","effect":"pay-red","when":"c1 == 'red'"},
-      {"do":"apply","effect":"pay-blue","when":"c1 == 'blue'"}
+      {"do":"ask","who":"player","as":"pay-with","options":["white","red","blue"],"offer":{"white":"white >= 2","red":"red > 0","blue":"blue > 0"}},
+      {"do":"apply","effect":"pay-white","when":"pay-with == 'white'"},
+      {"do":"apply","effect":"pay-red","when":"pay-with == 'red'"},
+      {"do":"apply","effect":"pay-blue","when":"pay-with == 'blue'"}
     ],
     "pay-white": [
       {"do":"add","property":"white","value":-2},
@@ -1596,6 +1624,166 @@
       {"do":"apply","effect":"zone-end"},
       {"do":"apply","effect":"drowse"}
     ],
+    "feat-roll": [
+      {"do":"apply","effect":"feat"},
+      {"do":"add","property":"perils","value":1,"when":"has(countered)"},
+      {"do":"apply","effect":"zone-roll","with":{"bonus":"bonus","attribute":"attribute"}}
+    ],
+    "starve": [
+      {"do":"set","property":"supply","value":"'out'"},
+      {"do":"note","text":"Always hungry: your Supply die is out. While it is below d8 you take a Peril on Might and Grace Tests."}
+    ],
+    "reek-on-all": [
+      {"do":"apply","effect":"reek-on"},
+      {"do":"apply","condition":"scented","target":"side"},
+      {"do":"note","text":"The wind gives you all away: no one in the party can Hide until the scene ends."}
+    ],
+    "void-takes-all": [
+      {"do":"apply","condition":"warmth-gone","when":"not has(warmth-gone)"},
+      {"do":"apply","condition":"voice-gone","when":"not has(voice-gone)"},
+      {"do":"note","text":"The void takes your warmth and your voice until the scene ends: a Peril on Tests to endure cold or exhaustion, and you can't speak, cast with spoken words or use Presence skills."}
+    ],
+    "great-loss": [
+      {"do":"note","text":"You lose something you would have missed, and it does not come back. Write it on your sheet."}
+    ],
+    "split-hands": [
+      {"do":"apply","effect":"crack"},
+      {"do":"set","property":"numb","value":"max(1, numb)"},
+      {"do":"set","property":"numbTurns","value":-1},
+      {"do":"note","text":"Hands crack: a Peril on Ranged, Sleight and Craft Tests until the scene ends."}
+    ],
+    "crash-hard": [
+      {"do":"set","property":"burnout","value":"turns"},
+      {"do":"note","text":"You will crash: {if(turns == 1, 'you lose your whole next turn', 'you lose the turn after these three')}, and take a Peril on everything until the scene ends."}
+    ],
+    "burn-out": [
+      {"do":"add","property":"burnout","value":-1},
+      {"do":"set","property":"actions","value":0,"when":"burnout == 0"},
+      {"do":"set","property":"fast","value":0,"when":"burnout == 0"},
+      {"do":"set","property":"moves","value":0,"when":"burnout == 0"},
+      {"do":"note","text":"You crash: you lose this turn.","when":"burnout == 0"}
+    ],
+    "teeth-stay": [
+      {"do":"apply","condition":"wild-teeth"},
+      {"do":"note","text":"Teeth keep growing: a Peril on Presence Tests until you next rest."}
+    ],
+    "nod": [
+      {"do":"roll","dice":"1d6","as":"nap","by":"player"},
+      {"do":"set","property":"drowsy","value":true,"when":"nap == 1"},
+      {"do":"note","text":"Drowsiness: you stay awake.","when":"nap != 1"}
+    ],
+    "drowse-on": [
+      {"do":"apply","condition":"nodding"},
+      {"do":"note","text":"Drowsiness: roll a d6 at the start of each of your turns until the scene ends. On a 1 you lose that turn."}
+    ],
+    "cauldron-roll": [
+      {"do":"apply","effect":"feat-roll","with":{"bonus":"lore + sparkBonus","attribute":"'lore'"}}
+    ],
+    "cauldron-each": [
+      {"do":"apply","effect":"zone-test","with":{"dc":"target.defense"}},
+      {"do":"note","text":"{target} {if(result == 2, 'is Rooted until the end of its next turn', 'stays clear of the soup')}.","degree":"degree","margin":"netMargin","against":"target.defense"},
+      {"do":"apply","effect":"spark-harm","with":{"die":"'d6'","dice":3,"caught":true},"when":"result == 2"},
+      {"do":"apply","condition":"rooted","target":"target","until":"end-of-turn","when":"result == 2"}
+    ],
+    "cauldron-end": [
+      {"do":"apply","effect":"zone-end"},
+      {"do":"apply","effect":"starve"}
+    ],
+    "rout-roll": [
+      {"do":"apply","effect":"feat-roll","with":{"bonus":"presence + sparkBonus","attribute":"'presence'"}}
+    ],
+    "rout-each": [
+      {"do":"apply","effect":"zone-test","with":{"dc":"if(target.resolve > 0, target.resolve, target.defense)"}},
+      {"do":"apply","condition":"frightened","target":"target","when":"result == 2"},
+      {"do":"note","text":"{target} {if(result == 2, 'is Frightened until the scene ends, and must spend its next Move getting away', 'holds its ground')}.","degree":"degree","margin":"netMargin","against":"if(target.resolve > 0, target.resolve, target.defense)"}
+    ],
+    "rout-end": [
+      {"do":"apply","effect":"zone-end"},
+      {"do":"apply","effect":"reek-on-all"}
+    ],
+    "erasure-roll": [
+      {"do":"apply","effect":"feat-roll","with":{"bonus":"lore + sparkBonus","attribute":"'lore'"}}
+    ],
+    "erasure-each": [
+      {"do":"apply","effect":"zone-test","with":{"dc":"target.defense"}},
+      {"do":"note","text":"{target} {if(result == 2, 'falls into the rift', 'is thrown clear and falls Prone')}.","degree":"degree","margin":"netMargin","against":"target.defense"},
+      {"do":"set","target":"target","property":"taken","value":true,"when":"result == 2 and target.side == 'foes'"},
+      {"do":"note","text":"Whoever the rift takes is gone for good. The GM says what becomes of {target}.","when":"result == 2 and target.side == 'characters'"},
+      {"do":"apply","condition":"prone","target":"target","when":"result != 2 and not has(target, rootstone)"},
+      {"do":"move","target":"target","distance":1,"when":"result != 2 and movable"}
+    ],
+    "erasure-end": [
+      {"do":"apply","effect":"zone-end"},
+      {"do":"apply","effect":"void-takes-all"}
+    ],
+    "silence-pay": [
+      {"do":"apply","effect":"feat"},
+      {"do":"note","text":"Silence: every foe within Far is cut off from the Reach until the end of its next turn. They have no spells, no Techniques and no Ember."}
+    ],
+    "blaze": [
+      {"do":"set","property":"degree","value":"'success'"},
+      {"do":"set","property":"result","value":2}
+    ],
+    "burn-each": [
+      {"do":"apply","effect":"spark-harm","with":{"die":"'d8'","dice":2,"caught":true}},
+      {"do":"apply","condition":"singed","target":"target"}
+    ],
+    "ashes": [
+      {"do":"remove","condition":"phoenix"},
+      {"do":"apply","condition":"ablaze"},
+      {"do":"apply","condition":"rising"},
+      {"do":"set","as":"which","value":"''"},
+      {"do":"ask","who":"player","as":"which","options":["might","grace","wits","lore","spirit","presence"],"offer":{"might":"count(wounds, 'attribute', 'might') > 0","grace":"count(wounds, 'attribute', 'grace') > 0","wits":"count(wounds, 'attribute', 'wits') > 0","lore":"count(wounds, 'attribute', 'lore') > 0","spirit":"count(wounds, 'attribute', 'spirit') > 0","presence":"count(wounds, 'attribute', 'presence') > 0"},"when":"count(wounds) > 0"},
+      {"do":"set","property":"clears","value":"which"},
+      {"do":"note","text":"From the Ashes: your body bursts into a blaze. Use Burst into flame on every foe within Near. At the end of the round you rise."}
+    ],
+    "ashes-rise": [
+      {"do":"remove","condition":"rising"},
+      {"do":"remove","property":"wounds","row":{"attribute":"clears"},"when":"has(down) and clears != ''"},
+      {"do":"set","property":"grit","value":"max(1, floor(maxGrit / 2))","when":"has(down)"},
+      {"do":"note","text":"From the Ashes: you rise with {grit} Grit and one Wound slot cleared.","when":"has(down)"}
+    ],
+    "burst-each": [
+      {"do":"apply","effect":"spark-harm","with":{"die":"'d8'","dice":3,"caught":true}}
+    ],
+    "burst-over": [
+      {"do":"remove","condition":"ablaze"}
+    ],
+    "thunderclap-roll": [
+      {"do":"apply","effect":"feat-roll","with":{"bonus":"might + sparkBonus","attribute":"'might'"}}
+    ],
+    "thunderclap-each": [
+      {"do":"apply","effect":"zone-test","with":{"dc":"target.defense"}},
+      {"do":"note","text":"{target} {if(result == 2, 'is Stunned until the end of its next turn and pushed 1 zone', 'keeps its feet')}.","degree":"degree","margin":"netMargin","against":"target.defense"},
+      {"do":"apply","effect":"spark-harm","with":{"die":"'d8'","dice":3,"caught":true},"when":"result == 2"},
+      {"do":"apply","condition":"stunned","target":"target","until":"end-of-turn","when":"result == 2"},
+      {"do":"move","target":"target","distance":1,"away":"self","when":"result == 2 and movable and target.grit > 0"}
+    ],
+    "thunderclap-end": [
+      {"do":"apply","effect":"zone-end"},
+      {"do":"apply","effect":"split-hands"}
+    ],
+    "all-at-once-end": [
+      {"do":"apply","condition":"striking"},
+      {"do":"note","text":"All at Once: strike each of them with All at once strike, one Spark Test each, before your turn ends."},
+      {"do":"apply","effect":"crash-hard","with":{"turns":1}}
+    ],
+    "devour-bite": [
+      {"do":"roll","dice":"d8","as":"r","times":4,"explode":"has(mythic-explodes) or has(combo-exploding)","by":"player"},
+      {"do":"set","as":"dealt","value":"floor(r * if(degree == 'triumph', 2, 1) / if(result == 1, 2, 1))"},
+      {"do":"note","text":"{dealt} damage to {target}.","sum":{"name":"Damage","total":"dealt","parts":[{"roll":"r"},{"times":"if(degree == 'triumph', 2, 1)","label":"critical"},{"divide":"2","label":"Glancing hit","when":"result == 1"}]}},
+      {"do":"set","target":"target","property":"grit","value":"max(0, target.grit - if(target.swarm, if(degree == 'strong' or degree == 'triumph', 2, 1), dealt))"},
+      {"do":"apply","effect":"heal","amount":"floor(dealt / 2)","when":"result == 2"},
+      {"do":"note","text":"Devour: you recover {floor(dealt / 2)} Grit.","when":"result == 2"}
+    ],
+    "stop-pay": [
+      {"do":"apply","effect":"feat"},
+      {"do":"set","property":"stopTurns","value":2},
+      {"do":"note","text":"Nearly Stopped: until the end of your next turn, nothing in that zone moves, acts, falls, burns or bleeds, and nothing there can be harmed."}
+    ],
+    "let-go": [
+      {"do":"remove","target":"all","condition":"stopped"}
+    ],
     "shroud-pay": [
       {"do":"apply","effect":"spend-ember","with":{"cost":1}},
       {"do":"set","property":"shroudTurns","value":2},
@@ -1770,27 +1958,27 @@
     ],
     "pay-second": [
       {"do":"set","as":"due","value":"owed"},
-      {"do":"set","as":"c2","value":"''"},
-      {"do":"ask","who":"player","as":"c2","options":["white","red","blue"],"offer":{"white":"white > 0","red":"red > 0","blue":"blue > 0"},"when":"due > 0"},
-      {"do":"add","property":"white","value":-1,"when":"c2 == 'white'"},
-      {"do":"add","property":"game.bagWhite","value":1,"when":"c2 == 'white'"},
-      {"do":"add","property":"red","value":-1,"when":"c2 == 'red'"},
-      {"do":"add","property":"game.bagRed","value":1,"when":"c2 == 'red'"},
-      {"do":"add","property":"blue","value":-1,"when":"c2 == 'blue'"},
-      {"do":"add","property":"game.bagBlue","value":1,"when":"c2 == 'blue'"},
-      {"do":"set","as":"due","value":"due - if(c2 == 'white', 1, if(c2 == 'red', 2, if(c2 == 'blue', 3, 0)))"},
+      {"do":"set","as":"pay-with","value":"''"},
+      {"do":"ask","who":"player","as":"pay-with","options":["white","red","blue"],"offer":{"white":"white > 0","red":"red > 0","blue":"blue > 0"},"when":"due > 0"},
+      {"do":"add","property":"white","value":-1,"when":"pay-with == 'white'"},
+      {"do":"add","property":"game.bagWhite","value":1,"when":"pay-with == 'white'"},
+      {"do":"add","property":"red","value":-1,"when":"pay-with == 'red'"},
+      {"do":"add","property":"game.bagRed","value":1,"when":"pay-with == 'red'"},
+      {"do":"add","property":"blue","value":-1,"when":"pay-with == 'blue'"},
+      {"do":"add","property":"game.bagBlue","value":1,"when":"pay-with == 'blue'"},
+      {"do":"set","as":"due","value":"due - if(pay-with == 'white', 1, if(pay-with == 'red', 2, if(pay-with == 'blue', 3, 0)))"},
       {"do":"apply","effect":"pay-third","with":{"owed":"due"},"when":"due > 0"}
     ],
     "pay-third": [
       {"do":"set","as":"due","value":"owed"},
-      {"do":"set","as":"c3","value":"''"},
-      {"do":"ask","who":"player","as":"c3","options":["white","red","blue"],"offer":{"white":"white > 0","red":"red > 0","blue":"blue > 0"},"when":"due > 0"},
-      {"do":"add","property":"white","value":-1,"when":"c3 == 'white'"},
-      {"do":"add","property":"game.bagWhite","value":1,"when":"c3 == 'white'"},
-      {"do":"add","property":"red","value":-1,"when":"c3 == 'red'"},
-      {"do":"add","property":"game.bagRed","value":1,"when":"c3 == 'red'"},
-      {"do":"add","property":"blue","value":-1,"when":"c3 == 'blue'"},
-      {"do":"add","property":"game.bagBlue","value":1,"when":"c3 == 'blue'"}
+      {"do":"set","as":"pay-with","value":"''"},
+      {"do":"ask","who":"player","as":"pay-with","options":["white","red","blue"],"offer":{"white":"white > 0","red":"red > 0","blue":"blue > 0"},"when":"due > 0"},
+      {"do":"add","property":"white","value":-1,"when":"pay-with == 'white'"},
+      {"do":"add","property":"game.bagWhite","value":1,"when":"pay-with == 'white'"},
+      {"do":"add","property":"red","value":-1,"when":"pay-with == 'red'"},
+      {"do":"add","property":"game.bagRed","value":1,"when":"pay-with == 'red'"},
+      {"do":"add","property":"blue","value":-1,"when":"pay-with == 'blue'"},
+      {"do":"add","property":"game.bagBlue","value":1,"when":"pay-with == 'blue'"}
     ]
   },
   "handlers": [
@@ -1799,14 +1987,20 @@
     {"on":"changed:grit","when":"side == 'foes' and trick == 'pockets' and maxGrit > 0 and grit > 0 and grit * 2 <= maxGrit and phase == 1","apply":"phase"},
     {"on":"start-of-turn","when":"side == 'characters'","apply":"turn-start"},
     {"on":"start-of-turn","when":"side == 'foes'","apply":"foe-turn-start"},
-    {"on":"start-of-bonus","apply":[{"do":"set","property":"actions","value":"if(has(stunned), 0, 1)"},{"do":"apply","effect":"crash-due","when":"side == 'characters' and crashes > 0 and actions > 0"}]},
+    {"on":"start-of-bonus","apply":[{"do":"set","property":"actions","value":"if(idled or has(stunned), 0, 1)"},{"do":"apply","effect":"crash-due","when":"side == 'characters' and crashes > 0 and actions > 0"}]},
     {"on":"start-of-round","when":"side == 'characters'","apply":[{"do":"set","property":"reactions","value":1},{"do":"set","property":"rolledWithIt","value":false},{"do":"set","property":"deathRolled","value":false}]},
     {"on":"end-of-turn","when":"side == 'characters' and has(last-stand)","apply":"last-stand-over"},
     {"on":"changed:grit","when":"side == 'foes' and boss and grit <= 0 and game.gmMythic > 0","apply":"not-yet"},
     {"on":"end-of-turn","when":"side == 'characters' and (struckFoe != '' or lastSpell != '')","apply":[{"do":"set","property":"struckFoe","value":"''"},{"do":"set","property":"lastSpell","value":"''"}]},
     {"on":"end-of-turn","when":"side == 'characters' and numbTurns > 0","apply":[{"do":"add","property":"numbTurns","value":-1}]},
     {"on":"end-of-turn","when":"side == 'characters' and shroudTurns > 0","apply":[{"do":"add","property":"shroudTurns","value":-1},{"do":"apply","effect":"unshroud","when":"shroudTurns == 0"}]},
-    {"on":"changed:grabbed","when":"side == 'foes' and has(lockjaw) and not has(grabbed)","apply":[{"do":"remove","condition":"lockjaw"}]}
+    {"on":"changed:grabbed","when":"side == 'foes' and has(lockjaw) and not has(grabbed)","apply":[{"do":"remove","condition":"lockjaw"}]},
+    {"on":"end-of-turn","when":"side == 'characters' and stopTurns > 0","apply":[{"do":"add","property":"stopTurns","value":-1},{"do":"apply","effect":"let-go","when":"stopTurns == 0"}]},
+    {"on":"end-of-turn","when":"side == 'characters' and burnout == 1 and not has(burnt-out)","apply":[{"do":"apply","condition":"burnt-out"},{"do":"note","text":"You crash: a Peril on everything until the scene ends."}]},
+    {"on":"end-of-turn","when":"side == 'characters' and has(striking)","apply":[{"do":"remove","condition":"striking"},{"do":"remove","target":"all","condition":"outpaced"}]},
+    {"on":"end-of-round","when":"side == 'characters' and lastMile > 0","apply":[{"do":"add","property":"lastMile","value":-1},{"do":"apply","effect":"down","when":"lastMile == 0 and count(wounds) >= woundSlots"}]},
+    {"on":"end-of-round","when":"side == 'characters' and has(rising)","apply":"ashes-rise"},
+    {"on":"changed:immolated","when":"not has(immolated)","apply":[{"do":"remove","target":"all","condition":"singed"}]}
   ],
   "actions": {
     "attack": {
@@ -1851,7 +2045,7 @@
     },
     "move": {
       "grantedBy": "basic",
-      "when": "canAct and not has(rooted) and not has(pinned) and (has(rootstone) or (not has(grabbed) and not has(prone)))",
+      "when": "canAct and not has(rooted) and not has(pinned) and not has(crawling) and (has(rootstone) or (not has(grabbed) and not has(prone)))",
       "cost": {"pay":{"moves":1}},
       "steps": [
         {"do":"note","text":"Move up to your Speed."},
@@ -1875,7 +2069,7 @@
     },
     "hide": {
       "grantedBy": "basic",
-      "when": "self.side == 'characters' and canAct and not has(reeking)",
+      "when": "self.side == 'characters' and canAct and not has(reeking) and not has(scented)",
       "cost": {"pay":{"actions":1}},
       "steps": [{"do":"apply","effect":"hide-test"}]
     },
@@ -2239,6 +2433,7 @@
       "grantedBy": "basic",
       "when": "self.side == 'characters' and not ally and not has(down)",
       "steps": [
+        {"do":"remove","condition":"wild-teeth"},
         {"do":"set","property":"cracks","value":0,"when":"cracks > 0"},
         {"do":"ask","who":"player","as":"grits","min":"floor(maxGrit / 2)","max":"ceil(maxGrit / 2)"},
         {"do":"apply","effect":"heal","amount":"grits"},
@@ -2250,6 +2445,7 @@
       "grantedBy": "basic",
       "when": "self.side == 'characters' and not ally",
       "steps": [
+        {"do":"remove","condition":"wild-teeth"},
         {"do":"set","property":"cracks","value":0,"when":"cracks > 0"},
         {"do":"ask","who":"player","as":"where","options":["outdoors","town"]},
         {"do":"set","property":"grit","value":"maxGrit","when":"maxGrit > 0"},
@@ -2736,7 +2932,7 @@
     "vanish": {
       "grantedBy": {"talent":"Vanish"},
       "timing": "any-time",
-      "when": "self.side == 'characters' and count(talents, 'vanish') > 0 and canAct and not has(reeking)",
+      "when": "self.side == 'characters' and count(talents, 'vanish') > 0 and canAct and not has(reeking) and not has(scented)",
       "limit": {"count":1,"per":"scene"},
       "steps": [
         {"do":"apply","condition":"hidden"},
@@ -3050,7 +3246,7 @@
         {"do":"apply","effect":"spend-ember","with":{"cost":2}},
         {"do":"apply","effect":"spark-test","with":{"bonus":"grace + sparkBonus","dc":"if(target.resolve > 0, target.resolve, target.defense)","attribute":"'grace'"}},
         {"do":"note","text":"Puppet Strings hits: move the foe 1 zone where you choose, and it drops what it's holding.","when":"result == 2"},
-        {"do":"move","target":"target","distance":1,"when":"result == 2 and not has(target, lockjaw)"},
+        {"do":"move","target":"target","distance":1,"when":"result == 2 and movable"},
         {"do":"note","text":"Puppet Strings misses.","when":"result == 0"},
         {"do":"apply","effect":"numb","with":{"feat":false}}
       ]
@@ -3062,6 +3258,7 @@
       "points": {"budget":"feat","pieces":{"utility":3}},
       "steps": [
         {"do":"apply","effect":"feat"},
+        {"do":"apply","effect":"numb","with":{"feat":true}},
         {"do":"note","text":"Mend: stitch a broken structure whole, up to the size of a ship."}
       ]
     },
@@ -3072,6 +3269,7 @@
       "points": {"budget":"feat","pieces":{"utility":3}},
       "steps": [
         {"do":"apply","effect":"feat"},
+        {"do":"apply","effect":"numb","with":{"feat":true}},
         {"do":"note","text":"Seam: sew two points within Far together, such as a bridge between cliffs or a door shut for good."}
       ]
     },
@@ -3083,6 +3281,7 @@
       "points": {"budget":"feat","pieces":{"range":1,"conditions":4}},
       "steps": [
         {"do":"apply","effect":"feat"},
+        {"do":"apply","effect":"numb","with":{"feat":true}},
         {"do":"apply","effect":"bind-the-ember"}
       ]
     },
@@ -3484,7 +3683,7 @@
         {"do":"apply","effect":"spark-test","with":{"bonus":"might + sparkBonus","dc":"target.defense","attribute":"'might'"}},
         {"do":"apply","effect":"spark-harm","with":{"die":"'d8'","dice":2,"caught":false},"when":"result >= 1"},
         {"do":"note","text":"Cavitation: {target} is pushed 1 zone and drops what it's holding.","when":"result == 2"},
-        {"do":"move","target":"target","distance":1,"away":"self","when":"result == 2 and not has(target, lockjaw)"},
+        {"do":"move","target":"target","distance":1,"away":"self","when":"result == 2 and movable"},
         {"do":"note","text":"Cavitation misses.","when":"result == 0"},
         {"do":"apply","effect":"crack"}
       ]
@@ -3688,6 +3887,307 @@
       "steps": [
         {"do":"remove","condition":"long-teeth"},
         {"do":"note","text":"You've gnawed something substantial, so your teeth are worn down."}
+      ]
+    },
+    "hull": {
+      "grantedBy": {"spark":"Soup"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'soup' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"utility":4}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"note","text":"Hull: a wall, a gate or a ship's hull, up to the size of a ship, turns to soup and slumps."},
+        {"do":"apply","effect":"starve"}
+      ]
+    },
+    "setting": {
+      "grantedBy": {"spark":"Soup"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'soup' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"utility":4}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"note","text":"Setting: soup you've already made sets into anything of that volume, such as a bridge, a raft, a door, a wall or a staircase. It holds until the scene ends, then slumps again."},
+        {"do":"apply","effect":"starve"}
+      ]
+    },
+    "cauldron": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Soup"},
+      "when": "self.side == 'characters' and target.side == 'foes' and heat >= 3 and not featUsed and spark == 'soup' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"range":1,"zone":2,"damage":3,"conditions":2}},
+      "many": {"before":"cauldron-roll","then":"cauldron-end"},
+      "effect": "cauldron-each"
+    },
+    "fill-the-sails": {
+      "grantedBy": {"spark":"Foulwind"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'foulwind' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"utility":4}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"note","text":"Fill the Sails: a wind drives a becalmed ship for a day, or carries the party across one leg of a journey with no Travel Test."},
+        {"do":"apply","effect":"reek-on-all"}
+      ]
+    },
+    "rout": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Foulwind"},
+      "when": "self.side == 'characters' and target.side == 'foes' and heat >= 3 and not featUsed and spark == 'foulwind' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"range":1,"zone":2,"conditions":4}},
+      "many": {"before":"rout-roll","then":"rout-end"},
+      "effect": "rout-each"
+    },
+    "clear-the-air": {
+      "grantedBy": {"spark":"Foulwind"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'foulwind' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"zone":2,"utility":2}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"note","text":"Clear the Air: one zone is blown utterly clean of smoke, gas, fog, airborne Reach Leak and every lingering cloud, and stays clean until the scene ends."},
+        {"do":"apply","effect":"reek-on-all"}
+      ]
+    },
+    "erasure": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Null"},
+      "when": "self.side == 'characters' and (target.side == 'foes' or target.side == 'characters') and heat >= 3 and not featUsed and spark == 'null' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"range":1,"zone":2,"conditions":4}},
+      "many": {"before":"erasure-roll","then":"erasure-end"},
+      "effect": "erasure-each"
+    },
+    "silence": {
+      "grantedBy": {"spark":"Null"},
+      "when": "self.side == 'characters' and target.side == 'foes' and heat >= 3 and not featUsed and spark == 'null' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"range":1,"zone":2,"conditions":4}},
+      "many": {"before":"silence-pay","then":"void-takes-all"},
+      "steps": [
+        {"do":"apply","condition":"severed","target":"target","until":"end-of-turn"}
+      ]
+    },
+    "doorway": {
+      "grantedBy": {"spark":"Null"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'null' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"range":1,"movement":4}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"note","text":"Doorway: a hole opens from here to any place within Far that you have seen. The whole party can walk through before it closes."},
+        {"do":"move","within":"'far'","jumps":true},
+        {"do":"apply","effect":"void-takes-all"}
+      ]
+    },
+    "immolation": {
+      "grantedBy": {"spark":"Rebirth"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'rebirth' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"protection":3,"movement":2,"damage":2}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"apply","condition":"immolated","until":"end-of-next-turn"},
+        {"do":"note","text":"Immolation: until the end of your next turn nothing but your counter can harm you, and you move in any direction. Use Burn through on every foe whose zone you pass through."},
+        {"do":"apply","effect":"great-loss"}
+      ]
+    },
+    "burn-through": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Rebirth"},
+      "timing": "any-time",
+      "when": "self.side == 'characters' and target.side == 'foes' and has(immolated) and not has(target, singed)",
+      "many": {"before":"blaze"},
+      "effect": "burn-each"
+    },
+    "from-the-ashes": {
+      "grantedBy": {"spark":"Rebirth"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'rebirth' and sparkStage >= 3 and canAct and not has(phoenix)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"damage":3,"zone":2,"healing":3}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"apply","condition":"phoenix"},
+        {"do":"note","text":"From the Ashes: the next time you go Down this scene, your body bursts into a blaze, and you rise at the end of that round."},
+        {"do":"apply","effect":"great-loss"}
+      ]
+    },
+    "burst-into-flame": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Rebirth"},
+      "timing": "any-time",
+      "when": "self.side == 'characters' and target.side == 'foes' and has(ablaze)",
+      "many": {"before":"blaze","then":"burst-over"},
+      "effect": "burst-each"
+    },
+    "pass-the-flame": {
+      "grantedBy": {"spark":"Rebirth"},
+      "when": "self.side == 'characters' and target.side == 'characters' and heat >= 3 and not featUsed and spark == 'rebirth' and sparkStage >= 3 and canAct and target != self and has(target, down)",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"healing":5}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"apply","effect":"revive","target":"target"},
+        {"do":"apply","effect":"rekindled","target":"target"},
+        {"do":"note","text":"Pass the Flame: {target} rises with half their Grit and one Wound slot cleared."},
+        {"do":"apply","effect":"great-loss"}
+      ]
+    },
+    "hullbreaker": {
+      "grantedBy": {"spark":"Shrimpfist"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'shrimpfist' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"utility":4}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"note","text":"Hullbreaker: one punch splits a ship, a gate, a wall or a frozen harbour. Anything structural within Reach comes apart."},
+        {"do":"apply","effect":"split-hands"}
+      ]
+    },
+    "thunderclap": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Shrimpfist"},
+      "when": "self.side == 'characters' and target.side == 'foes' and heat >= 3 and not featUsed and spark == 'shrimpfist' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"range":1,"zone":2,"damage":3,"conditions":4}},
+      "many": {"before":"thunderclap-roll","then":"thunderclap-end"},
+      "effect": "thunderclap-each"
+    },
+    "true-colors": {
+      "grantedBy": {"spark":"Shrimpfist"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'shrimpfist' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"utility":4}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"apply","condition":"true-colors"},
+        {"do":"note","text":"True Colors: until the scene ends you see through illusion and disguise, spot every hidden creature within Far, and perceive other Embers and Sparks for what they are. The GM tells you what you see."},
+        {"do":"apply","effect":"split-hands"}
+      ]
+    },
+    "fight-on": {
+      "grantedBy": {"spark":"Overdrive"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'overdrive' and sparkStage >= 3 and canAct and lastMile == 0",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"protection":5}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"set","property":"lastMile","value":3},
+        {"do":"note","text":"Fight On: filling your Wound slots doesn't put you Down for three rounds, this one included. Then you go Down at once."},
+        {"do":"apply","effect":"crash-hard","with":{"turns":1}}
+      ]
+    },
+    "blur": {
+      "grantedBy": {"spark":"Overdrive"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'overdrive' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"movement":4,"utility":4}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"set","property":"moreTurns","value":3},
+        {"do":"note","text":"Blur: when this turn ends, take three full turns in a row before anyone else acts."},
+        {"do":"apply","effect":"crash-hard","with":{"turns":4}}
+      ]
+    },
+    "all-at-once": {
+      "grantedBy": {"spark":"Overdrive"},
+      "when": "self.side == 'characters' and target.side == 'foes' and heat >= 3 and not featUsed and spark == 'overdrive' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"zone":2,"damage":2,"utility":2}},
+      "many": {"before":"feat","then":"all-at-once-end"},
+      "steps": [
+        {"do":"apply","condition":"outpaced","target":"target"}
+      ]
+    },
+    "all-at-once-strike": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Overdrive"},
+      "timing": "any-time",
+      "when": "self.side == 'characters' and target.side == 'foes' and has(striking) and has(target, outpaced) and canAct",
+      "steps": [
+        {"do":"remove","target":"target","condition":"outpaced"},
+        {"do":"add","property":"perils","value":1,"when":"has(countered)"},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"grace + sparkBonus","dc":"target.defense","attribute":"'grace'"}},
+        {"do":"apply","effect":"spark-harm","with":{"die":"'d8'","dice":2,"caught":false},"when":"result >= 1"},
+        {"do":"note","text":"All at Once misses {target}.","when":"result == 0"}
+      ]
+    },
+    "anything": {
+      "grantedBy": {"spark":"Gnaw"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'gnaw' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"utility":4}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"note","text":"Anything: until the scene ends you chew through stone, iron, bone, Deep crystal or a ship's keel, one zone's worth a round."},
+        {"do":"apply","effect":"teeth-stay"}
+      ]
+    },
+    "the-dam": {
+      "grantedBy": {"spark":"Gnaw"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'gnaw' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"utility":4}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"note","text":"The Dam: eat your way through a river's dam, a sky current's channel or a mountain pass, and change where the water or the wind goes."},
+        {"do":"apply","effect":"teeth-stay"}
+      ]
+    },
+    "devour": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Gnaw"},
+      "when": "self.side == 'characters' and target.side == 'foes' and heat >= 3 and not featUsed and spark == 'gnaw' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"damage":4,"healing":2,"protection":1}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"add","property":"plunders","value":1},
+        {"do":"add","property":"perils","value":1,"when":"has(countered)"},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"might + sparkBonus","dc":"target.defense","attribute":"'might'"}},
+        {"do":"apply","effect":"devour-bite","when":"result >= 1"},
+        {"do":"note","text":"Devour misses.","when":"result == 0"},
+        {"do":"apply","effect":"teeth-stay"}
+      ]
+    },
+    "nearly-stopped": {
+      "grantedBy": {"spark":"Idle"},
+      "self": true,
+      "when": "self.side == 'characters' and (target.side == 'foes' or target.side == 'characters') and heat >= 3 and not featUsed and spark == 'idle' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"range":1,"zone":2,"conditions":4}},
+      "many": {"before":"stop-pay","then":"drowse-on"},
+      "steps": [
+        {"do":"apply","condition":"stopped","target":"target"},
+        {"do":"set","target":"target","property":"actions","value":0},
+        {"do":"set","target":"target","property":"fast","value":0},
+        {"do":"set","target":"target","property":"moves","value":0}
+      ]
+    },
+    "out-of-step": {
+      "grantedBy": {"spark":"Idle"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'idle' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"utility":6}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"set","property":"moreTurns","value":2},
+        {"do":"note","text":"Out of Step: when this turn ends, take your next two turns back to back while everyone else waits."},
+        {"do":"apply","effect":"drowse-on"}
+      ]
+    },
+    "the-slow-hour": {
+      "grantedBy": {"spark":"Idle"},
+      "when": "self.side == 'characters' and target.side == 'foes' and heat >= 3 and not featUsed and spark == 'idle' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"range":1,"conditions":6}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"apply","condition":"crawling","target":"target"},
+        {"do":"note","text":"The Slow Hour: until the scene ends {target}'s Speed is 0, it acts only once every other round, and its attacks take a Peril."},
+        {"do":"apply","effect":"drowse-on"}
       ]
     },
     "honey": {

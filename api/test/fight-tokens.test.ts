@@ -243,7 +243,7 @@ describe('in a made-up game whose fighters go out for another reason (VTTER-306)
   it('marks them with its own mark, by its own rule, and clears it the same way', async () => {
     const { combat, version } = structuredClone(fights.gameSets.emberreach) as { combat: { correct: Record<string, object[]> }; version: { tables: Record<string, { removedWhen?: string }> } }
     // A foe here is out once nothing is left of its nerve, whatever its Grit.
-    version.tables.foe!.removedWhen = 'resolve <= 0 or redeemed'
+    version.tables.foe!.removedWhen = 'resolve <= 0 or redeemed or taken'
     combat.correct.foe = [{ value: 'resolve', of: 'maxGrit', label: 'Nerve' }]
     const base = findGameSet('emberreach')!
     const off = registerGameSet({ ...base, id: 'made-up', pieces: { ...(base.pieces as object), marks: [{ id: 'fled', label: 'Fled', type: 'flag', out: true }] } })

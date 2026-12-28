@@ -15,7 +15,8 @@
         "leader": { "type": "string", "default": "", "live": true },
         "packbound": { "type": "boolean", "default": false, "live": true },
         "drilled": { "type": "boolean", "default": false, "live": true },
-        "flame": { "type": "boolean", "default": false, "live": true }
+        "flame": { "type": "boolean", "default": false, "live": true },
+        "moreTurns": { "type": "int", "min": 0, "default": 0, "live": true }
       },
       "rows": {}
     }
@@ -64,6 +65,7 @@
         { "when": "slow", "last": true }
       ],
       "follower": "leader",
+      "again": "moreTurns",
       "jokers": { "onPlay": { "characters": "joker-plunder" }, "held": { "foes": "joker-peril" } },
       "surprise": { "characters": 1 },
       "combos": {

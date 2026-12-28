@@ -789,3 +789,316 @@ describe('the other Sparks\' Techniques (VTTER-359)', () => {
     expect(value(turnStarts(turnOver(drift(2))), 'hero', 'actions')).toBe(1)
   })
 })
+
+describe('the other Sparks\' Ignited Feats (VTTER-359)', () => {
+  const others = data.sparks.filter(s => s.name !== weave.name)
+  type Said = { grantedBy: { spark?: string }; points?: { budget: string; pieces: Record<string, number> }; cost?: { pay: Record<string, number> } }
+  const actions = draft.actions as unknown as Record<string, Said>
+  const feats = (name: string) => Object.keys(actions).filter(id => actions[id]!.grantedBy.spark === name && actions[id]!.points?.budget === 'feat')
+  const CHIPS = draft.effects.feat.find(step => step.effect === 'pay')!.with!.owed
+  /** An Ignited character with this Spark and the chips for one Feat, every Attribute the same so one roll fits any Spark. */
+  const ignited = (spark: string, more: Values = {}, foes?: Values[], ally?: Values) =>
+    fight({ spark, sparkStage: IGNITED, white: CHIPS, lore: GRACE, spirit: GRACE, presence: GRACE, might: GRACE, wits: GRACE, actions: 1, fast: 1, ...more }, foes, { grit: 10, ...ally })
+  // The three white chips a Feat takes are asked for one at a time only where there is a choice: with white alone there is none.
+  const at = (over: number, dc = DEFENSE) => d20(dc, over, IGNITED)
+  const grit = (state: BattleState, id: string) => Number(value(state, id, 'grit'))
+  const wounds = (state: BattleState, id: string) => (value(state, id, 'wounds') as unknown as { attribute: string }[]).map(w => w.attribute)
+  const woundsIn = (...attributes: string[]) => attributes.map(attribute => ({ attribute })) as unknown as Value
+  const ends = (state: BattleState, id = 'hero') => { const next = emit(state, 'end-of-turn', id); next.turn.active = null; return next }
+  function starts(state: BattleState, id = 'hero', ...dice: Dice): BattleState {
+    const rng = faces(...dice)
+    const run = new Run(engine, state, space, rng)
+    run.state.turn.active = id
+    run.emit('start-of-turn', run.entity(id))
+    run.settle()
+    expect(rng.left(), 'dice left over').toBe(0)
+    return run.state
+  }
+  const left = (state: BattleState, id = 'hero') => ['actions', 'fast', 'moves'].map(p => value(state, id, p))
+  /** An effect on someone, with chosen dice and answers, as the other side's doing. */
+  function run(state: BattleState, effect: string, on: string, dice: Dice, answers: Answer[] = [], amount?: number, by = 'foe1'): BattleState {
+    const rng = faces(...dice)
+    const r = new Run(engine, state, space, rng, answers)
+    r.applyEffect(effect, { self: r.entity(on), actor: r.entity(by), locals: new Map(), ...(amount === undefined ? {} : { amount }) })
+    r.settle()
+    expect(rng.left(), 'dice left over').toBe(0)
+    return r.state
+  }
+  const roundEnds = (state: BattleState) => ['hero', 'ally', 'foe1', 'foe2'].reduce((s, id) => (of(s, id).inPlay ? emit(s, 'end-of-round', id) : s), state)
+  const down = (state: BattleState, id = 'ally') => put(state, id, 'down')
+
+  it.each(others)('$name has each option of its Feat once Ignited, for an Action and 3 chips, once a scene', ({ name, feat }) => {
+    const mine = feat.options.map(o => slug(o.name)).sort()
+    expect(feats(name).sort()).toEqual(mine)
+    const open = (state: BattleState) => offered(down(state)).filter(a => mine.includes(a)).sort()
+    const spark = slug(name)
+    expect(open(ignited(spark))).toEqual(mine)
+    expect(open(ignited(spark, { sparkStage: BURNING }))).toEqual([])
+    expect(open(ignited('threadweave'))).toEqual([])
+    expect(open(ignited(spark, { white: CHIPS - 1 }))).toEqual([])
+    expect(open(ignited(spark, { actions: 0 }))).toEqual([])
+    expect(open(ignited(spark, { featUsed: true }))).toEqual([])
+    // The counter shuts off Tricks and Techniques, never a Feat.
+    expect(open(put(ignited(spark), 'hero', 'countered'))).toEqual(mine)
+    for (const id of mine) {
+      expect(actions[id]!.cost!.pay, id).toEqual({ actions: 1 })
+      expect(Object.values(actions[id]!.points!.pieces).reduce((a, b) => a + b, 0), id).toBeLessThanOrEqual(draft.budgets.feat)
+    }
+  })
+
+  // Each that says what happens and leaves it to the table, and the dice its Spark's cost rolls.
+  const told: [string, string, string, Dice][] = [
+    ['soup', 'hull', 'slumps', []], ['soup', 'setting', 'until the scene ends', []], ['foulwind', 'fill-the-sails', 'becalmed ship', []],
+    ['foulwind', 'clear-the-air', 'stays clean', []], ['null', 'doorway', 'whole party', []], ['shrimpfist', 'hullbreaker', 'comes apart', [[2, 4]]],
+    ['shrimpfist', 'true-colors', 'The GM tells you', [[2, 4]]], ['gnaw', 'anything', 'a round', []], ['gnaw', 'the-dam', 'change where', []],
+  ]
+  it.each(told)('%s: %s says what the table applies, and takes its chips', (spark, action, says, dice) => {
+    const state = take(ignited(spark), action, { dice })
+    expect(notes(state)[0]).toContain(says)
+    expect(['white', 'actions', 'featUsed'].map(p => value(state, 'hero', p))).toEqual([0, 0, true])
+    expect(state.entities.filter(e => e.table === 'foe')).toEqual(ignited(spark).entities.filter(e => e.table === 'foe'))
+  })
+
+  // Each that catches everyone in an area with one Spark Test: against what, its damage dice, what lands, and its cost's dice.
+  const zones: [string, string, 'resolve' | 'defense', Dice, string, Dice][] = [
+    ['soup', 'cauldron', 'defense', [[3, 6], [3, 6], [3, 6]], 'rooted', []],
+    ['foulwind', 'rout', 'resolve', [], 'frightened', []],
+    ['shrimpfist', 'thunderclap', 'defense', [[3, 8], [3, 8], [3, 8]], 'stunned', [[2, 4]]],
+  ]
+  const many = (n: number, foe: Values = {}) => ({ foes: Array.from({ length: n }, () => foe), targets: Array.from({ length: n }, (_, i) => `foe${i + 1}`) })
+  it.each(zones)('%s: %s holds each foe to its own number, and a countered Spark takes a Peril', (spark, action, against, dice, condition, after) => {
+    const foes = [{}, { [against]: DEFENSE + 1 }]
+    const more = { targets: ['foe1', 'foe2'] }
+    const state = take(ignited(spark, {}, foes), action, { ...more, dice: [at(0), ...dice, ...after] })
+    expect([grit(state, 'foe1'), grit(state, 'foe2')]).toEqual([40 - dice.length * 3, 40])
+    expect([has(state, 'foe1', condition), has(state, 'foe2', condition)]).toEqual([true, false])
+    const countered = take(put(ignited(spark, {}, foes), 'hero', 'countered'), action, { ...more, dice: [at(0), [4, 4], ...after] })
+    expect([has(countered, 'foe1', condition), value(countered, 'hero', 'perils')]).toEqual([false, 0])
+  })
+
+  it.each(zones)('%s: %s asks about each near miss, for as many foes as there are', (spark, action, against, dice, condition, after) => {
+    const { foes, targets } = many(12, { [against]: DEFENSE + 1 })
+    const state = take(ignited(spark, { white: CHIPS + 24, bet: 'white', bettor: 'hero' }, foes), action, {
+      targets, dice: [at(-1), [1, 4], ...targets.flatMap(() => dice), ...after], answers: targets.map(() => 'clean'),
+    })
+    expect(targets.every(id => has(state, id, condition))).toBe(true)
+    expect(value(state, 'hero', 'white')).toBe(0)
+  })
+
+  it('Cauldron and Thunderclap end with the foe\'s next turn, and Rout with the scene', () => {
+    const after = (spark: string, action: string, dice: Dice) => ends(take(ignited(spark), action, { targets: ['foe1'], dice }), 'foe1')
+    expect(has(after('soup', 'cauldron', [at(0), [1, 6], [1, 6], [1, 6]]), 'foe1', 'rooted')).toBe(false)
+    expect(has(after('shrimpfist', 'thunderclap', [at(0), [1, 8], [1, 8], [1, 8], [1, 4]]), 'foe1', 'stunned')).toBe(false)
+    expect(has(after('foulwind', 'rout', [at(0)]), 'foe1', 'frightened')).toBe(true)
+  })
+
+  it('Soup: the Supply die is out, and hunger bites', () => {
+    expect(value(take(ignited('soup'), 'hull'), 'hero', 'supply')).toBe('out')
+    take(take(ignited('soup'), 'hull'), 'test', { answers: ['might', 0, 12], dice: [[2, 20], [1, 4]] })
+  })
+
+  it('Foulwind: nobody in the party can Hide until the scene ends, and only its user stinks', () => {
+    const state = take(ignited('foulwind'), 'clear-the-air')
+    const hides = (id: string, s = state) => { const mine = structuredClone(s); Object.assign(mine.turn, { active: id }); of(mine, id).values.actions = 1; return offers(engine, mine, space, id).some(o => o.action === 'hide') }
+    expect([hides('hero'), hides('ally'), hides('ally', ignited('foulwind'))]).toEqual([false, false, true])
+    expect([has(state, 'hero', 'reeking'), has(state, 'ally', 'reeking')]).toEqual([true, false])
+    const asks = structuredClone(state)
+    Object.assign(asks.turn, { active: 'ally' })
+    expect(refusals(engine, asks, space, 'ally', combat.turns.character.needs).find(r => r.action === 'hide')?.why).toContain('The wind gives you all away')
+  })
+
+  describe('Null', () => {
+    it('Erasure: whoever it hits is gone for good, and a miss is thrown and Prone, friends too', () => {
+      const state = take(ignited('null', {}, [{ boss: true }, { defense: DEFENSE + 1 }], { armorDodge: 5 }), 'erasure', { targets: ['foe1', 'foe2', 'ally'], dice: [at(0)] })
+      expect([of(state, 'foe1').inPlay, grit(state, 'foe1')]).toEqual([false, 40])
+      expect([of(state, 'foe2').inPlay, has(state, 'foe2', 'prone')]).toEqual([true, true])
+      // The ally's own Defense decides, as anyone's there does.
+      expect(value(state, 'ally', 'defense')).toBeGreaterThan(DEFENSE)
+      expect([of(state, 'ally').inPlay, has(state, 'ally', 'prone')]).toEqual([true, true])
+      expect(() => take(ignited('null'), 'erasure', { targets: ['hero'] })).toThrow('out of reach')
+    })
+
+    it('Erasure leaves what becomes of a character to the GM', () => {
+      const state = take(ignited('null'), 'erasure', { targets: ['ally'], dice: [[20, 20]] })
+      expect([of(state, 'ally').inPlay, notes(state).join()]).toEqual([true, expect.stringContaining('The GM says what becomes of {@ally}')])
+    })
+
+    it('Erasure takes a full zone of seven', () => {
+      const { foes, targets } = many(7, { defense: DEFENSE + 1 })
+      const state = take(ignited('null', { white: CHIPS + 14 }, [...foes, {}]), 'erasure', { targets, dice: [at(0)], answers: targets.map(() => 'clean') })
+      expect(targets.some(id => of(state, id).inPlay)).toBe(false)
+    })
+
+    it('Silence: every foe is cut off to the end of its next turn, with no Test', () => {
+      const state = take(ignited('null'), 'silence', { targets: ['foe1', 'foe2'] })
+      expect([has(state, 'foe1', 'severed'), has(state, 'foe2', 'severed'), has(ends(state, 'foe1'), 'foe1', 'severed')]).toEqual([true, true, false])
+    })
+
+    it('takes both warmth and voice, whatever went before', () => {
+      const state = take(put(ignited('null'), 'hero', 'voice-gone'), 'doorway')
+      expect(['warmth-gone', 'voice-gone'].map(c => has(state, 'hero', c))).toEqual([true, true])
+    })
+  })
+
+  describe('Rebirth', () => {
+    it('Immolation: no harm comes to you, and each foe you pass takes 2d8 once, until the end of your next turn', () => {
+      const state = take(ignited('rebirth'), 'immolation')
+      expect(value(state, 'hero', 'passes')).toBe(true)
+      const hit = run(state, 'damage', 'hero', [], [], 99)
+      expect([grit(hit, 'hero'), wounds(hit, 'hero'), notes(hit).at(-1)]).toEqual([30, [], '{@hero} is living fire, and isn\'t harmed.'])
+      const burned = take(state, 'burn-through', { targets: ['foe1'], dice: [[3, 8], [4, 8]] })
+      expect(grit(burned, 'foe1')).toBe(40 - 7)
+      expect(() => take(burned, 'burn-through', { targets: ['foe1'] })).toThrow('out of reach')
+      const over = ends(starts(ends(burned)))
+      expect([offered(over).includes('burn-through'), has(over, 'foe1', 'singed'), value(over, 'hero', 'passes')]).toEqual([false, false, false])
+      expect(grit(run(over, 'damage', 'hero', [], [], 5), 'hero')).toBe(25)
+    })
+
+    const falls = (more: Values = {}, prepare = (s: BattleState) => s, answers: Answer[] = ['wits']) =>
+      run(prepare(take(ignited('rebirth', { grit: 1, ember: 0, wounds: woundsIn('might', 'wits'), ...more }), 'from-the-ashes')), 'damage', 'hero', [[1, 6]], answers, 5)
+
+    it('From the Ashes: going Down bursts on every foe near, and at the end of the round you rise', () => {
+      const state = falls()
+      expect(has(state, 'hero', 'down')).toBe(true)
+      const burst = take(state, 'burst-into-flame', { targets: ['foe1', 'foe2'], dice: [[2, 8], [2, 8], [2, 8], [1, 8], [1, 8], [1, 8]] })
+      expect([grit(burst, 'foe1'), grit(burst, 'foe2'), offered(burst).includes('burst-into-flame')]).toEqual([34, 37, false])
+      const up = roundEnds(burst)
+      expect([has(up, 'hero', 'down'), grit(up, 'hero'), wounds(up, 'hero')]).toEqual([false, 15, ['might', 'might']])
+      // Once: the next fall is a fall.
+      const again = run(up, 'damage', 'hero', [[1, 6]], [], 99)
+      expect([has(again, 'hero', 'down'), has(again, 'hero', 'rising')]).toEqual([true, false])
+    })
+
+    it('From the Ashes does nothing while its Spark is countered, and Rise Again still comes first', () => {
+      const wet = falls({}, s => put(s, 'hero', 'countered'), [])
+      expect([has(wet, 'hero', 'down'), has(wet, 'hero', 'rising')]).toEqual([true, false])
+      const rose = falls({ ember: 2 }, s => s, ['yes', 'wits'])
+      expect([has(rose, 'hero', 'down'), has(rose, 'hero', 'phoenix')]).toEqual([false, true])
+    })
+
+    it('Pass the Flame: a Down ally rises with half their Grit and a Wound slot cleared', () => {
+      const fallen = down(ignited('rebirth', {}, undefined, { grit: 0, wounds: woundsIn('might', 'wits', 'wits'), deathFails: 2 }))
+      const state = take(fallen, 'pass-the-flame', { target: 'ally', answers: ['wits'] })
+      expect([has(state, 'ally', 'down'), grit(state, 'ally'), wounds(state, 'ally'), value(state, 'ally', 'deathFails')]).toEqual([false, 15, ['might', 'wits'], 0])
+      expect(offered(ignited('rebirth'))).not.toContain('pass-the-flame')
+    })
+  })
+
+  it('Shrimpfist: 1d4 Grit and a Peril on fine hand work until the scene ends', () => {
+    const state = take(ignited('shrimpfist'), 'hullbreaker', { dice: [[3, 4]] })
+    expect([grit(state, 'hero'), value(ends(starts(ends(state))), 'hero', 'numbness')]).toEqual([27, 1])
+  })
+
+  describe('Overdrive', () => {
+    it('Fight On: full Wound slots don\'t put you Down for three rounds, and then they do', () => {
+      const full = run(take(ignited('overdrive', { grit: 0, wounds: woundsIn('might', 'wits') }), 'fight-on'), 'damage', 'hero', [[1, 6]], ['no'], 5)
+      expect([wounds(full, 'hero').length, has(full, 'hero', 'down')]).toEqual([3, false])
+      const two = roundEnds(roundEnds(full))
+      expect(has(two, 'hero', 'down')).toBe(false)
+      const over = roundEnds(two)
+      expect([has(over, 'hero', 'down'), wounds(over, 'hero').length]).toEqual([true, 3])
+      expect(has(roundEnds(roundEnds(roundEnds(take(ignited('overdrive'), 'fight-on')))), 'hero', 'down')).toBe(false)
+    })
+
+    it('All at Once: a Spark Test for each foe, a Glancing hit halved, and the turn over ends it', () => {
+      const set = take(ignited('overdrive', {}, [{}, {}]), 'all-at-once', { targets: ['foe1', 'foe2'] })
+      const one = take(set, 'all-at-once-strike', { target: 'foe1', dice: [at(0), [3, 8], [4, 8]] })
+      expect(() => take(one, 'all-at-once-strike', { target: 'foe1' })).toThrow('out of reach')
+      const both = take(one, 'all-at-once-strike', { target: 'foe2', dice: [at(-1), [3, 8], [4, 8]] })
+      expect([grit(both, 'foe1'), grit(both, 'foe2'), offered(both).includes('all-at-once-strike')]).toEqual([33, 37, false])
+      const late = ends(one)
+      late.turn.active = 'hero'
+      expect([offered(late).includes('all-at-once-strike'), has(late, 'foe2', 'outpaced')]).toEqual([false, false])
+      // Countered, each Test takes its own Peril.
+      const slowed = put(structuredClone(set), 'hero', 'countered')
+      take(take(slowed, 'all-at-once-strike', { target: 'foe1', dice: [at(0), [4, 4]] }), 'all-at-once-strike', { target: 'foe2', dice: [at(0), [4, 4]] })
+    })
+
+    it('You crash: the whole next turn goes, and a Peril on everything stays for the scene', () => {
+      const state = ends(take(ignited('overdrive'), 'fight-on'))
+      expect(value(state, 'hero', 'perils')).toBe(1)
+      const next = starts(state)
+      expect(left(next)).toEqual([0, 0, 0])
+      const later = starts(ends(next))
+      expect([left(later), value(later, 'hero', 'perils')]).toEqual([[1, 1, 1], 1])
+    })
+
+    it('Blur: the crash waits until its three turns are over', () => {
+      let state = ends(take(ignited('overdrive'), 'blur'))
+      expect(value(state, 'hero', 'moreTurns')).toBe(3)
+      for (let turn = 1; turn <= 3; turn++) {
+        state = starts(state)
+        expect([left(state), value(state, 'hero', 'perils')], `turn ${turn}`).toEqual([[1, 1, 1], 0])
+        state = ends(state)
+      }
+      expect([left(starts(state)), value(state, 'hero', 'perils')]).toEqual([[0, 0, 0], 1])
+    })
+  })
+
+  describe('Gnaw', () => {
+    it('Devour: a Plunder, 4d8, and half the damage back as Grit on a hit', () => {
+      const bite = (over: number, face = 1) => take(ignited('gnaw', { grit: 10 }), 'devour', { target: 'foe1', dice: [at(over - face), [face, 4], [5, 8], [5, 8], [5, 8], [5, 8]] })
+      expect([grit(bite(0), 'foe1'), grit(bite(0), 'hero')]).toEqual([20, 20])
+      expect([grit(bite(-1), 'foe1'), grit(bite(-1), 'hero')]).toEqual([30, 10])
+      const miss = take(ignited('gnaw', { grit: 10 }), 'devour', { target: 'foe1', dice: [at(-5), [1, 4]] })
+      expect([grit(miss, 'foe1'), grit(miss, 'hero')]).toEqual([40, 10])
+    })
+
+    it('the teeth stay until you rest, whatever you gnaw', () => {
+      const state = take(ignited('gnaw', { fast: 2 }), 'anything')
+      expect(offered(state)).not.toContain('gnaw-it-down')
+      const ate = take(state, 'eat-wood', { dice: [[1, 6]] })
+      take(ate, 'test', { answers: ['presence', 0, 12], dice: [[2, 20], [1, 4]] })
+      take(take(ate, 'short-rest', { answers: [15] }), 'test', { answers: ['presence', 0, 12], dice: [[2, 20]] })
+    })
+  })
+
+  describe('Idle', () => {
+    it('Nearly Stopped: nobody there acts or is harmed, friends too, until the end of your next turn', () => {
+      const state = take(ignited('idle'), 'nearly-stopped', { targets: ['ally', 'foe1'] })
+      expect([left(starts(state, 'foe1'), 'foe1'), left(starts(state, 'ally'), 'ally'), left(starts(state, 'foe2'), 'foe2')]).toEqual([[0, 0, 0], [0, 0, 0], [1, 1, 1]])
+      expect([grit(run(state, 'damage', 'ally', [], [], 9), 'ally'), wounds(run(state, 'damage', 'ally', [], [], 99), 'ally')]).toEqual([10, []])
+      expect(grit(run(state, 'harm', 'foe1', [], [], 9), 'foe1')).toBe(40)
+      // Neither burning nor a death roll goes on there.
+      expect(grit(starts(put(structuredClone(state), 'ally', 'aflame'), 'ally'), 'ally')).toBe(10)
+      expect(value(starts(down(structuredClone(state)), 'ally'), 'ally', 'deathRolled')).toBe(false)
+      const next = starts(ends(state), 'hero', [4, 6])
+      expect(has(next, 'foe1', 'stopped')).toBe(true)
+      const over = ends(next)
+      expect(['ally', 'foe1'].map(id => has(over, id, 'stopped'))).toEqual([false, false])
+      expect(grit(run(over, 'harm', 'foe1', [], [], 9), 'foe1')).toBe(31)
+    })
+
+    it('Nearly Stopped may catch you too', () => {
+      const state = take(ignited('idle'), 'nearly-stopped', { targets: ['hero', 'foe1'] })
+      expect([left(state), offered(state).includes('move')]).toEqual([[0, 0, 0], false])
+      expect(has(ends(starts(ends(state))), 'hero', 'stopped')).toBe(false)
+    })
+
+    it('The Slow Hour: Speed 0, one turn every other round, and a Peril on its attacks', () => {
+      let state = take(ignited('idle'), 'the-slow-hour', { target: 'foe1' })
+      const round = (s: BattleState) => emit(s, 'start-of-round', 'foe1')
+      const acts: unknown[] = []
+      for (let n = 0; n < 4; n++) {
+        state = round(starts(state, 'foe1'))
+        acts.push(value(state, 'foe1', 'actions'))
+      }
+      expect(acts).toEqual([1, 0, 1, 0])
+      const mine = starts(round(round(state)), 'foe1')
+      expect(offers(engine, mine, space, 'foe1').map(o => o.action)).not.toContain('move')
+      expect(refusals(engine, mine, space, 'foe1', combat.turns.foe.needs).find(r => r.action === 'move')?.why).toEqual(['It is slowed to a crawl'])
+      // Twice in one round is once too many.
+      expect(value(starts(mine, 'foe1'), 'foe1', 'actions')).toBe(0)
+      // A foe's Peril is the dodger's Plunder.
+      run(state, 'dodge', 'ally', [[19, 20], [1, 4]])
+    })
+
+    it('Drowsiness: a d6 at the start of every turn, and a 1 loses that one', () => {
+      const state = ends(take(ignited('idle'), 'out-of-step'))
+      expect(value(state, 'hero', 'moreTurns')).toBe(2)
+      const lost = starts(state, 'hero', [1, 6])
+      expect(left(lost)).toEqual([0, 0, 0])
+      expect(left(starts(ends(lost), 'hero', [2, 6]))).toEqual([1, 1, 1])
+    })
+  })
+})

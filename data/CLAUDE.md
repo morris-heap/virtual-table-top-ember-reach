@@ -28,7 +28,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   Its own `prompts` (VTTER-231) are rules shown when they matter: `when` names its scenes, counters and foes, and the GameSet's conditions and values.
   `sceneEnd` (VTTER-156) is what lasts a scene: `clears` empties a live property (`true`) or takes named options out of one, and `help` reminds the GM of the rest.
 - **`sparks.json`** (VTTER-186) is Emberreach's Sparks, from `rules/sparks.md`: each one's texts, the stages and the roll. `sheet.json` points at it, and
-  `app/src/engine/sparks.test.ts` holds it to the catalogue. What a Spark does in a fight is an effect in the version's rules: every Trick and Technique has one (VTTER-359), and Threadweave's Feats.
+  `app/src/engine/sparks.test.ts` holds it to the catalogue. What a Spark does in a fight is an effect in the version's rules: every Trick, Technique and Feat has one (VTTER-359).
 - **`callings.json`** (VTTER-177) is Emberreach's Callings; its `sheet.json` points the pick at it ("./callings.json#callings").
 - **`equipment.json`** (VTTER-357) is Emberreach's weapons, armor, shield and attack spells (§7.1, §7.2, §5.3), with what each property says. `sheet.json`'s `equipment` and `combat.json` point at it.
   Its rows' ids, and the ids of the tables and grips in `sheet.json`, are stored on characters: never rename or remove one.

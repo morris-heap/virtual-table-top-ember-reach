@@ -77,7 +77,8 @@ These stop tables from turning into a programming language:
 - An event may lead back to the same effect: a Breach changes Flux, which is what starts a Break check. The GameSet check
   **lists** these for review, and each handler's `when` must be what stops them: one with no `when` is refused.
 - An action may take at most **200 steps** and roll at most **100 dice**, counting every event it sets off and every die
-  rolled again. An action that reaches either limit is undone in full and reported, never left half applied.
+  rolled again. One aimed at many targets has 200 steps for each of them, and 200 for what comes before and after
+  ([decision](../decisions/2026-12-28-steps-for-each-target.md)). An action that reaches either limit is undone in full and reported, never left half applied.
 
 ## Events and durations
 
