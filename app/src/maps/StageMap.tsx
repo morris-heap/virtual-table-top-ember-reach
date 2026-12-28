@@ -154,6 +154,7 @@ function Board({ doc, paint, gm, pieces = [], doors, change, busy, portraits, tu
 }) {
   const [selectedId, setSelected] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
+  const [strip, setStrip] = useState<HTMLElement | null>(null)
   // The door someone tapped, and the hex, where a token could also go there.
   const [tapped, setTapped] = useState<{ id: string; move?: { piece: string; to: number } } | null>(null)
   const door = doors.find(d => d.id === tapped?.id && d.can.length > 0)
@@ -272,22 +273,24 @@ function Board({ doc, paint, gm, pieces = [], doors, change, busy, portraits, tu
     send({ pieces: { do: 'remove', piece: p.id } })
   }
   const nameOf = (id: string) => pieces.find(p => p.id === id)?.name ?? ''
-  const spotted = taking?.spot && { hexes: taking.spot.tokens.flatMap(id => pieces.find(p => p.id === id)?.at ?? []), lid: taking.spot.lid, onAt: taking.spot.onAt }
+  // Placing something on the map brings everywhere it can go close (VTTER-372).
+  const spotted = aim?.placing && aim.reach.length ? { hexes: [...aim.reach, ...(from === null ? [] : [from])], lid: null, close: true, cap: strip } : taking?.spot && { hexes: taking.spot.tokens.flatMap(id => pieces.find(p => p.id === id)?.at ?? []), lid: taking.spot.lid, onAt: taking.spot.onAt }
   const rangeText = (to: number) => {
     const band = rules && from !== null ? rangeBetween(rules, doc, from, to) : null
-    return band ? band.label + (band.note ? ` (${band.note})` : '') : 'Out of range'
+    const more = [band?.size, band?.note].filter(Boolean).join(', ')
+    return band ? band.label + (more ? ` (${more})` : '') : 'Out of range'
   }
 
   return (
     <>
       <MapCanvas map={doc} mapId={doc.id} showGrid={grid && (gridOn || selected !== undefined || actor !== undefined || aim !== undefined || !!placing)} gridOn={gridOn} onGrid={grid ? onGrid : undefined} paint={paint} selectedId={null} edgeTarget={false}
-        tool="select" onStroke={noop} onStrokeEnd={noop} onPick={pick} tokens={shownTokens} tints={aimTints ?? tints} aimed={aimed} spot={spotted} />
+        tool="select" onStroke={noop} onStrokeEnd={noop} onPick={pick} tokens={shownTokens} tints={aimTints ?? tints} onOver={placing ? undefined : aim?.onOver} carry={placing || !aim?.onOver ? undefined : aim.cells} aimed={aimed} spot={spotted} />
       {placing ? (
         <p className="notice stage-notice" role="status">
           Tap where to put {placing.label}. <button type="button" onClick={placing.onCancel}>Cancel</button>
         </p>
       ) : aim ? aim.says !== null && (
-        <div className="notice stage-notice stage-aim">
+        <div ref={setStrip} className="notice stage-notice stage-aim">
           <span role="status">{aim.says}</span>
           {aim.go && <button type="button" className="btn" disabled={busy} onClick={aim.go}>Go</button>}
           <button type="button" className="btn ghost" onClick={aim.cancel}>Cancel</button>

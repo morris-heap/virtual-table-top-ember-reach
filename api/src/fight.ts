@@ -734,7 +734,7 @@ function fieldFor(fight: Fight, state: LiveState, gm: boolean, on: FightStage | 
     return hex === null || hex === undefined || hex >= hexCount(grid) ? [] : [[id, hex] as const]
   }))
   return {
-    grid, ranges: rules.ranges, at,
+    grid, ranges: rules.ranges, ...(rules.measure ? { hex: rules.measure.hex } : {}), at,
     goes: (id, { zones, within, jumps, thrown, away }, all) => {
       const piece = pieces.find(p => p.id === tokens[id])
       if (!piece || at[id] === undefined) return []

@@ -10,11 +10,12 @@
     "speed": "speed",
     "doors": { "reach": 1, "tryLock": "Pick the lock" },
     "names": { "foe": "enemies", "npc": "npcs" },
+    "measure": { "unit": "ft", "hex": 5 },
     "ranges": [
-      { "id": "reach", "label": "Reach", "max": 1 },
-      { "id": "near", "label": "Near", "max": 2 },
-      { "id": "far", "label": "Far", "max": 4 },
-      { "id": "extreme", "label": "Extreme", "max": 7, "note": "Longshot's Steady Aim only" }
+      { "id": "reach", "label": "Reach", "max": 5 },
+      { "id": "near", "label": "Near", "max": 10 },
+      { "id": "far", "label": "Far", "max": 20 },
+      { "id": "extreme", "label": "Extreme", "max": 35, "note": "Longshot's Steady Aim only" }
     ],
     "marks": [
       { "id": "counter", "label": "Counter active", "type": "flag" },

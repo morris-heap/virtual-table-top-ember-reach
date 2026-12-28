@@ -92,7 +92,7 @@ Capitalised terms are game terms. Use them exactly. Don't add synonyms.
 | Term | Means | Not to be confused with |
 |---|---|---|
 | **Map** | One saved hex grid and the objects on it. Attached to one chapter. | *scene*, a story beat |
-| **Hex** | One cell of the map. **1 hex = 1 zone.** Written as axial coordinates `q,r`. | *square* (the rules' "1 zone ≈ 6 squares" is for battle mats, not maps) |
+| **Hex** | One cell of the map. **1 hex = 1 zone.** Written as axial coordinates `q,r`. | *square* (on a square grid, one 5 ft square counts the same as a hex) |
 | **Edge** | The side shared by two neighbouring hexes. An `edge` Route (a wall, a fence) lies on edges. | |
 | **Object** | Anything on a map, shown to authors as a **layer**. Has a kind, a type, properties, a location and links. | |
 | **Kind** | One of the six: Surface, Enclosure, Route, Portal, Static Object, Entity. Fixed by the model. | *type* |

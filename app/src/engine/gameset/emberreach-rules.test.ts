@@ -10,7 +10,7 @@ import tokens from '../../../../data/gamesets/emberreach/tokens.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
 import creation from '../../../../data/creation.json'
 import pregens from '../../../../data/pregens.json'
-import published from '../../../../data/gamesets/emberreach/versions/0.35.44.json'
+import published from '../../../../data/gamesets/emberreach/versions/0.35.45.json'
 import bestiary from '../../../../data/bestiary.json'
 import { act, newBattle, offers, read, setCondition, setValue } from './battle.ts'
 import { publishVersion } from '../../../../tools/importer/src/gameset/publish.ts'
@@ -600,7 +600,7 @@ describe('hiding (§6.2, §6.9, VTTER-314)', () => {
 
 describe('casting (§5)', () => {
   const caster = (hero: Record<string, Value> = {}) => fight('hero', {
-    hero: { casting: 'lore', lore: 3, spellcraft: 2, ember: 3, maxEmber: 3, spells: ['ember-bolt', 'binding-glyph', 'shatter', 'reach-lance'], ...hero },
+    hero: { casting: 'lore', lore: 3, spellcraft: 2, ember: 3, maxEmber: 3, spells: ['ember-bolt', 'binding-glyph', 'shatter', 'cinderfan', 'reach-lance'], ...hero },
     foe: { grit: 100 },
   })
   const bolt = (d20: number, ...dice: [number, number][]) => take(caster(), 'hero', 'ember-bolt', { target: 'foe', rng: faces([d20, 20], ...dice) })
@@ -618,6 +618,13 @@ describe('casting (§5)', () => {
   it('takes Strain on a Success at a cost, and still works', () => {
     const state = take(caster(), 'hero', 'binding-glyph', { target: 'foe', rng: faces([5, 20]) })
     expect([value(state, 'hero', 'ember'), value(state, 'hero', 'grit'), has(state, 'foe', 'rooted')]).toEqual([2, 19, true])
+  })
+
+  it('Cinderfan costs 2 Ember once and burns each foe in it for 3d6', () => {
+    const state = caster()
+    state.entities.push({ ...structuredClone(of(state, 'foe')), id: 'other' })
+    const after = take(state, 'hero', 'cinderfan', { targets: ['foe', 'other'], rng: faces([15, 20], [3, 6], [4, 6], [5, 6], [2, 20]) })
+    expect([value(after, 'hero', 'ember'), value(after, 'foe', 'grit'), value(after, 'other', 'grit')]).toEqual([1, 88, 100])
   })
 
   it('Gutters: a Wound for each missing point of Ember', () => {

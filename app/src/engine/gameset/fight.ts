@@ -5,6 +5,7 @@
 
 import type { CombatDef, FieldRule, ShowRule } from '../../../../tools/importer/src/gameset/combat.ts'
 import { type Extent, covered, type Field, needsHex, type Shape, standing, within } from '../reach.ts'
+import { bandName, hexesIn } from '../pieceRules.ts'
 import { attackRows, type AttackLine, matchRow, textOf, armsTable } from './attacks.ts'
 import { act, correctValue, costs, newBattle, type Offer, offers, read, reckon, type Refusal, refusals, resume, setCondition, setValue, type Placement } from './battle.ts'
 import {
@@ -853,7 +854,8 @@ function aimOf(rules: FightRules, engine: Engine, state: BattleState, field: Fie
   if (!rule) return undefined
   const band = rule.reach === undefined ? undefined : reckon(engine, state, space, entity, rule.reach)
   const reach = field.ranges.find((b) => b.id === band)
-  const shape: Shape | undefined = rule.shape === 'burst' ? { kind: 'burst', hexes: rule.hexes ?? 0 } : rule.shape && { kind: rule.shape }
+  const shape: Shape | undefined = rule.shape === 'burst' ? { kind: 'burst', hexes: hexesIn(field, rule.size ?? 0) }
+    : rule.shape === 'cone' ? { kind: 'cone', angle: rule.angle ?? 0 } : rule.shape && { kind: rule.shape }
   return { ...(reach ? { reach } : {}), ...(shape ? { shape } : {}) }
 }
 
@@ -1734,7 +1736,7 @@ function aimView(rules: FightRules, engine: Engine, s: BattleState, field: Field
   const targets = o.targets
   const goes = field && targets ? aimOf(rules, engine, s, field, entity, o.action) : undefined
   if (!field || !targets || !goes) return { targets }
-  const rangeName = goes.reach?.label ?? null
+  const rangeName = goes.reach ? bandName(goes.reach) : null
   const from = field.at[entity]
   const none = targets.filter((t) => field.at[t] === undefined)
   if (goes.shape && from !== undefined) {

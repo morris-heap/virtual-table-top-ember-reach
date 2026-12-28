@@ -24,6 +24,12 @@
                 "target": "1 zone, Defense",
                 "effect": "2d6 thunder damage to all, objects crack"
               },
+              "Cinderfan": {
+                "list": "Arcane",
+                "ember": 2,
+                "target": "Cone to Near, Defense",
+                "effect": "3d6 fire damage"
+              },
               "Binding Glyph": {
                 "list": "Arcane",
                 "ember": 1,
@@ -605,6 +611,81 @@
               "target": "target",
               "with": {
                 "type": "'thunder'"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cinderfan",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Cinderfan",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "spatial",
+        "repeat"
+      ],
+      "note": "One target is written. The cone and a roll for each foe are not.",
+      "rule": {
+        "uses": [
+          "spell-test",
+          "pay-ember",
+          "ready-cast",
+          "strain",
+          "damage"
+        ],
+        "effects": {
+          "cinderfan": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 2
+            },
+            {
+              "do": "apply",
+              "effect": "ready-cast"
+            },
+            {
+              "do": "roll",
+              "check": "spell-test",
+              "as": "r"
+            },
+            {
+              "do": "apply",
+              "effect": "strain",
+              "amount": 2,
+              "when": "r - target.defense < 0 and r - target.defense >= -3"
+            },
+            {
+              "do": "pick",
+              "from": "r - target.defense",
+              "bands": [
+                [
+                  -4,
+                  null
+                ],
+                [
+                  null,
+                  "cinderfan-hit"
+                ]
+              ]
+            }
+          ],
+          "cinderfan-hit": [
+            {
+              "do": "roll",
+              "dice": "3d6",
+              "as": "d"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "d",
+              "target": "target",
+              "with": {
+                "type": "'fire'"
               }
             }
           ]

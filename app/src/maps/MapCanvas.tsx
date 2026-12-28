@@ -14,7 +14,7 @@ import { isLocked, isSecret, isTrap, startsOpen, typeDef, type MapDoc, type MapO
 import { areaRing, isArea, lineParts, moveHandle, shapeFromDrag, shapeFromPoints, shapeHandles, type ShapeTool } from '../engine/mapShape.ts'
 import type { SymbolId } from '../engine/gameSets.ts'
 import { portalJumps } from '../engine/mapRules.ts'
-import { fitView, gridLines, keepIn, markOf, panBy, pinchStep, visibleRange, zoomAt, type Paint, type View } from '../engine/mapView.ts'
+import { closeUp, fitView, gridLines, keepIn, markOf, panBy, pinchStep, visibleRange, zoomAt, type Paint, type View } from '../engine/mapView.ts'
 import { decodeRuns } from '../engine/runs.ts'
 import { baseColor, materialColor, shade, TextureBank } from './textures.ts'
 
@@ -545,6 +545,9 @@ export interface Spot {
   hexes: number[]
   /** What lies over the map, if anything does. */
   lid: HTMLElement | null
+  /** Zooms in on them, clear of `cap`, which lies over the top of the map (VTTER-372). */
+  close?: boolean
+  cap?: HTMLElement | null
   /** Told where the last hex is in the window, and how big a hex is there. */
   onAt?: (at: { x: number; y: number; size: number }) => void
 }
@@ -554,6 +557,9 @@ interface Props {
   whole?: boolean
   tokens?: MapToken[]
   tints?: HexTint[]
+  /** Called as a mouse passes over each new hex, and as a drag that began on one of `carry` reaches one, which moves those instead of the map (VTTER-372). */
+  onOver?: (hex: number, carried: boolean) => void
+  carry?: readonly number[]
   /** Hexes to keep in view, clear of whatever covers the bottom of the map, saying where the last of them is (VTTER-311). */
   spot?: Spot
   /** Tokens an arrow is drawn between: from the first to each of the rest (VTTER-240). */
@@ -600,7 +606,7 @@ function css(el: Element, name: string, fallback: string) {
 /** The height a whole map is fitted into: above your dice, where they lie along the bottom of the stage (VTTER-345, `--tray-fit`). */
 const clearOf = (el: Element | null, height: number) => height - Math.min(el ? parseFloat(css(el, '--tray-fit', '0')) || 0 : 0, height * 0.4)
 
-export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints, aimed, spot, whole = false }: Props) {
+export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints, onOver, carry, aimed, spot, whole = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [box, setBox] = useState({ width: 600, height: 420 })
@@ -629,6 +635,8 @@ export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid
   // While something lies over the map, what it is about is moved clear of it, and back once it goes unless the person moved the map.
   const spotKey = spot?.hexes.join(' ') ?? ''
   const lid = spot?.lid ?? null
+  const close = spot?.close ?? false
+  const cap = spot?.cap ?? null
   const unmoved = useRef<{ from: View; to: View } | null>(null)
   useEffect(() => {
     const el = wrap.current
@@ -639,7 +647,8 @@ export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid
     setView(v => {
       const base = unmoved.current?.to === v ? unmoved.current.from : v
       const at = spotKey.split(' ').map(h => hexCenter({ width: map.width, height: map.height }, Number(h), base.size))
-      const next = keepIn(base, at, frame.width, height)
+      const top = cap ? Math.min(cap.getBoundingClientRect().bottom - frame.top, height / 2) : 0
+      const next = close ? closeUp(base, { width: map.width, height: map.height }, spotKey.split(' ').map(Number), frame.width, top, clearOf(el, height)) : keepIn(base, at, frame.width, height)
       unmoved.current = { from: base, to: next }
       return next
     })
@@ -649,7 +658,7 @@ export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid
       unmoved.current = null
       return was.from
     })
-  }, [spotKey, lid, map.width, map.height])
+  }, [spotKey, lid, close, cap, map.width, map.height])
   const onAt = spot?.onAt
   useEffect(() => {
     const last = spotKey.split(' ').at(-1)
@@ -1360,9 +1369,11 @@ export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid
   }, [map, paint, view, box, selectedId, edgeTarget, order, gmShape, gridAlpha, mapId, draft, selectedObj, editing, tool, tokens, tints, aimed])
 
   // Pointers: one paints or pans, two pinch.
+  /** The hex a mouse was over last. */
+  const over = useRef<number | null>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<{
-    kind: 'pan' | 'paint' | 'pinch' | 'shape' | 'handle' | 'none'; startX: number; startY: number; moved: boolean; last: number | null
+    kind: 'pan' | 'paint' | 'pinch' | 'shape' | 'handle' | 'carry' | 'none'; startX: number; startY: number; moved: boolean; last: number | null
     /** For a dragged shape, where it started; for a handle, which one. */
     from?: Pt; handle?: number
   }>({ kind: 'none', startX: 0, startY: 0, moved: false, last: null })
@@ -1425,6 +1436,8 @@ export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid
       const k = shapeHandles(editing).findIndex(h => near(h, p))
       if (k >= 0) { gesture.current = { kind: 'handle', startX: p.x, startY: p.y, moved: false, last: null, handle: k }; return }
     }
+    const on = onOver && carry?.length && e.button === 0 ? hexAt(grid, p.x - view.x, p.y - view.y, view.size) : null
+    if (on !== null && carry!.includes(on)) { gesture.current = { kind: 'carry', startX: p.x, startY: p.y, moved: false, last: on }; return }
     const painting = (tool === 'paint' || tool === 'erase') && e.button === 0 && selectedId !== null
     gesture.current = { kind: painting ? 'paint' : 'pan', startX: p.x, startY: p.y, moved: false, last: null }
     if (painting) stroke(p.x, p.y)
@@ -1435,6 +1448,12 @@ export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid
     // With no button down, a polygon or wall line being clicked out follows the pointer to show the next side.
     if (!prev) {
       if (draft?.pts?.length) { const w = toWorld(local(e)); setDraft(d => (d ? { ...d, hover: w } : d)) }
+      if (onOver && e.pointerType === 'mouse') {
+        const p = local(e)
+        const hex = hexAt(grid, p.x - view.x, p.y - view.y, view.size)
+        if (hex !== null && hex !== over.current) onOver(hex, false)
+        over.current = hex
+      }
       return
     }
     const p = local(e)
@@ -1449,6 +1468,10 @@ export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid
     if (Math.hypot(p.x - g.startX, p.y - g.startY) > TAP_SLOP) g.moved = true
     if (g.kind === 'pan') setView(v => panBy(v, p.x - prev.x, p.y - prev.y))
     else if (g.kind === 'paint') stroke(p.x, p.y)
+    else if (g.kind === 'carry') {
+      const hex = hexAt(grid, p.x - view.x, p.y - view.y, view.size)
+      if (g.moved && hex !== null && hex !== g.last) { g.last = hex; onOver?.(hex, true) }
+    }
     else if (g.kind === 'shape' && g.from && (tool === 'rect' || tool === 'ellipse')) setDraft({ shape: shapeFromDrag(tool, g.from, toWorld(p), e.shiftKey) })
     else if (g.kind === 'handle' && g.handle !== undefined && editing) setDraft({ shape: moveHandle(editing, g.handle, toWorld(p)) })
   }
@@ -1459,7 +1482,7 @@ export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid
     pointers.current.delete(e.pointerId)
     if (pointers.current.size > 0) return
     if (g.kind === 'paint') onStrokeEnd()
-    if (g.kind === 'pan' && !g.moved && tool === 'select' && p) {
+    if ((g.kind === 'pan' || g.kind === 'carry') && !g.moved && tool === 'select' && p) {
       const hex = hexAt(grid, p.x - view.x, p.y - view.y, view.size)
       if (hex !== null) onPick(hex, toWorld(p), HANDLE_REACH / view.size)
     }

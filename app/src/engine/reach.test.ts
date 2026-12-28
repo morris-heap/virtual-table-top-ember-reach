@@ -1,6 +1,6 @@
 // Range and areas on the map (VTTER-240), on bands of a made-up game: nothing here is any one GameSet's.
 import { describe, expect, it } from 'vitest'
-import { covered, disc, type Field, ray, standing, whyNot, within } from './reach.ts'
+import { cone, covered, disc, type Field, ray, standing, whyNot, within } from './reach.ts'
 import { distance, neighbours } from './hex.ts'
 
 const grid = { width: 15, height: 15 }
@@ -50,6 +50,30 @@ describe('areas', () => {
     }
     expect(ray(grid, me, me, 5)).toEqual([])
     expect(ray(grid, at(7, 1), at(7, 0), 6)).toEqual([at(7, 0)])
+  })
+
+  it('widens a cone by one hex a row, as many whichever way it points, and never covers where it starts', () => {
+    const sizes = new Set<string>()
+    for (let hex = 0; hex < grid.width * grid.height; hex++) {
+      if (hex === me) continue
+      const cells = cone(grid, me, hex, 3, 60)
+      expect([1, 2, 3].map(n => cells.filter(c => distance(grid, me, c) === n).length)).toEqual([2, 3, 4])
+      expect(cells).not.toContain(me)
+      // It points at the hex picked, near enough to hold it.
+      if (distance(grid, me, hex) <= 3) expect(cells).toContain(hex)
+      sizes.add([...cells].sort().join())
+    }
+    expect(sizes.size).toBe(6)
+    expect(cone(grid, me, me, 3, 60)).toEqual([])
+  })
+
+  it('makes a cone wider by its angle and cuts it at the map\'s edge', () => {
+    expect(cone(grid, me, at(7, 4), 2, 180).length).toBeGreaterThan(cone(grid, me, at(7, 4), 2, 60).length)
+    expect(cone(grid, at(0, 0), at(0, 3), 3, 60).length).toBeLessThanOrEqual(9)
+    const aim = { reach: pole, shape: { kind: 'cone' as const, angle: 60 } }
+    // However far off the hex it is turned towards is, it goes as far as its reach.
+    expect(covered({ grid, ranges }, aim, me, at(14, 7))).toEqual({ cells: cone(grid, me, at(14, 7), pole.max, 60) })
+    expect(covered({ grid, ranges }, aim, me, me)).toHaveProperty('why')
   })
 
   it('refuses a burst centred out of range, a hex off the map and a line at yourself', () => {

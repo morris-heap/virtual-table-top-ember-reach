@@ -135,6 +135,8 @@ A table named `areas` is read by every `area`, so it must have the columns `para
 
 `map` also has a `label`, a `scale`, what slow ground costs (`movement`) and how tokens move (`pieces`).
 `pieces.enterBlank: false` keeps a player's move out of a hex with nothing drawn on it (VTTER-304); left out, it may enter.
+`pieces.measure` (VTTER-372) is the unit distances are written in and how much of it one hex is, such as `{ "unit": "ft", "hex": 5 }`. The `max` of each of
+`pieces.ranges`, and the `size` of a circle in `combat.aims`, are in that unit. Left out, they are in hexes.
 One flag in `pieces.marks` may say `out: true` (VTTER-306): a fight sets it on the token of an Entity its table's `removedWhen` took out of
 play, and clears it if the Entity comes back. `pieces.occupancy.out` is what such a token does to its hex: `fills` it (the default), lets a
 Move `pass`, or leaves it `free`.

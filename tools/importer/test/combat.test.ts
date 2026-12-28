@@ -158,7 +158,7 @@ describe('checkCombat', () => {
     })
     Object.assign(g.version.tables.drone.properties, { sting: { type: 'string', options } })
     Object.assign(g.version.actions, { flood: { many: {} } })
-    const aims = { unknown: 'nobody-knows', actions: { rally: { reach: 'reach' }, scuttle: { reach: 'sting' }, flood: { reach: "'long'", shape: 'burst', hexes: 1 } } as Record<string, object> }
+    const aims = { unknown: 'nobody-knows', actions: { rally: { reach: 'reach' }, scuttle: { reach: 'sting' }, flood: { reach: "'long'", shape: 'burst', size: 1 } } as Record<string, object> }
     Object.assign(g.combat, { aims })
     const sting = { field: 'sting', match: [{ id: 'long', examples: 'dart' }], default: 'close' }
     Object.assign(g.combat.foes.fields, { sting })
@@ -179,8 +179,11 @@ describe('checkCombat', () => {
     ['a reach nobody has', ({ aims }) => { aims.actions.rally = { reach: 'luck' } }, /reads what neither crew nor drone has/],
     ['a reach that is no formula', ({ aims }) => { aims.actions.rally = { reach: 'if(' } }, /rally\.reach/],
     ['an action the version hasn\'t got', ({ aims }) => { aims.actions.flee = {} }, /no action "flee"/],
-    ['an unknown shape', ({ aims }) => { aims.actions.flood = { reach: "'long'", shape: 'cone' } }, /shape: is one of/],
-    ['a burst with no size', ({ aims }) => { aims.actions.flood = { reach: "'long'", shape: 'burst' } }, /hexes: is a burst's size/],
+    ['an unknown shape', ({ aims }) => { aims.actions.flood = { reach: "'long'", shape: 'blob' } }, /shape: is one of/],
+    ['a burst with no size', ({ aims }) => { aims.actions.flood = { reach: "'long'", shape: 'burst' } }, /size: is a burst's size/],
+    ['a cone with no angle', ({ aims }) => { aims.actions.flood = { reach: "'long'", shape: 'cone' } }, /angle: is how many degrees/],
+    ['a cone too narrow to hold a hex', ({ aims }) => { aims.actions.flood = { reach: "'long'", shape: 'cone', angle: 20 } }, /from 60 to 180/],
+    ['a cone with no length', ({ aims }) => { aims.actions.flood = { shape: 'cone', angle: 60 } }, /how far the cone runs/],
     ['a line with no length', ({ aims }) => { aims.actions.flood = { shape: 'line' } }, /how far the line runs/],
     ['an area for an action with one target', ({ aims }) => { aims.actions.rally = { reach: 'reach', shape: 'around' } }, /many targets/],
     ['a match on no option of the property', ({ sting }) => { sting.match = [{ id: 'orbit', examples: 'dart' }] }, /match: "orbit" is no option/],

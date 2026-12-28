@@ -1,4 +1,4 @@
-# Emberreach — Spark Catalogue (v0.8)
+# Emberreach — Spark Catalogue (v0.9)
 
 > First pass. All numbers are placeholders until playtesting. Rules for using Sparks are in the Core Rules, §10.
 
@@ -21,7 +21,7 @@ and the VTT can check them. Price each effect from the menu below, then keep it 
 | | Extreme | 2 |
 | **Targets** | One creature or object | 0 |
 | | Each extra target | 1 |
-| | Every foe in one zone, or a line out to Far | 2 |
+| | Every foe in one zone, in a cone out to Near, or in a line out to Far | 2 |
 | **Damage** | Each damage die (d8 for one target, d6 for several) | 1 |
 | **Healing** | Each 1d6 Grit recovered (add the Spark's Attribute for free) | 1 |
 | | Remove 1 Wound | 3 |
@@ -604,7 +604,7 @@ you are determined enough.
 - **Lockjaw** (Action, 2 Ember): Spark Test vs the Defense of a foe in Reach. On a hit, 2d6 damage and it's Grabbed
   in your teeth (escape DC 10 + your Might + stage). While you hold it, neither of you can be moved.
 - **Splinters** (Action, 2 Ember): spit a mouthful of chewed shrapnel. One Spark Test against the Defense of every
-  foe in a line out to Near; each one you beat takes 2d6 damage.
+  foe in a cone out to Near; each one you beat takes 2d6 damage.
 
 ### Ignited Feat: the Long Hunger
 

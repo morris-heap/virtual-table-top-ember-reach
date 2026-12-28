@@ -67,6 +67,7 @@ let doors = async () => {}
 let moves = async () => {}
 /** Kept for last too: rounds of a fight draw many cards. */
 let rounds = async () => {}
+let shapes = async () => {}
 
 /** The GM starts the Game's adventure (VTTER-230), which opens its first scene. A version from before that is brought to the same place by hand. */
 async function begin(live, sceneId) {
@@ -524,6 +525,25 @@ for (const [index, set] of gameSets().entries()) {
     }
     await send('player', 'PUT', `/characters/${who}`, sheets[1])
   }
+  // And an action of each shape that is set down on the map (VTTER-372), for their other character, who knows one of each. A
+  // version without a shape has no picture of it.
+  if (set.id === defaultSet) shapes = async () => {
+    if (!out.aimMap) return
+    const { combat, version: { actions } } = data('gamesets/fights.json').gameSets[set.id]
+    // The list of named rows that grants them, such as `spells` for what a `spell` grants, and someone who has one.
+    const [key, { sheet: field } = {}] = Object.entries(combat.characters.fields).find(([, f]) => f.slug && f.path === 'name') ?? []
+    const caster = sheets.find(s => s[field]?.length)
+    if (!caster) return
+    out.shapes = {}
+    for (const [id, { shape }] of Object.entries(combat.aims?.actions ?? {})) {
+      const [by, name] = Object.entries(Object(actions[id]?.grantedBy))[0] ?? []
+      if (by && key.startsWith(by) && shape && shape !== 'around') out.shapes[shape] ??= name
+    }
+    const [, who] = characters.player
+    await send('player', 'PUT', `/characters/${who}`, { ...caster, [field]: Object.values(out.shapes).map(name => ({ ...caster[field][0], name })) })
+    await make(out, 'shaping', async id => { await ontoTheirTurn(out, id, 'Where it lands', undefined, who) })
+    await send('player', 'PUT', `/characters/${who}`, sheets[1])
+  }
   // And a round as it starts (VTTER-360): a player who rolls for their hand, beside a foe with a card up its sleeve, and one whose
   // hand is drawn for them, in the round after the first. In a version from before that, somebody has to press each step.
   if (set.id === defaultSet) rounds = async () => {
@@ -622,6 +642,7 @@ for (const step of last) await step()
 await doors()
 await moves()
 await rounds()
+await shapes()
 
 // One more character of the GM's, who carries what the sheet's own tables list and attacks with it (VTTER-357): one attack
 // in each grip, one with a number typed over, one nobody has to carry anything for and one written by hand. A version from

@@ -94,6 +94,7 @@ seeing only what is theirs to see: never a foe's hidden cards, a foe's numbers o
   and the hexes of the fighters whose token this member may see. The API builds it for each member, so a view and a refusal
   can't tell of a hidden token. An action's `aims` rule says how far it goes and what area it covers. A request names a `hex` for an area,
   and the API works out who is in it. `aimed` keeps who the last action was aimed at until the turn moves on.
+  Since VTTER-372 an area may be a cone, sizes are in the GameSet's own measure, and `Field.hex` turns them into hexes.
 - *Built 2026-12-23 (VTTER-262):* **a view carries the turns left in the round** (`order`), worked out by the engine for whichever
   turn order it runs, with a card the member may not see face down and a sleeved one left out. **Fighters are joined to the
   tokens on the stage map** (`api/src/fight-tokens.ts`), kept in the fight by map and joined again when a fight starts, the

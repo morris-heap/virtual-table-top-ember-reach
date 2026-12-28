@@ -4,7 +4,25 @@
 /** The movement kinds the app can measure. Another kind reads fine, but only the GM can move tokens with it. */
 export const MOVEMENT_KINDS = ['hex'] as const
 
-export interface RangeBand { id: string; label: string; /** The farthest it reaches, in hexes. 0 is the same hex. */ max: number; /** Shown beside the label, such as who can reach that far. */ note?: string }
+export interface RangeBand {
+  id: string; label: string
+  /** The farthest it reaches, in hexes. 0 is the same hex. */
+  max: number
+  /** The same in the GameSet's own measure, such as "10 ft", where it has one. */
+  size?: string
+  /** Shown beside the label, such as who can reach that far. */
+  note?: string
+}
+/**
+ * What distances are written in (VTTER-372): the unit's short name and how much of it one hex is. Sizes are kept in it, so they mean the
+ * same on another grid or none; hexes are only how today's maps count them.
+ */
+export interface Measure { unit: string; hex: number }
+
+/** A band by name, with how far it is where the GameSet measures that. */
+export const bandName = (b: Pick<RangeBand, 'label' | 'size'>): string => (b.size ? `${b.label} (${b.size})` : b.label)
+/** How many hexes a size is, whole ones only. A GameSet with no measure counts in hexes. */
+export const hexesIn = (measure: { hex?: number } | undefined, size: number): number => Math.floor(size / (measure?.hex ?? 1))
 export interface Mark {
   id: string
   label: string
@@ -31,6 +49,8 @@ export interface PieceRules {
   speed: string
   /** Which list of the adventure holds the name an Entity's `ref` points into, by the `ref` field. */
   names: Record<string, 'enemies' | 'npcs'>
+  /** What distances are written in. Without it, they are in hexes. */
+  measure?: Measure
   /** Nearest first. */
   ranges: RangeBand[]
   marks: Mark[]
@@ -58,11 +78,14 @@ export function readPieceRules(raw: unknown): PieceRules {
       return { ...row, id: row.id as string, label: word(row.label, `${at}.${String(row.id)}.label`) }
     })
   }
+  const m = r.measure as Record<string, unknown> | undefined
+  if (m !== undefined && (!m || typeof m !== 'object' || typeof m.hex !== 'number' || !Number.isInteger(m.hex) || m.hex < 1)) bad('measure needs hex, how much one hex is, a whole number')
+  const measure = m && { unit: word(m.unit, 'measure.unit'), hex: m.hex as number }
   const ranges = rows(r.ranges, 'ranges').map((row) => {
     const max = (row as Record<string, unknown>).max
     if (typeof max !== 'number' || !Number.isInteger(max) || max < 0) bad(`ranges.${row.id}.max must be a whole number`)
     const note = (row as Record<string, unknown>).note
-    return { id: row.id, label: row.label, max: max as number, ...(note === undefined ? {} : { note: word(note, `ranges.${row.id}.note`) }) }
+    return { id: row.id, label: row.label, max: hexesIn(measure, max as number), ...(measure ? { size: `${max as number} ${measure.unit}` } : {}), ...(note === undefined ? {} : { note: word(note, `ranges.${row.id}.note`) }) }
   })
   if (ranges.some((b, i) => i > 0 && b.max <= ranges[i - 1].max)) bad('ranges must run from nearest to farthest')
   const marks = rows(r.marks ?? [], 'marks').map((row) => {
@@ -84,5 +107,5 @@ export function readPieceRules(raw: unknown): PieceRules {
   const d = r.doors as Record<string, unknown> | undefined
   if (d !== undefined && (!d || typeof d !== 'object' || !Number.isInteger(d.reach) || (d.reach as number) < 1)) bad('doors.reach must be a whole number, 1 or more')
   const doors = d && { reach: d.reach as number, tryLock: word(d.tryLock, 'doors.tryLock') }
-  return { ...(doors ? { doors } : {}), enterBlank: enterBlank as boolean, occupancy: { shared: o.shared as boolean, pass: o.pass as Occupancy['pass'], out: out as Occupancy['out'] }, movement: word(r.movement, 'movement'), speed: word(r.speed, 'speed'), names: names as PieceRules['names'], ranges, marks }
+  return { ...(doors ? { doors } : {}), ...(measure ? { measure } : {}), enterBlank: enterBlank as boolean, occupancy: { shared: o.shared as boolean, pass: o.pass as Occupancy['pass'], out: out as Occupancy['out'] }, movement: word(r.movement, 'movement'), speed: word(r.speed, 'speed'), names: names as PieceRules['names'], ranges, marks }
 }

@@ -57,6 +57,7 @@
     "bless",
     "blink",
     "calm",
+    "cinderfan",
     "ember-bolt",
     "reach-lance",
     "mend-wounds",
@@ -611,6 +612,28 @@
       ],
       "grantedBy": {
         "spell": "Shatter"
+      }
+    },
+    "cast-cinderfan": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 2
+        },
+        "overdraw": "gutter-one"
+      },
+      "effect": "cinderfan",
+      "traits": [
+        "cast",
+        "arcane"
+      ],
+      "grantedBy": {
+        "spell": "Cinderfan"
       }
     },
     "cast-binding-glyph": {

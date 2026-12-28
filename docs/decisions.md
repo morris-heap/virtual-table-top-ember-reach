@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-28 | [Cones, and distances in feet (VTTER-372)](decisions/2026-12-28-cones-and-feet.md) | Core rules v0.46. A hex is 5 ft. Sizes are kept in the GameSet's measure, never in hexes. Lines and cones start at the token. An area shows its hexes before it is set down. |
 | 12-28 | [The step limit counts for each target (VTTER-359)](decisions/2026-12-28-steps-for-each-target.md) | An action aimed at many may take 200 steps for each target, and 200 before and after them. Any other still has 200 in all. |
 | 12-28 | [Foes play with open hands (VTTER-360)](decisions/2026-12-28-foes-open-hands.md) | Core rules v0.45. Every hand is face up to the whole table; only a sleeved card is hidden. Foe groups can't pass cards. |
 | 12-28 | [Combat runs itself (VTTER-360)](decisions/2026-12-28-combat-runs-itself.md) | Rounds and fights end by themselves, or when the GM says. Each player's hand is rolled for or drawn for them. Foes' cards are open; a sleeved one never is. All of it is the GameSet's. |

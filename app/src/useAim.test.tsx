@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FightView, LiveView } from './api/types.ts'
-import { pieceRulesOf } from './engine/pieces.ts'
+import { bandName, pieceRulesOf } from './engine/pieces.ts'
 import { FightMoves } from './FightTracker.tsx'
 import { mapAgainst, mapAim, mapPlace, sender, useAim, type Action } from './useAim.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
@@ -12,11 +12,12 @@ afterEach(cleanup)
 const grid = { width: 12, height: 12 }
 const hex = (col: number, row: number) => row * grid.width + col
 const { ranges } = pieceRulesOf('emberreach')!
-const [close, , far] = ranges as [typeof ranges[0], typeof ranges[0], typeof ranges[0]]
+const [close, near, far] = ranges as [typeof ranges[0], typeof ranges[0], typeof ranges[0]]
 const action = (more: Partial<Action> & { action: string }): Action => ({ entity: 'ana', label: more.action, targets: null, many: false, anyTime: false, ...more })
 const ACTIONS = [
-  action({ action: 'Strike', rangeName: close.label, targets: ['rat-1', 'rat-3'], far: [{ id: 'rat-2', why: 'Too far away' }], unsure: ['rat-3'] }),
-  action({ action: 'Boom', rangeName: far.label, targets: ['rat-1', 'rat-2', 'rat-3'], many: true, unsure: ['rat-3'], area: { kind: 'burst', hexes: 1, reach: far.id } }),
+  action({ action: 'Strike', rangeName: bandName(close), targets: ['rat-1', 'rat-3'], far: [{ id: 'rat-2', why: 'Too far away' }], unsure: ['rat-3'] }),
+  action({ action: 'Boom', rangeName: bandName(far), targets: ['rat-1', 'rat-2', 'rat-3'], many: true, unsure: ['rat-3'], area: { kind: 'burst', hexes: 1, reach: far.id } }),
+  action({ action: 'Fan', rangeName: bandName(near), targets: ['rat-1', 'rat-2'], many: true, area: { kind: 'cone', angle: 60, reach: near.id } }),
   action({ action: 'Rest' }),
   action({ action: 'Curse', rangeName: null, targets: ['rat-1', 'rat-2', 'rat-3'], many: true }),
 ]
@@ -45,6 +46,10 @@ function Table({ change, picked = null }: { change: Live['change']; picked?: str
       {map && ['e:1', 'e:2'].map(t => <button key={t} type="button" onClick={() => map.onToken(t)}>tap {t}</button>)}
       {map && <button type="button" onClick={() => map.onHex(hex(5, 4))}>tap between</button>}
       {map && <button type="button" onClick={() => map.onHex(hex(0, 0))}>tap the corner</button>}
+      {map && <button type="button" onClick={() => map.onOver?.(hex(5, 4), false)}>point between</button>}
+      {map && <button type="button" onClick={() => map.onOver?.(hex(5, 9), false)}>point behind</button>}
+      {map && <button type="button" onClick={() => map.onOver?.(hex(5, 9), true)}>drag behind</button>}
+      {map && <button type="button" onClick={() => map.onOver?.(hex(5, 6), false)}>point at Ana</button>}
     </>
   )
 }
@@ -86,7 +91,7 @@ describe('aiming an action', () => {
     click('Boom')
     expect(screen.getByRole('button', { name: 'Go' })).toBeDisabled()
     click('tap between')
-    expect(map()).toMatchObject({ says: 'Boom catches Rat 1, Rat 2.', marks: { 'e:1': 'picked', 'e:2': 'picked' }, cells: 7 })
+    expect(map()).toMatchObject({ says: 'It catches Rat 1, Rat 2.', marks: { 'e:1': 'picked', 'e:2': 'picked' }, cells: 7 })
     expect(screen.getByText('Catches Rat 1, Rat 2.')).toBeInTheDocument()
     click('tap the corner')
     expect(map().says).toMatch(`reaches ${far.label}`)
@@ -95,6 +100,39 @@ describe('aiming an action', () => {
     click(/Rat 3/)
     click('Go')
     expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'ana', action: 'Boom', hex: hex(5, 4), targets: ['rat-3'] } })
+  })
+
+  it('shows an area before it is set down, on the nearest it could catch, and follows the pointer until then', () => {
+    const change = setUp()
+    click('Boom')
+    expect(map()).toMatchObject({ says: expect.stringContaining('tap a hex to set it down. It catches Rat 1.'), cells: 7, marks: { 'e:1': 'picked' } })
+    click('point between')
+    expect(map().marks).toEqual({ 'e:1': 'picked', 'e:2': 'picked' })
+    click('point behind')
+    expect(map().marks).toEqual({})
+    // Nothing can go until it is set down.
+    expect(screen.getByRole('button', { name: 'Go' })).toBeDisabled()
+    click('tap between')
+    click('point behind')
+    expect(map().marks).toEqual({ 'e:1': 'picked', 'e:2': 'picked' })
+    click('drag behind')
+    expect(map().marks).toEqual({})
+    click('tap between')
+    click('Go')
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'ana', action: 'Boom', hex: hex(5, 4), targets: [] } })
+  })
+
+  it('turns a cone from whoever acts, and keeps its direction while the pointer is over them', () => {
+    const change = setUp()
+    click('Fan')
+    expect(map()).toMatchObject({ says: expect.stringContaining('Fan: turn it, then tap a hex to set it down. It catches Rat 1.'), cells: 5 })
+    click('point behind')
+    expect(map()).toMatchObject({ cells: 5, marks: {} })
+    click('point at Ana')
+    expect(map()).toMatchObject({ cells: 5, marks: {} })
+    click('tap between')
+    click('Go')
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'ana', action: 'Fan', hex: hex(5, 4), targets: [] } })
   })
 
   it('centres an area on someone from the list', () => {
@@ -127,7 +165,7 @@ describe('aiming an action', () => {
     // An area starts on them, and still waits to go.
     fireEvent.click(list.getByRole('button', { name: 'Boom' }))
     expect(change).not.toHaveBeenCalled()
-    expect(map().says).toBe('Boom catches Rat 2.')
+    expect(map().says).toBe('It catches Rat 2.')
     cleanup()
     const now = setUp('e:1')
     fireEvent.click(within(screen.getByRole('group', { name: 'Against Rat 1' })).getByRole('button', { name: 'Strike' }))

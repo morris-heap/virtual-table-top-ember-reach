@@ -57,7 +57,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   `party` in `character.json`.
 - **`map.json`** (VTTER-141) is a GameSet's map vocabulary: its object types (each of one of the app's six kinds), properties and
   what each does (an effect kind, `modifier` included), what its materials do, its Entity types (`combat`, `ref`) and the
-  generators it offers, the Dungeon's room plan included, and its `pieces` (VTTER-112: range bands, whether tokens share a hex, whether a player may enter a blank one (`enterBlank`), how near a player's character must be to work a door and what trying its lock is called (`doors`, VTTER-209), the sheet value a
+  generators it offers, the Dungeon's room plan included, and its `pieces` (VTTER-112: range bands, the unit they are written in and how much of it a hex is (`measure`, VTTER-372), whether tokens share a hex, whether a player may enter a blank one (`enterBlank`), how near a player's character must be to work a door and what trying its lock is called (`doors`, VTTER-209), the sheet value a
   character moves by and the marks a token can carry, one of which may say its token is `out` of play (VTTER-306); without it a stage map shows no tokens). `typeDef` and the rest take the map's GameSet as an argument: pass it, never assume one.
   Give a type a `texture` or `symbol` the app has, or neither, and it is drawn like its material. **Never remove or rename a type id**, because
   saved maps use it: mark it `retired`. `app/src/engine/mapGolden.test.ts` holds each seed to the map it has always made.
@@ -85,7 +85,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   `data/gamesets/fights.json`, which the API imports, and the app only as a lazy chunk for the sheet's practice roll. VTTER-89 added three parts:
   `characters.attacks` (how each attack written on a sheet becomes a weapon row; the sheet's numbers win, with a warning; `linked` finds the row of one made from equipment), `correct` (values
   the GM may put right) and `practice` (the roll a player tries from the sheet). `npm run gameset -- check` checks it. **`aims`** (VTTER-240) says how
-  far each action goes and the area it covers. An action left out is never held to a range. `arrivals` (VTTER-353) says whether
+  far each action goes and the area it covers: a `burst` (a circle of a `size`), `around` its user, or a `line` or a `cone` (of an `angle`) from its user (VTTER-372). Sizes are in the map's `measure`, never hexes. An action left out is never held to a range. `arrivals` (VTTER-353) says whether
   someone added to a fight acts from the `next-round`, as when it is left out, or in `this-round`. `byItself` (VTTER-360) says what happens with nobody pressing anything: `rounds` end once spent, the fight ends (`end`), and `draws` says for each Side whether
   its hands are drawn `always` or by each player's `choice`; what it leaves out is done by hand. `turns` says what a
   turn has to spend, which ends it once nothing left can be used, the any-time actions it waits for or shows beside a target, and the action a

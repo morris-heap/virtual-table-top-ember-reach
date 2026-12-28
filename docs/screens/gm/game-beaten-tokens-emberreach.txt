@@ -47,7 +47,7 @@
         - list "Tokens":
           - listitem:
             - button "Bram Ashguard"
-            - text: Near
+            - text: Near (10 ft)
           - listitem:
             - button "Bloatmice" [pressed]
             - text: Defeated

@@ -24,7 +24,7 @@
         - button "Zoom in": +
         - button "Zoom out": −
         - button "Fit"
-      - status: "Attack: tap who it is aimed at. Range: Reach."
+      - status: "Attack: tap who it is aimed at. Range: Reach (5 ft)."
       - button "Cancel"
       - group: Tokens (4)
       - text: Foes on every side

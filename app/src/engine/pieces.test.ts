@@ -249,6 +249,9 @@ describe('range', () => {
   it('refuses a block the app could not use', () => {
     const good = map.pieces
     expect(() => readPieceRules({ ...good, ranges: [...good.ranges].reverse() })).toThrow(/nearest/)
+    // Ranges written in a measure are counted in whole hexes, and say how far they are (VTTER-372).
+    expect(readPieceRules({ ...good, measure: { unit: 'm', hex: 2 }, ranges: [{ id: 'hug', label: 'Hugging', max: 5 }] }).ranges).toEqual([{ id: 'hug', label: 'Hugging', max: 2, size: '5 m' }])
+    expect(() => readPieceRules({ ...good, measure: { unit: 'm', hex: 0 } })).toThrow(/measure/)
     expect(() => readPieceRules({ ...good, marks: [{ id: 'x', label: 'X', type: 'dial' }] })).toThrow(/flag or link/)
     expect(() => readPieceRules({ ...good, names: { foe: 'monsters' } })).toThrow(/enemies or npcs/)
     expect(() => readPieceRules({ ...good, speed: undefined })).toThrow(/speed/)

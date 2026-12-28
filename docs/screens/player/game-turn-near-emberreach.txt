@@ -48,13 +48,13 @@
             - text: Acting now
           - listitem:
             - button "Bloatmice 1" [pressed]
-            - text: Reach
+            - text: Reach (5 ft)
           - listitem:
             - button "Bloatmice 2"
-            - text: Reach
+            - text: Reach (5 ft)
           - listitem:
             - button "Bloatmice 3"
-            - text: Far
+            - text: Far (20 ft)
       - text: Foes on every side
     - group "Your dice":
       - button "Add a d4": d4
@@ -103,8 +103,8 @@
       - text: Bring a character to this Game
       - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
         - option "No character"
-        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
         - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
+        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
       - text: Only you can change this. The rest of the table sees it read-only.
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
