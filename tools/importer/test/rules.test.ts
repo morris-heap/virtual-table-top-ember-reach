@@ -199,6 +199,17 @@ describe('a rule', () => {
     expect(checkRule({ uses: ['prone'], ...step({ do: 'apply', condition: 'prone', until }) }, { checks: ['attack'] }).problems).toEqual([])
   })
 
+  it('ends a condition at the end of its holder\'s next turn, which is no event a handler hears (VTTER-359)', () => {
+    expect(problems({ uses: ['prone'], ...step({ do: 'apply', condition: 'prone', until: 'end-of-next-turn' }) })).toBe('')
+    expect(problems({ handlers: [{ on: 'end-of-next-turn', apply: [{ do: 'note', text: 'Never.' }] }] })).toMatch(/no event "end-of-next-turn"/)
+  })
+
+  it('takes an action aimed at its user too, and nothing but true for it', () => {
+    const own = (self: unknown) => problems({ actions: { rest: { grantedBy: 'basic', self, steps: [{ do: 'note', text: 'Rest.', target: 'target' }] } } })
+    expect(own(true)).toBe('')
+    expect(own('yes')).toMatch(/self is true, or left out/)
+  })
+
   it('refuses rolled: for a roll the game has no DiceCheck for', () => {
     expect(problems({ uses: ['prone'], ...step({ do: 'apply', condition: 'prone', until: 'rolled:attack' }) })).toMatch(/no event "rolled:attack"/)
   })

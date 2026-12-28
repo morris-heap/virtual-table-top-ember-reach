@@ -66,8 +66,11 @@ export interface SetupRule { game: string; label: string; options: Record<string
 export interface ByHandRule { game: string; label: string }
 /** Holds while a game value is this. */
 export interface WhenGame { game: string; is: string }
-/** `when` shows the value only while that game value is so. */
-export interface ShowRule { value: string; of?: string; label: string; column?: string; gmOnly?: boolean; when?: WhenGame }
+/**
+ * `when` shows the value only while that game value is so. `knows` is a condition (VTTER-359): a player is sent the value only while
+ * a character of theirs has it, and never of a fighter whose token they can't see.
+ */
+export interface ShowRule { value: string; of?: string; label: string; column?: string; gmOnly?: boolean; when?: WhenGame; knows?: string }
 
 
 /** One number an attack line writes, such as `1d8 + 2`: the column it is in and the formula for what the rules give. */
@@ -160,6 +163,8 @@ export interface TurnRule {
   beside?: { label: string; value: string; options: { action: string; label: string; is: string }[] }
   /** The action a player takes by moving their token on the map (VTTER-307). Without one, a token's move costs nothing. */
   move?: string
+  /** The value added to how far their token goes in one Move, which may be less than nothing (VTTER-359). */
+  stride?: string
   /** The action a character takes by trying a lock on the map (VTTER-209). Without one, trying costs nothing. */
   unlock?: string
 }
@@ -430,7 +435,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   for (const [table, raw] of Object.entries(object(file.turns ?? {}, 'turns'))) {
     const at = `turns.${table}`
     if (tables[table]?.object !== 'entity') say(at, `"${table}" is no Entity table of the version`)
-    const rule = object(raw, at, ['spend', 'also', 'waitFor', 'beside', 'move', 'unlock', 'groups', 'needs'])
+    const rule = object(raw, at, ['spend', 'also', 'waitFor', 'beside', 'move', 'stride', 'unlock', 'groups', 'needs'])
     const named = (key: 'spend' | 'also') => list(rule[key] ?? [], `${at}.${key}`).map((s, n) => {
       const spend = object(s, `${at}.${key}.${n}`, key === 'spend' ? ['value', 'label', 'extra'] : ['value', 'label'])
       prop(table, spend.value, `${at}.${key}.${n}.value`)
@@ -477,6 +482,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
         text(option.is, `${where}.is`)
       })
     }
+    if (rule.stride !== undefined) prop(table, rule.stride, `${at}.stride`)
     for (const key of ['move', 'unlock'] as const) {
       if (rule[key] === undefined) continue
       action(rule[key], `${at}.${key}`)
@@ -518,10 +524,14 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   for (const [table, rules] of Object.entries(object(file.show, 'show'))) {
     if (tables[table]?.object !== 'entity') say(`show.${table}`, `"${table}" is no Entity table of the version`)
     list(rules, `show.${table}`).forEach((raw, n) => {
-      const r = object(raw, `show.${table}.${n}`, ['value', 'of', 'label', 'column', 'gmOnly', 'when'])
+      const r = object(raw, `show.${table}.${n}`, ['value', 'of', 'label', 'column', 'gmOnly', 'when', 'knows'])
       prop(table, r.value, `show.${table}.${n}.value`)
       if (r.of !== undefined) prop(table, r.of, `show.${table}.${n}.of`)
       text(r.label, `show.${table}.${n}.label`)
+      if (r.knows !== undefined) {
+        if (!conditions.includes(String(r.knows))) say(`show.${table}.${n}.knows`, `"${String(r.knows)}" is no condition`)
+        if (r.gmOnly !== undefined) say(`show.${table}.${n}.gmOnly`, 'is for a value no player is sent, whatever they know')
+      }
       if (r.when !== undefined) {
         const w = object(r.when, `show.${table}.${n}.when`, ['game', 'is'])
         game(w.game, `show.${table}.${n}.when.game`)

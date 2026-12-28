@@ -42,7 +42,7 @@ Any step may also have:
 |---|---|
 | `target` | Who it happens to: `self`, `target`, `within N`, `side`, `all`, `group:<type>` (`self`'s group of that type, once), `game`, or `condition` (the condition whose handler started the effect). Default `self`. `within N` leaves out `self` |
 | `when` | Do the step only if this formula is true |
-| `until` | For `apply`: the event that ends it |
+| `until` | For `apply`: the event that ends it, or `end-of-next-turn` |
 | `as` | For `roll`, `ask` and `set`: keep the result as a local value for the rest of the effect, never on an Entity |
 
 Named effects such as "damage" are tables in the GameSet, not built into the app. Emberreach's damage uses Grit and

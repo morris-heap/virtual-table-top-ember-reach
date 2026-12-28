@@ -1,8 +1,13 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.40",
+  "version": "0.35.41",
   "notes": [
-    { "about": ["section.sheet", "section.screen"], "text": "Your Game keeps track of failed death rolls, as it does your Grit and Ember. Their box is gone from the character sheet, which shows none failed until you are in a Game." }
+    { "about": ["section.combat", "action.ladle", "action.taste", "action.waft-back", "action.pocket", "action.safekeeping", "action.warmth", "action.snap", "action.chew", "action.grip", "action.honey"], "text": "All nine Sparks' Tricks work in a fight now, not Threadweave's alone. Yours are listed with your Fast action or your Reaction, and one that only the story can settle says what it does for the table to apply." },
+    { "about": ["action.reek", "action.waft", "action.emberblood", "action.eat-wood", "effect.stink"], "text": "Reek and Waft give a Peril to whoever they catch, friends included. Emberblood and a good armful of wood heal you, once a scene each, and Emberblood can heal an ally instead." },
+    { "about": ["action.carapace", "action.claw-strike", "condition.carapace", "formula.clawsOut", "character.heldDie", "effect.attack", "effect.dodge"], "text": "With Carapace out you have +1 Dodge, your unarmed attacks deal d8, and Claw strike attacks with your claws whatever you are holding." },
+    { "about": ["action.redline", "action.lull", "condition.redline", "condition.lulled", "action.move", "formula.redlining", "formula.painless", "character.stride", "effect.will", "effect.save", "effect.test", "effect.death-roll", "effect.snare-net-roll", "effect.volley-roll"], "text": "Redline lengthens your Move by a zone and takes away the Peril of your Wounds until the end of your next turn. Lull shortens a creature's Move by one. The map marks how far you can go." },
+    { "about": ["action.read-the-room", "condition.reading", "foe.looks"], "text": "Read the Room shows you, and nobody else, roughly how hurt each foe you can see is until the end of your turn." },
+    { "about": ["condition.cinnabar"], "text": "Cinnabar's extra zone now counts when you move your token on the map." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -15,7 +20,10 @@
     "foePeril": "if(has(actor, shaken), 1, 0) + if(has(actor, blinded), 1, 0) + if(has(actor, mocked), 1, 0) + if(has(actor, holy-ground), 1, 0) + if(has(actor, taunted) and actor.taunter != self, 1, 0)",
     "mineralsHeld": "if(has(sulfur), 1, 0) + if(has(slate), 1, 0) + if(has(cinnabar), 1, 0) + if(has(rootstone), 1, 0) + if(has(wakeglass), 1, 0) + if(has(hushstone), 1, 0) + if(has(stillsalt), 1, 0)",
     "threadsCut": "has(countered) or has(aflame)",
-    "canSwallow": "count(minerals, 'marrowsalt') > 0 or count(minerals) > mineralsHeld"
+    "canSwallow": "count(minerals, 'marrowsalt') > 0 or count(minerals) > mineralsHeld",
+    "redlining": "has(redline) and not has(countered)",
+    "clawsOut": "has(carapace) and not has(countered)",
+    "painless": "has(surging) or has(stillsalt) or redlining"
   },
   "properties": {
     "gmStyle": {"type":"string","options":["storyteller","dice"],"default":"storyteller"},
@@ -231,7 +239,7 @@
         "extraDice": {"type":"int","min":0,"default":0,"live":true},
         "bonusDice": {"type":"int","min":0,"default":0,"live":true},
         "searing": {"type":"boolean","default":false},
-        "heldDie": {"type":"formula","value":"if(twoHanded, weapon.twoHandedDie, weapon.die)"},
+        "heldDie": {"type":"formula","value":"if(clawsOut and weapon.bareHands and (weapon.die == 'd1' or weapon.die == 'd4' or weapon.die == 'd6'), 'd8', if(twoHanded, weapon.twoHandedDie, weapon.die))"},
         "minerals": {"type":"table","table":"minerals","default":[]},
         "struck": {"type":"string","default":"","live":true},
         "struckFoe": {"type":"string","default":"","live":true},
@@ -276,6 +284,7 @@
         "numb": {"type":"int","min":0,"default":0,"live":true},
         "numbTurns": {"type":"int","min":-1,"default":0,"live":true},
         "numbness": {"type":"formula","value":"if(numbTurns != 0, numb, 0)"},
+        "stride": {"type":"formula","value":"if(has(cinnabar), 1, 0) + if(redlining, 1, 0) - if(has(lulled), 1, 0)"},
         "netRoll": {"type":"int","default":0,"live":true},
         "netNatural": {"type":"int","default":0,"live":true},
         "netBest": {"type":"string","default":"","live":true},
@@ -593,6 +602,7 @@
         "moves": {"type":"int","min":0,"default":1,"live":true},
         "grit": {"type":"int","min":0,"live":true},
         "maxGrit": {"type":"int","min":0,"default":0},
+        "looks": {"type":"formula","value":"if(maxGrit == 0, 'Hard to tell', if(grit >= maxGrit, 'Unhurt', if(grit * 2 > maxGrit, 'Hurt', 'Badly hurt')))"},
         "phase": {"type":"int","min":1,"max":2,"default":1,"live":true},
         "big": {"type":"boolean","default":false,"live":true},
         "bigState": {"type":"string","default":"","live":true},
@@ -680,7 +690,11 @@
     "rootstone": {},
     "wakeglass": {},
     "hushstone": {"modifiers":[{"on":"will","op":"add","value":2}]},
-    "stillsalt": {}
+    "stillsalt": {},
+    "carapace": {"modifiers":[{"on":"dodge","op":"add","value":1,"when":"clawsOut"}]},
+    "redline": {},
+    "reading": {},
+    "lulled": {}
   },
   "effects": {
     "stoke": [
@@ -800,7 +814,7 @@
       {"do":"set","property":"allInBlue","value":0,"when":"allInBlue > 0"}
     ],
     "attack": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', attackAttribute)) - if(weapon.skill == 'Ranged' and not ally, numbness, 0)"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', attackAttribute)) - if(weapon.skill == 'Ranged' and not ally, numbness, 0)"},
       {"do":"set","as":"net","value":"net + if(has(target, prone), if(weapon.skill == 'Melee', 1, -1), 0) + if(has(hidden), 1, 0) - if(has(blinded), 1, 0) + if(has(target, quarry) and signature == 'quarry', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"attack","as":"r","by":"player"},
@@ -826,7 +840,7 @@
       {"do":"set","as":"glancing","value":"glancing and clean != 'clean'"},
       {"do":"set","as":"doubled","value":"if(hit and bet == 'red' and not glancing, if(critical, 3, 2), if(critical, 2, 1))"},
       {"do":"set","as":"dealt","value":0},
-      {"do":"set","as":"base","value":"if(twoHanded, weapon.twoHandedDie, weapon.die)"},
+      {"do":"set","as":"base","value":"heldDie"},
       {"do":"set","as":"steps","value":"if(has(sparked), max(0, sparkStage - 1), 0)"},
       {"do":"set","as":"weaponDie","value":"if(ally, damageDice, if(steps == 0, base, lookup(die-ladder, base, if(steps == 1, 'one', 'two'))))"},
       {"do":"set","as":"explodes","value":"exploding or has(combo-exploding) or has(combo-chaos) or has(mythic-explodes) or bet == 'white'"},
@@ -924,7 +938,7 @@
       {"do":"set","property":"pressed","value":true,"when":"miss == 'blue'"}
     ],
     "dodge": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', 'grace')) - if(has(stunned), 1, 0) - if(has(blinded), 1, 0) + foePeril"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', 'grace')) - if(has(stunned), 1, 0) - if(has(blinded), 1, 0) + foePeril"},
       {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"set","as":"gm","value":"game.gmStyle == 'dice'"},
@@ -987,7 +1001,7 @@
       {"do":"set","target":"actor","property":"pressed","value":false,"when":"actor.pressed"},
       {"do":"set","as":"dodged","value":"not hit"},
       {"do":"set","as":"clear","value":"natural == 20 or margin >= 5"},
-      {"do":"set","as":"base","value":"if(twoHanded, weapon.twoHandedDie, weapon.die)"},
+      {"do":"set","as":"base","value":"heldDie"},
       {"do":"roll","dice":"base","as":"back","by":"player","when":"dodged and clear and count(talents, 'riposte') > 0"},
       {"do":"note","text":"Riposte: {back} damage to {actor}.","when":"dodged and clear and count(talents, 'riposte') > 0","sum":{"name":"Damage","total":"back","parts":[
         {"roll":"back"}
@@ -1005,7 +1019,7 @@
       {"do":"remove","condition":"joker-peril"}
     ],
     "will": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', 'spirit')) - oathbreaks"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', 'spirit')) - oathbreaks"},
       {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"set","as":"gm","value":"game.gmStyle == 'dice'"},
@@ -1027,7 +1041,7 @@
       {"do":"remove","condition":"joker-peril"}
     ],
     "save": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', 'grace')) - if(has(stunned), 1, 0) - if(has(blinded), 1, 0)"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', 'grace')) - if(has(stunned), 1, 0) - if(has(blinded), 1, 0)"},
       {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"save","as":"r","by":"player"},
@@ -1043,7 +1057,7 @@
       {"do":"remove","condition":"joker-peril"}
     ],
     "test": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) + if(bet == 'white', 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', attribute)) - if(attribute == 'spirit', oathbreaks, 0)"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) + if(bet == 'white', 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', attribute)) - if(attribute == 'spirit', oathbreaks, 0)"},
       {"do":"set","as":"net","value":"net + 1","when":"attribute == 'wits' and has(wakeglass)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"test","as":"r","by":"player"},
@@ -1086,7 +1100,7 @@
     "down": [{"do":"apply","condition":"down","when":"not has(down)"}],
     "death-roll": [
       {"do":"set","property":"deathRolled","value":true},
-      {"do":"set","as":"net","value":"plunders - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', 'spirit')) - oathbreaks"},
+      {"do":"set","as":"net","value":"plunders - perils - if(painless, 0, count(wounds, 'attribute', 'spirit')) - oathbreaks"},
       {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"death","as":"r","by":"player"},
@@ -1298,7 +1312,7 @@
     ],
     "snare-net-roll": [
       {"do":"apply","effect":"spend-ember","with":{"cost":2}},
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) + if(bet == 'white', 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', 'grace'))"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) + if(bet == 'white', 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', 'grace'))"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"set","as":"bonus","value":"grace + sparkBonus"},
       {"do":"set","as":"dc","value":0},
@@ -1330,6 +1344,11 @@
       {"do":"remove","condition":"joker-plunder"},
       {"do":"remove","condition":"joker-peril"},
       {"do":"apply","effect":"numb","with":{"feat":false}}
+    ],
+    "stink": [
+      {"do":"apply","condition":"shaken","when":"side == 'foes'"},
+      {"do":"add","property":"perils","value":1,"when":"side == 'characters'"},
+      {"do":"note","text":"{self} takes a Peril on its next Test. The GM takes it off anyone who can't smell."}
     ],
     "bind-the-ember": [
       {"do":"add","property":"perils","value":"1 + if(threadsCut, 1, 0)"},
@@ -1420,7 +1439,7 @@
       {"do":"apply","condition":"shaken","target":"target","when":"result > 0"}
     ],
     "volley-roll": [
-      {"do":"set","property":"volleyNet","value":"plunders + if(called, 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', attackAttribute)) + if(has(hidden), 1, 0) - if(has(blinded), 1, 0)"},
+      {"do":"set","property":"volleyNet","value":"plunders + if(called, 1, 0) - perils - if(painless, 0, count(wounds, 'attribute', attackAttribute)) + if(has(hidden), 1, 0) - if(has(blinded), 1, 0)"},
       {"do":"add","property":"volleyNet","value":"-numbness","when":"weapon.skill == 'Ranged' and numbness > 0"},
       {"do":"set","as":"die","value":"if(abs(volleyNet) == 1, 'd4', if(abs(volleyNet) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"volley","as":"r","by":"player"},
@@ -1575,7 +1594,10 @@
       "cost": {"pay":{"moves":1}},
       "steps": [
         {"do":"note","text":"Move up to your Speed."},
-        {"do":"note","text":"Cinnabar: this Move covers 1 extra zone.","when":"has(cinnabar)"}
+        {"do":"note","text":"Cinnabar: this Move covers 1 extra zone.","when":"has(cinnabar)"},
+        {"do":"note","text":"Redline: this Move covers 1 extra zone.","when":"side == 'characters' and redlining"},
+        {"do":"note","text":"Lull: this Move covers 1 zone less.","when":"has(lulled)"},
+        {"do":"remove","condition":"lulled","when":"has(lulled)"}
       ]
     },
     "stand-up": {
@@ -2794,6 +2816,193 @@
       "steps": [
         {"do":"apply","effect":"feat"},
         {"do":"apply","effect":"bind-the-ember"}
+      ]
+    },
+    "ladle": {
+      "grantedBy": {"spark":"Soup"},
+      "when": "self.side == 'characters' and spark == 'soup' and sparkStage >= 1 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"utility":1}},
+      "steps": [
+        {"do":"note","text":"Ladle: turn small things you touch into soup, about what you can hold in two hands: a lock, a dagger, a plank, a bowl of gravel."}
+      ]
+    },
+    "taste": {
+      "grantedBy": {"spark":"Soup"},
+      "when": "self.side == 'characters' and spark == 'soup' and sparkStage >= 1 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"utility":1}},
+      "steps": [
+        {"do":"note","text":"Taste: sip something you've souped and learn one true thing about what it used to be. The GM tells you."}
+      ]
+    },
+    "reek": {
+      "grantedBy": {"spark":"Foulwind"},
+      "when": "self.side == 'characters' and (target.side == 'foes' or target.side == 'characters') and spark == 'foulwind' and sparkStage >= 1 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"conditions":1}},
+      "many": {},
+      "steps": [
+        {"do":"apply","effect":"stink","target":"target"}
+      ]
+    },
+    "waft": {
+      "grantedBy": {"spark":"Foulwind"},
+      "when": "self.side == 'characters' and (target.side == 'foes' or target.side == 'characters') and spark == 'foulwind' and sparkStage >= 1 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"conditions":1}},
+      "steps": [
+        {"do":"apply","effect":"stink","target":"target"}
+      ]
+    },
+    "waft-back": {
+      "grantedBy": {"spark":"Foulwind"},
+      "when": "self.side == 'characters' and spark == 'foulwind' and sparkStage >= 1 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"utility":1}},
+      "steps": [
+        {"do":"note","text":"Waft back: you pull your stench back into yourself, and nobody smells a thing for a few minutes."}
+      ]
+    },
+    "pocket": {
+      "grantedBy": {"spark":"Null"},
+      "when": "self.side == 'characters' and spark == 'null' and sparkStage >= 1 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"utility":1}},
+      "steps": [
+        {"do":"note","text":"Pocket: hide small things in a pocket of void. They weigh nothing and nobody finds them. It holds about an armful."}
+      ]
+    },
+    "safekeeping": {
+      "grantedBy": {"spark":"Null"},
+      "timing": "any-time",
+      "when": "self.side == 'characters' and spark == 'null' and sparkStage >= 1 and canAct and not has(countered)",
+      "cost": {"pay":{"reactions":1}},
+      "points": {"budget":"trick","pieces":{"utility":1}},
+      "steps": [
+        {"do":"note","text":"Safekeeping: what would be taken from your hand drops into the void instead. It comes back to your hand on your next turn."}
+      ]
+    },
+    "emberblood": {
+      "grantedBy": {"spark":"Rebirth"},
+      "self": true,
+      "when": "self.side == 'characters' and target.side == 'characters' and spark == 'rebirth' and sparkStage >= 1 and canAct and not has(countered)",
+      "limit": {"count":1,"per":"scene"},
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"healing":1}},
+      "steps": [
+        {"do":"roll","dice":"1d6","as":"got","by":"player"},
+        {"do":"set","as":"got","value":"got + spirit"},
+        {"do":"apply","effect":"heal","target":"target","amount":"got"}
+      ]
+    },
+    "warmth": {
+      "grantedBy": {"spark":"Rebirth"},
+      "when": "self.side == 'characters' and spark == 'rebirth' and sparkStage >= 1 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"utility":1}},
+      "steps": [
+        {"do":"note","text":"Warmth: hold the fire steady in your palm. It lights a zone, keeps the cold off the party, and lights a torch, a fuse or a signal."}
+      ]
+    },
+    "carapace": {
+      "grantedBy": {"spark":"Shrimpfist"},
+      "when": "self.side == 'characters' and spark == 'shrimpfist' and sparkStage >= 1 and canAct and not has(countered) and not has(carapace)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"protection":1}},
+      "steps": [
+        {"do":"apply","condition":"carapace"}
+      ]
+    },
+    "claw-strike": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Shrimpfist"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'shrimpfist' and sparkStage >= 1 and canAct and not has(countered) and clawsOut and not weapon.bareHands",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"trick","pieces":{"damage":1}},
+      "steps": [
+        {"do":"set","as":"held","value":"weapon"},
+        {"do":"set","property":"weapon","value":"if(signature == 'undertow', if(level >= 5, 'undertow-5', 'undertow'), 'unarmed')"},
+        {"do":"apply","effect":"attack"},
+        {"do":"set","property":"weapon","value":"held"}
+      ]
+    },
+    "snap": {
+      "grantedBy": {"spark":"Shrimpfist"},
+      "when": "self.side == 'characters' and spark == 'shrimpfist' and sparkStage >= 1 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"utility":1}},
+      "steps": [
+        {"do":"note","text":"Snap: a crack loud enough to be heard three zones off. Shatter a lock, a shell or a frozen hinge, or signal the party."}
+      ]
+    },
+    "redline": {
+      "grantedBy": {"spark":"Overdrive"},
+      "when": "self.side == 'characters' and spark == 'overdrive' and sparkStage >= 1 and canAct and not has(countered)",
+      "limit": {"count":1,"per":"scene"},
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"movement":1}},
+      "steps": [
+        {"do":"apply","condition":"redline","until":"end-of-next-turn"}
+      ]
+    },
+    "read-the-room": {
+      "grantedBy": {"spark":"Overdrive"},
+      "when": "self.side == 'characters' and spark == 'overdrive' and sparkStage >= 1 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"utility":1}},
+      "steps": [
+        {"do":"apply","condition":"reading","until":"end-of-turn"},
+        {"do":"note","text":"Read the Room: you see roughly how hurt each foe is until the end of your turn. The GM tells you which one is about to move."}
+      ]
+    },
+    "chew": {
+      "grantedBy": {"spark":"Gnaw"},
+      "when": "self.side == 'characters' and spark == 'gnaw' and sparkStage >= 1 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"utility":1}},
+      "steps": [
+        {"do":"note","text":"Chew: you chew through wood in seconds."}
+      ]
+    },
+    "eat-wood": {
+      "grantedBy": {"spark":"Gnaw"},
+      "when": "self.side == 'characters' and spark == 'gnaw' and sparkStage >= 1 and canAct and not has(countered)",
+      "limit": {"count":1,"per":"scene"},
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"healing":1}},
+      "steps": [
+        {"do":"roll","dice":"1d6","as":"got","by":"player"},
+        {"do":"apply","effect":"heal","amount":"got"}
+      ]
+    },
+    "grip": {
+      "grantedBy": {"spark":"Gnaw"},
+      "when": "self.side == 'characters' and spark == 'gnaw' and sparkStage >= 1 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"utility":1}},
+      "steps": [
+        {"do":"note","text":"Grip: hang from a beam, a rope or a ledge by your teeth with both hands free. You can't be disarmed of anything you're biting."}
+      ]
+    },
+    "honey": {
+      "grantedBy": {"spark":"Idle"},
+      "when": "self.side == 'characters' and spark == 'idle' and sparkStage >= 1 and canAct and not has(countered)",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"utility":1}},
+      "steps": [
+        {"do":"note","text":"Honey: slow one object you touch for a few seconds, as if it moved through honey."}
+      ]
+    },
+    "lull": {
+      "grantedBy": {"spark":"Idle"},
+      "timing": "any-time",
+      "when": "self.side == 'characters' and not has(target, lulled) and spark == 'idle' and sparkStage >= 1 and canAct and not has(countered)",
+      "cost": {"pay":{"reactions":1}},
+      "points": {"budget":"trick","pieces":{"conditions":1}},
+      "steps": [
+        {"do":"apply","condition":"lulled","target":"target","until":"end-of-turn"},
+        {"do":"note","text":"Lull: {target} moves 1 zone less this turn, to a minimum of none. If it has moved already, the GM moves it back 1 zone."}
       ]
     },
     "gamble": {

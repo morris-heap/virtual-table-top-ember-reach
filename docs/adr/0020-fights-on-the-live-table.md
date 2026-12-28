@@ -66,6 +66,8 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
 - **Every member's view is built field by field** (`fightView`). A player never gets:
   - a foe's hand (it shows face down, as a count), or a sleeved card that isn't theirs. The GM isn't sent a player's either (VTTER-264);
   - a foe's values the GameSet marks `gmOnly` (Emberreach: Grit, Defense and phase, so foe Grit is the GM's alone);
+  - a value that `knows` a condition (Emberreach: how hurt a foe looks), unless a character of theirs has it, and never of a fighter whose token
+    they can't see. One with no token reads the same (VTTER-359);
   - a roll's target number or margin;
   - a foe's rolls or a rule's note on a foe;
   - a change to a value the GameSet doesn't show or follow;

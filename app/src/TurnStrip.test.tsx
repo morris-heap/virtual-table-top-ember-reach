@@ -182,6 +182,18 @@ describe('tapping something left (VTTER-354)', () => {
     expect(change).toHaveBeenLastCalledWith({ fight: { do: 'act', entity: 'c1', action: 'Jab', target: 'w' } })
   })
 
+  it('takes what can only go on yourself at once, and lets you pick when a friend could have it too (VTTER-359)', async () => {
+    const { change } = await open(fight({}, { actions: [doing('Brace', { targets: ['c1'], spends: ['power'] }), doing('Mend', { targets: ['c1', 'x'], spends: ['power'] })] }))
+    await tapToken('c:c1')
+    press(/^Mend/, sheet()!)
+    expect(change).not.toHaveBeenCalled()
+    await act(async () => map!.aim!.onToken('c:c1'))
+    expect(change).toHaveBeenLastCalledWith({ fight: { do: 'act', entity: 'c1', action: 'Mend', target: 'c1' } })
+    await tapToken('c:c1')
+    press(/^Brace/, sheet()!)
+    expect(change).toHaveBeenLastCalledWith({ fight: { do: 'act', entity: 'c1', action: 'Brace', target: 'c1' } })
+  })
+
   it('closes once that is spent, and stays closed when more of it comes', async () => {
     const { show } = await open()
     press('Thrust: left')

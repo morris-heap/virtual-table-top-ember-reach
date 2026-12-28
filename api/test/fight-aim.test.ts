@@ -15,8 +15,10 @@ const NEXT = HERE - grid.width
 const FAR = HERE - 4 * grid.width
 
 /** A fight of two grubbins with everyone on the map: one beside Ana's character, and one well away. */
-async function table(at = [NEXT, FAR]) {
+async function table(at = [NEXT, FAR], sheet: object = {}) {
   const w = world()
+  const ana = `${ANA}/${ANA_CHARACTER}`
+  w.characters.set(ana, { ...w.characters.get(ana)!, ...sheet })
   const foe = (id: string, hex: number) => ({ id, kind: 'entity', type: 'foe', at: [hex, 1], ref: { foe: 'grubbin' } })
   const map = {
     id: MAP, schemaVersion: 2, gameSet: 'emberreach', name: 'Vent', size: 'small', ...grid, createdAt: 'x', updatedAt: 'x',
@@ -236,5 +238,47 @@ describe('the hex in a request', () => {
   it('is a whole number and nothing else', () => {
     expect(act(5)).toEqual({ do: 'act', entity: 'a', action: 'b', hex: 5 })
     for (const bad of [-1, 1.5, '5', null, {}, 1e9]) expect(() => act(bad)).toThrow(/fight.hex/)
+  })
+})
+
+describe('a Spark’s Tricks at the table (VTTER-359)', () => {
+  const piece = `c:${ANA_CHARACTER}`
+  const speed = (r: { body: { pieces: { id: string; speed: number }[] } }) => r.body.pieces.find(p => p.id === piece)!.speed
+  type Seen = { body: { fight: { entities: { id: string; values: { label: string; text: string }[] }[] } } }
+  const looks = (r: Seen) => Object.fromEntries(r.body.fight.entities.filter(e => e.id.startsWith('grubbin')).map(e => [e.id, e.values.map(v => v.label)]))
+  const trick = (action: string) => ({ entity: ANA_CHARACTER, action })
+
+  it('tells how hurt a foe is to whoever read the room alone, in a word, and never of a hidden token', async () => {
+    const t = await table([NEXT, FAR], { spark: 'Overdrive', sparkStage: 'kindled' })
+    await t.send(GM, { show: { pieces: ['e:one'], shown: true } })
+    await t.turnOf(ANA_CHARACTER)
+    const nothing = { 'grubbin-1': [], 'grubbin-2': [] }
+    expect(looks(await t.view(ANA))).toEqual(nothing)
+    const read = await t.act(ANA, trick('read-the-room'))
+    expect(read.status, read.text).toBe(200)
+    for (const r of [read, await t.view(ANA)]) {
+      expect(looks(r)).toEqual({ 'grubbin-1': ['Looks'], 'grubbin-2': [] })
+      expect(r.body.fight.entities.find((e: { id: string }) => e.id === 'grubbin-1').values).toEqual([{ label: 'Looks', text: 'Unhurt' }])
+      // Neither the hidden token nor a foe's numbers come with it.
+      expect(r.text).not.toContain('e:two')
+    }
+    expect(looks(await t.view(BEN))).toEqual(nothing)
+    expect(looks(await t.view(GM))['grubbin-2']).not.toContain('Looks')
+    // It ends with the turn, and so does what it told.
+    await t.turnOf('grubbin-1')
+    expect(looks(await t.view(ANA))).toEqual(nothing)
+  })
+
+  it('lets a character go a zone farther with Redline, and no farther than that', async () => {
+    const t = await table([NEXT, FAR], { spark: 'Overdrive', sparkStage: 'kindled' })
+    await t.turnOf(ANA_CHARACTER)
+    const before = speed(await t.view(ANA))
+    const away = (n: number) => HERE + n
+    expect((await t.post(ANA, { move: { piece, to: away(before + 1) } })).status).toBe(400)
+    const fast = await t.act(ANA, trick('redline'))
+    expect(fast.status, fast.text).toBe(200)
+    expect(speed(fast)).toBe(before + 1)
+    expect((await t.post(ANA, { move: { piece, to: away(before + 2) } })).status).toBe(400)
+    await t.send(ANA, { move: { piece, to: away(before + 1) } })
   })
 })

@@ -257,6 +257,9 @@ const readsTarget = (action: ActionDef) => action.many !== undefined
   // A step's `target` key is where it lands, not a reason to ask for one: only what names the target does.
   || [action.when ?? '', JSON.stringify(action.steps ?? []).replaceAll('"target":', '')].some((text) => /\btarget\b/.test(text))
 
+/** Whether an action may be aimed at this one at all: anyone else in play, and whoever takes it where the action says so. */
+const mayAim = (action: ActionDef, t: Entity, by: string) => t.inPlay && (action.self === true || t.id !== by)
+
 function context(run: Run, action: ActionDef, self: Entity, row?: string): Ctx {
   const locals = new Map<string, Local>()
   if (action.each) {
@@ -327,7 +330,7 @@ function offersIn(run: Run, entity: string): Offer[] {
       if (dice && !dice.length) continue
       let targets: string[] | null = null
       if (readsTarget(action)) {
-        targets = s.entities.filter((t) => t.inPlay && t.id !== entity &&
+        targets = s.entities.filter((t) => mayAim(action, t, entity) &&
           (action.when === undefined || run.truthy(action.when, { ...ctx, target: t }))).map((t) => t.id)
         if (!targets.length) continue
       } else if (action.when !== undefined && !run.truthy(action.when, ctx)) continue
@@ -404,7 +407,7 @@ export function refusals(engine: Engine, state: BattleState, space: Space, entit
       if (!held) continue
       if (aimed) {
         const tests = parts.filter(ofTarget)
-        const nearest = s.entities.filter((t) => t.inPlay && t.id !== entity).map((t) => failing(run, tests, { ...ctx, target: t }, told))
+        const nearest = s.entities.filter((t) => mayAim(action, t, entity)).map((t) => failing(run, tests, { ...ctx, target: t }, told))
           .filter((keys) => keys !== null).sort((a, b) => a.length - b.length)[0]
         if (!nearest) continue
         held.push(...nearest)

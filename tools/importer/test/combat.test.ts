@@ -181,7 +181,7 @@ describe('checkCombat', () => {
   /** What a turn has to spend (VTTER-310, VTTER-307). */
   const withTurns = (g: Made) => {
     Object.assign(g.version.actions, { drift: { cost: { pay: { nerve: 1 } } }, echo: { timing: 'any-time' }, snipe: { when: 'target.hull > 0' } })
-    const crew = { spend: [{ value: 'nerve', label: 'Nerve' }], also: [{ value: 'hull', label: 'Hull' }], waitFor: ['echo'], move: 'drift', unlock: 'drift', beside: { label: 'Push it', value: 'nerve', options: [{ action: 'echo', label: 'Echo', is: 'loud' }] } }
+    const crew = { spend: [{ value: 'nerve', label: 'Nerve' }], also: [{ value: 'hull', label: 'Hull' }], waitFor: ['echo'], move: 'drift', stride: 'hull', unlock: 'drift', beside: { label: 'Push it', value: 'nerve', options: [{ action: 'echo', label: 'Echo', is: 'loud' }] } }
     const turns: Record<string, object> = { crew, drone: { spend: [{ value: 'hull', label: 'Hull' }] } }
     Object.assign(g.combat, { turns })
     return { turns, crew }
@@ -230,11 +230,21 @@ describe('checkCombat', () => {
     ['something beside a target that nothing records', ({ crew }) => { crew.beside.value = 'luck' }, /beside\.value/],
     ['a move the version hasn\'t got', ({ crew }) => { crew.move = 'flee' }, /no action "flee"/],
     ['a move aimed at someone', ({ crew }) => { crew.move = 'snipe' }, /aimed at nobody/],
+    ['a stride the table hasn\'t got', ({ crew }) => { crew.stride = 'luck' }, /turns\.crew\.stride/],
     ['a lock tried with an action the version hasn\'t got', ({ crew }) => { crew.unlock = 'flee' }, /turns\.crew\.unlock: no action "flee"/],
     ['a lock tried at someone', ({ crew }) => { crew.unlock = 'snipe' }, /unlock: is taken on a turn, and aimed at nobody/],
     ['a move taken at any time', ({ crew }) => { crew.move = 'echo' }, /taken on a turn/],
   ])('refuses %s', (_name, change, found) => {
     expect(problems((g) => change(withTurns(g))).join('\n')).toMatch(found)
+  })
+
+  /** A value a player is sent only while a character of theirs knows it (VTTER-359). */
+  const withKnown = (g: Made, more: object = {}) => { g.combat.show.drone.push({ value: 'hull', label: 'Hull', knows: 'dazed', ...more } as never) }
+
+  it('takes a value shown to those who know it, and refuses a condition the version hasn\'t got or one no player is sent', () => {
+    expect(problems((g) => withKnown(g))).toEqual([])
+    expect(problems((g) => withKnown(g, { knows: 'wise' })).join()).toMatch(/show\.drone\.1\.knows: "wise" is no condition/)
+    expect(problems((g) => withKnown(g, { gmOnly: true })).join()).toMatch(/show\.drone\.1\.gmOnly/)
   })
 
   it('passes every shipped GameSet that has fights', () => {

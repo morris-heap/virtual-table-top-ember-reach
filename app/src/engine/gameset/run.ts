@@ -2,7 +2,7 @@
 // docs/object-model/rule-format.md and the 2026-12-03 decision on effect rules describe them. A Run works on its own
 // copy of the state, so every function that uses one stays pure. Nothing here names any one game.
 
-import { NOTE_HOLE } from '../../../../tools/importer/src/rules/check.ts'
+import { NEXT_TURN, NOTE_HOLE } from '../../../../tools/importer/src/rules/check.ts'
 import type { Formula } from '../../../../tools/importer/src/rules/formula.ts'
 import { type Engine, declOf, gameDecl, rowOf, type Handler, type Modifier, type Step } from './load.ts'
 import type { Sum, SumPart } from '../rollCard.ts'
@@ -515,9 +515,16 @@ export class Run {
 
   addCondition(e: Entity, name: string, carried: Record<string, Value> = {}, until?: string) {
     e.conditions = e.conditions.filter((c) => c.name !== name)
-    e.conditions.push({ name, carried, ...(until ? { until } : {}) })
+    // One that lasts until the end of the holder's next turn outlasts the turn they are taking, if they are taking one.
+    const ends = until === NEXT_TURN ? { until: 'end-of-turn', ...(this.onTurn(e.id) ? { passes: true as const } : {}) } : until ? { until } : {}
+    e.conditions.push({ name, carried, ...ends })
     this.log({ kind: 'condition', entity: e.id, name, applied: true })
     this.changed(e.id, name)
+  }
+
+  /** Whether an Entity's turn is under way, or waits beneath a card that interrupted it. */
+  private onTurn(id: string): boolean {
+    return this.state.turn.active === id || (this.state.cards?.plays.some((p) => p.paused.active === id) ?? false)
   }
 
   removeCondition(e: Entity, name: string) {
@@ -659,7 +666,10 @@ export class Run {
         if (handler.on === event && e.conditions.includes(condition)) run(handler, condition)
       }
     }
-    for (const condition of e.conditions.filter((c) => c.until === event)) this.removeCondition(e, condition.name)
+    for (const condition of e.conditions.filter((c) => c.until === event)) {
+      if (condition.passes) delete condition.passes
+      else this.removeCondition(e, condition.name)
+    }
   }
 
   /** Fires `changed:<name>` once for each Entity and Property that changed, until nothing more changes. */

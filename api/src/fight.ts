@@ -6,7 +6,7 @@ import fights from '../../data/gamesets/fights.json'
 import type { Field } from '../../app/src/engine/reach.ts'
 import {
   applyFight, type Arrivals, buildFight, enterFight, type Fight, type FightAlly, type FightCharacter, FightError, type FightFoe, fightLive, fightNews, openTargets, type FightRequest, type FightRules, fightTakesLive, fightView,
-  loadFightRules, type LiveShapes, mayMove, mayUnlock, moveByGm, moveFighter, removeFoes, requestText, unlockFighter, type Viewer,
+  loadFightRules, type LiveShapes, mayMove, mayUnlock, moveByGm, moveFighter, removeFoes, requestText, strideOf, unlockFighter, type Viewer,
 } from '../../app/src/engine/gameset/fight.ts'
 import { RuleError } from '../../app/src/engine/gameset/run.ts'
 import { hexCount, type Grid } from '../../app/src/engine/hex.ts'
@@ -602,6 +602,17 @@ export function moveInFight(state: LiveState, mapId: string, token: string, ctx:
   return movedOn(rules, state.fight, next, { ...ctx, state })
 }
 
+/** The tokens with how far each goes in one Move now, as a fight's rules lengthen or shorten it (VTTER-359): never less than nothing. */
+export function stridesInFight<P extends Pick<Piece, 'id' | 'speed'>>(gameSet: string, state: LiveState, mapId: string, pieces: P[]): P[] {
+  const rules = fightRulesOf(gameSet)
+  const { fight } = state
+  if (!rules || !fight) return pieces
+  return pieces.map(p => {
+    const id = p.speed === undefined ? undefined : fighterOf(fight, mapId, p.id)
+    return id === undefined ? p : { ...p, speed: Math.max(0, p.speed! + strideOf(rules, fight, id)) }
+  })
+}
+
 /** Whether a player's token could move now, as far as a fight goes. */
 export function canMoveInFight(gameSet: string, state: LiveState, mapId: string, token: string): boolean {
   const rules = fightRulesOf(gameSet)
@@ -702,6 +713,7 @@ export async function markFightTokens(gameSet: string, state: LiveState, stage: 
 export function fightViewFor(gameSet: string, state: LiveState, owner: string, gm: boolean, on: FightStage | null = null) {
   const rules = fightRulesOf(gameSet)
   if (!rules || !state.fight) return null
-  const view = fightView(rules, state.fight, { id: owner, gm }, fieldFor(state.fight, state, gm, on))
-  return on ? { ...view, tokens: theirTokens(state.fight, state, gm, on) } : view
+  const tokens = on ? theirTokens(state.fight, state, gm, on) : undefined
+  const view = fightView(rules, state.fight, { id: owner, gm }, fieldFor(state.fight, state, gm, on), tokens)
+  return tokens ? { ...view, tokens } : view
 }

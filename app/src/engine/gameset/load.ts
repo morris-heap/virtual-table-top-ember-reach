@@ -25,6 +25,8 @@ export interface ActionDef {
   /** Aimed at any number of targets: the effect runs once for each, its cost paid once. */
   many?: { before?: string; then?: string }
   timing?: string
+  /** Whoever takes it may be its target too (VTTER-359). */
+  self?: boolean
   /** What gives it: `basic`, or the kind and name of what does. */
   grantedBy?: unknown
 }

@@ -19,7 +19,7 @@ import {
 import { emptyValue, liveDefinition } from './live-props.ts'
 import { endScene, IMPROVISED_ID, runScene, scenesView, setStage, type ImprovisedScene, type SceneContext } from './scenes.ts'
 import {
-  canMoveInFight, dropTokens, fightChangeName, fightFollowsTable, FightError, fightFoes, fightMarks, fightSetupView, fightViewFor, foesToBring, joinFightTokens, joiningView, markFightTokens, moveInFight, RuleError, runFightChange, type FightCast,
+  canMoveInFight, dropTokens, fightChangeName, fightFollowsTable, FightError, fightFoes, fightMarks, fightSetupView, fightViewFor, foesToBring, joinFightTokens, joiningView, markFightTokens, moveInFight, RuleError, runFightChange, stridesInFight, type FightCast,
 } from './fight.ts'
 import { doorsView, lockTried, runDoor } from './doors.ts'
 import { comesOutAt, playedMap, withDoors } from '../../app/src/engine/doors.ts'
@@ -1127,7 +1127,8 @@ async function stagePieces(state: LiveState, game: GameRecord, characters: Table
   const map = playedMap(saved as PieceMap, state.doors?.[mapId]) as StagedMap
   const cast = (game.adventure.source === 'own' ? await deps.adventures.get(game.ownerId, game.adventure.id) : findBuiltIn(game.adventure.id)) ?? null
   const places = state.places?.[mapId] ?? {}
-  return { rules, map, saved, mapId, places, cast, ...mapPieces(rules, map as PieceMap, places, characters, cast, gs, saved as PieceMap) }
+  const { pieces, removed } = mapPieces(rules, map as PieceMap, places, characters, cast, gs, saved as PieceMap)
+  return { rules, map, saved, mapId, places, cast, removed, pieces: stridesInFight(gs, state, mapId, pieces) }
 }
 
 /** The stage with these foes added round a hex, hidden (VTTER-353), and their tokens. */

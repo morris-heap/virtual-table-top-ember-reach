@@ -25,6 +25,8 @@ export interface ConditionState {
   name: string
   /** The event that ends it on its holder. */
   until?: string
+  /** That event is let pass once first: it lasts until the end of its holder's next turn, and was given during a turn of theirs. */
+  passes?: true
   /** The values handed in with `with`, read as `condition.<name>`. */
   carried: Record<string, Value>
 }

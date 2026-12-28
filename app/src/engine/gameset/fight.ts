@@ -3,7 +3,7 @@
 // The API keeps a `Fight` on the live item and calls `applyFight` for each request; each member gets `fightView`, built
 // field by field for what they may see. Pure, with an injected RNG. Nothing here names any one game.
 
-import type { CombatDef, FieldRule } from '../../../../tools/importer/src/gameset/combat.ts'
+import type { CombatDef, FieldRule, ShowRule } from '../../../../tools/importer/src/gameset/combat.ts'
 import { type Extent, covered, type Field, needsHex, type Shape, standing, within } from '../reach.ts'
 import { attackRows, type AttackLine, matchRow, textOf, armsTable } from './attacks.ts'
 import { act, correctValue, costs, newBattle, type Offer, offers, read, reckon, type Refusal, refusals, resume, setCondition, setValue, type Placement } from './battle.ts'
@@ -891,6 +891,12 @@ function afterAct(rules: FightRules, fight: Fight, request: PausableRequest, rng
 export const moveOf = (rules: FightRules, fight: Fight, entity: string): string | undefined =>
   (fight.state.over ? undefined : turnRule(rules, fight.state, fight.state.entities.find((e) => e.id === entity && e.inPlay)?.id ?? null)?.move)
 
+/** What a fighter's rules add to how far their token goes in one Move, which may be less than nothing (VTTER-359). */
+export function strideOf(rules: FightRules, fight: Fight, entity: string): number {
+  const stride = turnRule(rules, fight.state, entity)?.stride
+  return stride === undefined || fight.state.over ? 0 : Number(read(fightEngine(rules, fight), fight.state, space, entity, stride))
+}
+
 /** Whether a fighter's token could move now, with the action that takes. */
 export function mayMove(rules: FightRules, fight: Fight, entity: string): boolean {
   const move = moveOf(rules, fight, entity)
@@ -1326,9 +1332,9 @@ const noDice: Rng = () => 0.5
  * The fight as one member may see it, built field by field. Nobody but its holder gets the face of a sleeved card, not even
  * the GM of a player's (VTTER-264). A player never gets a foe's hand, a foe's
  * values the GameSet marks GM only, a roll's target number or margin, a note on a foe, or anyone else's question. `field` is
- * where the fighters this member may see stand.
+ * where the fighters this member may see stand, and `tokens` which token each of them is: absent with no map up.
  */
-export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field?: Field): FightView {
+export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field?: Field, tokens?: Record<string, string>): FightView {
   const { def } = rules
   const engine = fightEngine(rules, fight)
   const s = fight.state
@@ -1345,7 +1351,12 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
   const spends = s.over || s.turn.active === null || !mine(s.turn.active) ? undefined : spendsOf(rules, engine, s)
   const moves = s.turn.active === null ? undefined : moveOf(rules, fight, s.turn.active)
 
-  const shown = (e: Entity) => (def.show[e.table] ?? []).filter((r) => (viewer.gm || !r.gmOnly) && (!r.when || holds(engine, s, r.when))).map((r) => {
+  // What a character of theirs found out (VTTER-359). The GM has the numbers it comes from. With a map up, nothing is told of a fighter
+  // whose token this member can't see, nor of one that has none: the two read the same, so neither gives the other away.
+  const found = (e: Entity, condition: string) => !viewer.gm && e.inPlay && (!tokens || tokens[e.id] !== undefined)
+    && s.entities.some((x) => x.inPlay && fight.owners[x.id] === viewer.id && x.conditions.some((c) => c.name === condition))
+  const tells = (e: Entity, r: ShowRule) => (r.knows === undefined ? viewer.gm || !r.gmOnly : found(e, r.knows)) && (!r.when || holds(engine, s, r.when))
+  const shown = (e: Entity) => (def.show[e.table] ?? []).filter((r) => tells(e, r)).map((r) => {
     const v = read(engine, s, space, e.id, r.value)
     let text: string
     if (r.column !== undefined) text = (Array.isArray(v) ? v : []).map((x) => label(String((x as RowValues)[r.column!]))).join(', ') || '—'
