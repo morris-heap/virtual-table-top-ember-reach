@@ -117,18 +117,19 @@ const builtIns = data('gamesets/built-ins.json').adventures
 const defaultSet = data('map.json').defaultGameSet
 const { mapsPerUser } = data('map.json').limits
 
-/** A fight on the map with foes on every side, at the turn of the player's character, or of whoever `turnOf` picks from the fight. */
-async function ontoTheirTurn(out, id, name, turnOf = () => characters.player[0]) {
+/** A fight on the map with foes on every side, at the turn of the character the player `brings`, or of whoever `turnOf` picks from the fight. */
+async function ontoTheirTurn(out, id, name, turnOf, brings = characters.player[0]) {
   await out.newGame(id, name, false)
+  if (brings !== characters.player[0]) await send('player', 'PUT', `/games/${id}/character`, { characterId: brings })
   const live = `/games/${id}/live`
   let now = await begin(live, 'arrival')
   const change = async (who, body, draw) => (now = await send(who, 'POST', live, { rev: now.rev, ...body }, draw))
   await change('gm', { stage: { sceneId: 'arrival', mapId: out.aimMap } })
   await change('gm', { show: { pieces: now.pieces.filter(p => p.shown === false && !p.concealed).map(p => p.id), shown: true } })
   await change('gm', { fight: { do: 'start', foes: [], tokens: now.fightSetup.tokens.map(t => t.id), setup: {} } })
-  const theirs = turnOf(now.fight)
+  const theirs = turnOf ? turnOf(now.fight) : brings
   // Cards are played until it is their turn.
-  for (let n = 0; n < 40 && (now.fight.active !== theirs || (theirs === characters.player[0] && now.fight.can.begin.length)); n++) {
+  for (let n = 0; n < 40 && (now.fight.active !== theirs || (theirs === brings && now.fight.can.begin.length)); n++) {
     const { can } = now.fight
     await change('gm', { fight: can.draw.length ? { do: 'draw', hand: can.draw[0] } : can.begin.length ? { do: 'begin', entity: can.begin.includes(theirs) ? theirs : can.begin[0] }
       : now.fight.active ? { do: 'endTurn' } : can.finish ? { do: 'finish' } : can.play.length ? { do: 'play', hand: can.play[0].hand, card: can.play[0].card } : { do: 'endRound' } })
@@ -469,6 +470,15 @@ for (const [index, set] of gameSets().entries()) {
       const { at } = table.pieces.find(p => p.id === token)
       const to = Array.from({ length: hexCount(map) }, (_, h) => h).find(h => !closed.has(h) && distance(map, at, h) === 1 && !table.pieces.some(p => p.at === h))
       if (to !== undefined) await change(who, { move: { piece: token, to } })
+    })
+    // And what a player may know of a foe only while something tells them (VTTER-359): their other character's turn, having
+    // taken the action that tells. A version from before that has none, and shows the turn as it was.
+    await make(out, 'told', async id => {
+      const { change, table } = await ontoTheirTurn(out, id, 'Told more of the foes', undefined, characters.player[1])
+      const { combat, version: { actions } } = data('gamesets/fights.json').gameSets[set.id]
+      const knows = Object.values(combat.show).flat().map(r => r.knows).filter(Boolean)
+      const tells = table.fight.can.actions.find(a => a.entity === table.fight.active && actions[a.action]?.steps?.some(s => s.do === 'apply' && knows.includes(s.condition)))
+      if (tells) await change('player', { fight: { do: 'act', entity: tells.entity, action: tells.action } })
     })
   }
   // And every way a check can come out (VTTER-333), in a Game where players see the number to meet and one where they don't.

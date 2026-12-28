@@ -122,8 +122,9 @@ export function TurnSheet({ view, live, about, busy, send, own, aiming, portrait
   const itself = fighter === turn.entity
   const act = (work: () => void) => { onDone(); work() }
   const spend = 'spend' in about ? turn.spends.find(s => s.id === about.spend) : undefined
-  // On yourself it is taken at once, but for an area, which is placed.
-  const choose = (o: Pick<Option, 'action'>) => act(() => aiming.choose(o.action, o.action.targets?.includes(turn.entity) && !o.action.area ? turn.entity : undefined))
+  // What can go on nobody but yourself is taken at once. An area is placed, and what others can have too is aimed (VTTER-359).
+  const alone = (a: Option['action']) => !a.area && !a.far?.length && a.targets?.length === 1 && a.targets[0] === turn.entity
+  const choose = (o: Pick<Option, 'action'>) => act(() => aiming.choose(o.action, alone(o.action) ? turn.entity : undefined))
 
   const style = anchor && ((): CSSProperties => {
     const right = anchor.x + anchor.size * 1.4

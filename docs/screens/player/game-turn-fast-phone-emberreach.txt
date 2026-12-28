@@ -43,6 +43,11 @@
   - dialog "Your Fast action":
     - heading "Your Fast action" [level=2]
     - button "Close": ×
+    - group "Spark":
+      - heading "Spark" [level=3]
+      - button "Chew You chew through wood in seconds. Your table applies it"
+      - button "Eat wood Eat a good armful of wood to recover 1d6 Grit. Once a scene."
+      - button "Grip Hang from a beam, a rope or a ledge by your teeth with both hands free. You can't be disarmed of anything you're biting. Your table applies it"
     - group "Other actions":
       - heading "Other actions" [level=3]
       - button "Use item Use an item, such as a Deep mineral. Your table applies it"

@@ -132,6 +132,9 @@
     - group "With your Fast action":
       - paragraph: With your Fast action
       - button "Use item"
+      - button "Chew"
+      - button "Eat wood"
+      - button "Grip"
     - group "Bram Ashguard's attacks":
       - text: In hand
       - button "Sword · d20 + 6 · d8 + 4" [pressed]

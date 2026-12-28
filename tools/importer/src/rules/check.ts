@@ -25,13 +25,15 @@ export const LIMIT_PER = ['turn', 'round', 'battle', 'scene', 'session', 'rest',
 export const TURN_ORDERS = ['side-phases', 'initiative', 'free'] as const
 /** Events an action economy refreshes on, beyond the ones a rule lists. */
 export const REFRESHES = ['start-of-turn', 'start-of-round', 'end-of-turn', 'end-of-round'] as const
+/** An `until` that isn't an event: the end of the holder's next turn, never of the one they are taking (VTTER-359). */
+export const NEXT_TURN = 'end-of-next-turn'
 /** What an action does with no effect of its own: move or attack the app's way, or show its text for a person to resolve. */
 export const BUILT_INS = ['move', 'attack', 'manual'] as const
 
 const RULE_KEYS = ['uses', 'events', 'tables', 'formulas', 'diceChecks', 'effects', 'handlers', 'modifiers', 'conditions',
   'actionEconomy', 'actions', 'features']
 const ACTION_KEYS = ['cost', 'effect', 'steps', 'builtIn', 'traits', 'timing', 'trigger', 'when', 'limit', 'grantedBy', 'time',
-  'area', 'instance', 'each', 'points', 'many']
+  'area', 'instance', 'each', 'points', 'many', 'self']
 /** The longest text a `note` step shows. */
 const MAX_NOTE_TEXT = 500
 /** A value shown in a `note`'s text: `{dealt} damage` (VTTER-89). */
@@ -445,7 +447,7 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
           if (step.until !== undefined) {
             // `changed:x` and `rolled:x` are the app's own events, so a rule needn't list them.
             if (typeof step.until !== 'string' || !(isName(step.until) || APP_EVENT.test(step.until))) say(here, 'until must name an event')
-            else if (!isEvent(step.until)) say(here, `no event "${step.until}": list it in events`)
+            else if (step.until !== NEXT_TURN && !isEvent(step.until)) say(here, `no event "${step.until}": list it in events`)
           }
           if (step.amount !== undefined) formula(`${here}.amount`, step.amount)
           if (step.with !== undefined) {
@@ -672,6 +674,7 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
         }
       }
     }
+    if (action.self !== undefined && action.self !== true) say(here, 'self is true, or left out')
     // What the action is worth against a budget of its GameSet. It is for whoever writes the rules; play never reads it.
     if (action.points !== undefined) {
       const points = action.points

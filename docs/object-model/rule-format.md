@@ -48,7 +48,7 @@ The ticket's words map onto it like this:
 | Target | A step's `target` |
 | Condition | A step's or handler's `when` |
 | Effects (operation, stat, value) | A step's `do`, `property`, `value` |
-| Duration | `until`, naming the event that ends it, or `for` a length of time |
+| Duration | `until`, naming the event that ends it, or `end-of-next-turn`, or `for` a length of time |
 | Coverage | The record's `coverage` and `gaps` |
 
 ## Steps
@@ -146,7 +146,8 @@ Added in round 2. A **modifier** is a lasting statement, where a step is somethi
 | `once` | That modifier ends after the first roll or value it changes. The rest of its condition stays |
 
 A **condition** is `{ modifiers, handlers, lasts }`. Applying it gives an Entity its modifiers and handlers until it is
-removed, its `until` event happens, or its time is up. A condition applied by another condition or by a spell ends with
+removed, its `until` event happens, or its time is up. `until: "end-of-next-turn"` is the end of its holder's next turn: one given
+during a turn of theirs, or while that turn waits beneath a card, outlasts it (VTTER-359). A condition applied by another condition or by a spell ends with
 it, unless the rules say otherwise.
 
 **A condition carries its own values.** Who caused it, its DC, its chosen options and its counters are handed in with
@@ -248,6 +249,7 @@ but whoever runs the table only `cardView`'s result.
 | `when` | It is offered only while this is true, as in `has(target, down)` |
 | `limit` | `{ count, per }`, per `turn`, `round`, `battle`, `scene`, `session`, `rest`, `day` or an event. This replaces a flag a rule sets and checks by hand |
 | `many` | `{ before, then }`, both optional effects: the action is aimed at any number of targets. `before` runs once, the action's own effect once for each target, then `then` with their number as `amount`. Its cost is paid once (VTTER-155) |
+| `self` | `true`: whoever takes it may aim it at themselves too. Without it, the targets are everyone else (VTTER-359) |
 | `grantedBy` | `basic` for every creature, or one `{ kind: name }`, such as `{ "talent": "Taunt" }` or `{ "spell": "Bane" }` |
 | `time` | `{ count, unit }` for an activity outside a battle, such as a spell that takes a minute to cast |
 | `area` | `{ shape, from, …parameters }`: a row of the game's `areas` table and exactly its parameters ([Areas](#areas)) |

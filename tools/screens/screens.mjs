@@ -281,6 +281,9 @@ export function screens(ids) {
     add('game-foe-turn-action-phone', 'game', s.foeTurn, `/games/${s.foeTurn}`, ['gm'], { view: PHONE, click: [ACTION] })
     add('game-foe-moved', 'game', s.foeMoved, `/games/${s.foeMoved}`, BOTH)
     add('game-foe-moved-phone', 'game', s.foeMoved, `/games/${s.foeMoved}`, ['gm'], { view: PHONE })
+    // What a player learns of the foes for as long as something tells them (VTTER-359).
+    add('game-turn-told', 'game', s.told, `/games/${s.told}`, BOTH, { click: ['Table'] })
+    add('game-turn-told-phone', 'game', s.told, `/games/${s.told}`, ['player'], { view: PHONE, click: ['Table'] })
     add('game-turn-hand', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: ['Your hand'] })
     add('game-turn-hand-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [ACTION, HOLDS] })
     // Enemies the GM put on the map and took off it (VTTER-305): the list, the panel, placing one, and the foes in the fight.

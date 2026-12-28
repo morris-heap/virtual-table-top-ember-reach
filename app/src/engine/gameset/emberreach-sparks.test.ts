@@ -1,5 +1,5 @@
 // VTTER-186: a character's Spark in a fight, and Threadweave's effects as rules/sparks.md writes them. Each runs on the draft
-// GameSet with chosen dice; stage and Ember numbers come from the GameSet's sparks.json.
+// GameSet with chosen dice; stage and Ember numbers come from the GameSet's sparks.json. VTTER-359 adds the other Sparks' Tricks.
 import { describe, expect, it } from 'vitest'
 import { parseSheet } from '../../../../api/src/sheet.ts'
 import combat from '../../../../data/gamesets/emberreach/combat.json'
@@ -7,7 +7,7 @@ import fights from '../../../../data/gamesets/fights.json'
 import data from '../../../../data/gamesets/emberreach/sparks.json'
 import turns from '../../../../data/gamesets/emberreach/turns.json'
 import draft from '../../../../tools/importer/drafts/emberreach.json'
-import { act, newBattle, offers, read } from './battle.ts'
+import { act, newBattle, offers, read, refusals } from './battle.ts'
 import { characterRow, loadFightRules } from './fight.ts'
 import { loadGameSet } from './load.ts'
 import { Run } from './run.ts'
@@ -236,5 +236,163 @@ describe('Threadweave', () => {
     for (const id of [...tricks, ...techniques, ...feats]) {
       if ((draft.actions as unknown as Record<string, { when: string }>)[id]!.when.includes('target.side')) expect(aims[id], id).toBeDefined()
     }
+  })
+})
+
+describe('the other Sparks\' Tricks (VTTER-359)', () => {
+  const others = data.sparks.filter(s => s.name !== weave.name)
+  // What a Trick can also do, where its text offers two things.
+  const besides: Record<string, string[]> = { Foulwind: ['waft-back'], Shrimpfist: ['claw-strike'], Gnaw: ['eat-wood'] }
+  const actions = draft.actions as unknown as Record<string, { grantedBy: unknown; when: string; cost: { pay: Record<string, number> } }>
+  const ofSpark = (name: string) => Object.keys(actions).filter(id => (actions[id]!.grantedBy as { spark?: string }).spark === name)
+  const withSpark = (spark: string, more: Values = {}, foes?: Values[], ally?: Values) => fight({ spark, sparkStage: KINDLED, spirit: 2, might: 2, ...more }, foes, ally)
+  /** The state once a turn of someone's is over. */
+  const turnOver = (state: BattleState, id = 'hero') => { const next = emit(state, 'end-of-turn', id); next.turn.active = null; return next }
+  const turnOf = (state: BattleState, id: string) => { state.turn.active = id; return state }
+  const wound = (attribute: string) => [{ attribute }] as unknown as Value
+
+  it.each(others)('$name has each of its Tricks from Kindled on, for nobody else, and none while it is countered', ({ name, tricks }) => {
+    const mine = ofSpark(name)
+    expect([...mine].sort()).toEqual([...tricks.map(t => slug(t.name)), ...besides[name] ?? []].sort())
+    const open = (state: BattleState) => offered(state).filter(a => mine.includes(a)).sort()
+    // Claws strike once they are out.
+    const first = mine.filter(a => a !== 'claw-strike').sort()
+    for (const stage of [KINDLED, BURNING, IGNITED]) expect(open(withSpark(slug(name), { sparkStage: stage }))).toEqual(first)
+    expect(open(withSpark(slug(name), { sparkStage: 0 }))).toEqual([])
+    expect(open(withSpark(weave.name.toLowerCase()))).toEqual([])
+    expect(open(put(withSpark(slug(name)), 'hero', 'countered'))).toEqual([])
+    expect(open(put(withSpark(slug(name)), 'hero', 'stunned'))).toEqual([])
+  })
+
+  it.each(others)('$name\'s Tricks spend what the catalogue says, no Ember, and nothing when they can\'t be used', ({ name, tricks }) => {
+    const slots: Record<string, string> = { Action: 'actions', Fast: 'fast', Reaction: 'reactions' }
+    for (const t of tricks) {
+      const id = slug(t.name)
+      const slot = slots[t.cost.split(' · ')[0]!]!
+      expect(actions[id]!.cost.pay, t.name).toEqual({ [slot]: 1 })
+      const none = withSpark(slug(name), { [slot]: 0 })
+      expect(offered(none), t.name).not.toContain(id)
+      expect(() => take(none, id, { target: 'foe1', targets: ['foe1'] }), t.name).toThrow('isn\'t possible now')
+    }
+  })
+
+  it.each([
+    ['soup', 'ladle', 'turn small things'], ['soup', 'taste', 'one true thing'], ['foulwind', 'waft-back', 'nobody smells'],
+    ['null', 'pocket', 'nobody finds them'], ['null', 'safekeeping', 'next turn'], ['rebirth', 'warmth', 'lights a zone'],
+    ['shrimpfist', 'snap', 'three zones'], ['gnaw', 'chew', 'chew through wood'], ['gnaw', 'grip', 'disarmed'], ['idle', 'honey', 'one object'],
+  ])('%s: %s says what the table applies, and changes nothing else', (spark, action, says) => {
+    const before = withSpark(spark)
+    const state = take(before, action)
+    expect(notes(state).join()).toContain(says)
+    const paid = Object.keys(actions[action]!.cost.pay)[0]!
+    expect(state.entities.map(e => ({ ...e, values: { ...e.values, [paid]: undefined } }))).toEqual(before.entities.map(e => ({ ...e, values: { ...e.values, [paid]: undefined } })))
+  })
+
+  it('Safekeeping and Lull answer on someone else\'s turn, once a round', () => {
+    for (const [spark, action, target] of [['null', 'safekeeping'], ['idle', 'lull', 'foe1']] as const) {
+      const state = take(turnOf(withSpark(spark), 'foe1'), action, { target })
+      expect(value(state, 'hero', 'reactions')).toBe(0)
+      expect(offered(state)).not.toContain(action)
+      expect(value(emit(state, 'start-of-round', 'hero'), 'hero', 'reactions')).toBe(1)
+    }
+  })
+
+  it('Reek: a Peril for everyone caught, friends too, and never for whoever stinks', () => {
+    const state = take(withSpark('foulwind'), 'reek', { targets: ['ally', 'foe1'] })
+    expect([has(state, 'foe1', 'shaken'), has(state, 'foe2', 'shaken')]).toEqual([true, false])
+    expect([value(state, 'ally', 'perils'), value(state, 'hero', 'perils')]).toEqual([1, 0])
+    expect(() => take(withSpark('foulwind'), 'reek', { targets: ['hero'] })).toThrow()
+  })
+
+  it('Waft: a Peril for one creature', () => {
+    expect(has(take(withSpark('foulwind'), 'waft', { target: 'foe2' }), 'foe2', 'shaken')).toBe(true)
+    expect(value(take(withSpark('foulwind'), 'waft', { target: 'ally' }), 'ally', 'perils')).toBe(1)
+  })
+
+  it('Emberblood: 1d6 + Spirit Grit for you or an ally, once a scene', () => {
+    const burn = (target: string) => take(withSpark('rebirth', { grit: 10, fast: 2 }), 'emberblood', { target, dice: [[4, 6]] })
+    expect(value(burn('hero'), 'hero', 'grit')).toBe(10 + 4 + 2)
+    const helped = burn('ally')
+    expect([value(helped, 'ally', 'grit'), value(helped, 'hero', 'grit')]).toEqual([10 + 4 + 2, 10])
+    expect(offered(helped)).not.toContain('emberblood')
+    expect(() => take(withSpark('rebirth'), 'emberblood', { target: 'foe1' })).toThrow('out of reach')
+  })
+
+  it('Eat wood: 1d6 Grit, once a scene, never past full', () => {
+    const eat = (grit: number) => take(withSpark('gnaw', { grit, fast: 2 }), 'eat-wood', { dice: [[5, 6]] })
+    expect([value(eat(10), 'hero', 'grit'), value(eat(28), 'hero', 'grit')]).toEqual([15, 30])
+    expect(offered(eat(10))).not.toContain('eat-wood')
+    expect(offered(eat(10))).toContain('chew')
+  })
+
+  describe('Carapace', () => {
+    const out = (more: Values = {}) => take(withSpark('shrimpfist', more), 'carapace')
+
+    it('gives +1 Dodge until the counter bites, and can\'t be put out twice', () => {
+      const dodge = value(withSpark('shrimpfist'), 'hero', 'dodge')
+      const state = out({ fast: 2 })
+      expect(value(state, 'hero', 'dodge')).toBe(Number(dodge) + 1)
+      expect(value(put(state, 'hero', 'countered'), 'hero', 'dodge')).toBe(dodge)
+      const again = out({ fast: 2 })
+      expect(offered(again)).not.toContain('carapace')
+      expect(refusals(engine, again, openSpace, 'hero', combat.turns.character.needs).find(r => r.action === 'carapace')?.why).toEqual(['Your claws are out already'])
+    })
+
+    it('makes a bare hand a d8, a better one stays as it is, and a weapon is no claw', () => {
+      const die = (weapon: string, state = out({ weapon })) => value(state, 'hero', 'heldDie')
+      const row = (id: string) => (draft.tables.weapons.rows as Record<string, { die: string }>)[id]!.die
+      expect(die('unarmed', withSpark('shrimpfist', { weapon: 'unarmed' }))).toBe(row('unarmed'))
+      expect([die('unarmed'), die('undertow-5'), die('light')]).toEqual(['d8', row('undertow-5'), row('light')])
+    })
+
+    it('Claw strike: the claws hit for a d8 with a weapon in hand, which stays there', () => {
+      const state = take(out({ weapon: 'light' }), 'claw-strike', { target: 'foe1', dice: [[15, 20], [6, 8], [3, 8]].slice(0, 15 + 2 - DEFENSE >= 5 ? 3 : 2) as Dice })
+      const dealt = 15 + 2 - DEFENSE >= 5 ? 6 + 3 + 2 : 6 + 2
+      expect([value(state, 'foe1', 'grit'), value(state, 'hero', 'weapon'), value(state, 'hero', 'actions')]).toEqual([40 - dealt, 'light', 0])
+      expect(offered(out({ weapon: 'unarmed' }))).not.toContain('claw-strike')
+      expect(offered(withSpark('shrimpfist', { weapon: 'light' }))).not.toContain('claw-strike')
+    })
+  })
+
+  describe('Redline', () => {
+    const fast = (more: Values = {}) => take(withSpark('overdrive', { fast: 2, ...more }), 'redline')
+
+    it('adds a zone of Speed until the end of your next turn, once a scene', () => {
+      let state = fast()
+      expect([value(withSpark('overdrive'), 'hero', 'stride'), value(state, 'hero', 'stride')]).toEqual([0, 1])
+      expect(offered(state)).not.toContain('redline')
+      state = turnOf(turnOver(state), 'hero')
+      expect(value(state, 'hero', 'stride')).toBe(1)
+      expect(value(turnOver(state), 'hero', 'stride')).toBe(0)
+    })
+
+    it('takes the Peril of a Wound away, and only while it lasts', () => {
+      const swing = (state: BattleState, dice: Dice) => take(state, 'attack', { target: 'foe1', dice })
+      const hurt = { weapon: 'light', wounds: wound('grace') }
+      swing(withSpark('overdrive', hurt), [[2, 20], [1, 4]])
+      swing(fast(hurt), [[2, 20]])
+      swing(put(fast(hurt), 'hero', 'countered'), [[2, 20], [1, 4]])
+    })
+  })
+
+  it('Read the Room: how hurt each foe is, for this turn', () => {
+    const state = take(withSpark('overdrive', {}, [{ grit: 40, maxGrit: 40 }, { grit: 21, maxGrit: 40 }, { grit: 20, maxGrit: 40 }]), 'read-the-room')
+    expect(['foe1', 'foe2', 'foe3'].map(id => value(state, id, 'looks'))).toEqual(['Unhurt', 'Hurt', 'Badly hurt'])
+    expect([has(state, 'hero', 'reading'), has(turnOver(state), 'hero', 'reading')]).toEqual([true, false])
+    expect(notes(state)[0]).toContain('The GM tells you')
+  })
+
+  it('Lull: one Move of a creature\'s turn is a zone shorter, and no later turn', () => {
+    const slow = take(turnOf(withSpark('idle'), 'ally'), 'lull', { target: 'ally' })
+    expect(value(slow, 'ally', 'stride')).toBe(-1)
+    expect(value(turnOver(slow, 'ally'), 'ally', 'stride')).toBe(0)
+    const moved = act(engine, slow, openSpace, { entity: 'ally', action: 'move' }, faces()).state
+    expect(value(moved, 'ally', 'stride')).toBe(0)
+    expect(offered(withSpark('idle')).includes('lull')).toBe(true)
+  })
+
+  it('has a range for everything it aims', () => {
+    const aims = combat.aims.actions as Record<string, unknown>
+    for (const { name } of others) for (const id of ofSpark(name)) if (/\btarget\b/.test(actions[id]!.when)) expect(aims[id], id).toBeDefined()
   })
 })
