@@ -35,7 +35,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
 - **`sheet.json`** (VTTER-250) is a GameSet's character sheet: its fields by a fixed set of types, the rows a character picks,
   its maximums as formulas, the fields a one-line summary shows (everyone at a Game's table sees those) and what the new
   character form asks for. `api/src/sheet-definition.ts` reads it, and `parseSheet(body, gameSet)` rebuilds a sheet from
-  it. A field's `id` is its stored attribute, so never rename one. `"kept"` names a maximum (VTTER-358): only a Game changes that field, and `parseSheet` reads it as the maximum
+  it. A field's `id` is its stored attribute, so never rename one. `"kept"` names a maximum, or is a number (VTTER-358): only a Game changes that field, and `parseSheet` reads it as that
   whatever is sent, so no input or button may fill it. `"private": true` keeps a field for its owner when the table reads the sheet (VTTER-233). Its `guide` (point-buy, rank budget, steps, what a pick
   changes and offers) and `actions` (buttons that fill fields in) are read by the app only. Its `equipment` (VTTER-357) says what a character can carry or wear, and how
   an attack is worked out from it: leave it out and there is none.

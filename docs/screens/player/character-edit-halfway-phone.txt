@@ -120,13 +120,7 @@
     - 'button "Help: Will"': "?"
     - text: +2 Spirit Speed
     - 'button "Help: Speed"': "?"
-    - text: 2 zones / move Death roll failures
-    - 'button "Help: Death roll failures"': "?"
-    - combobox "Death roll failures":
-      - option "0" [selected]
-      - option "1"
-      - option "2"
-      - option "3"
+    - text: 2 zones / move
   - region "Skills":
     - 'heading "Skills Help: Skills" [level=2]':
       - text: Skills

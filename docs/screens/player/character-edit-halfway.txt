@@ -137,14 +137,7 @@
     - 'button "Help: Will"': "?"
     - text: +2 Spirit Speed
     - 'button "Help: Speed"': "?"
-    - text: 2 zones / move Death roll failures
-    - 'button "Help: Death roll failures"': "?"
-    - combobox "Death roll failures":
-      - option "0" [selected]
-      - option "1"
-      - option "2"
-      - option "3"
-    - text: No portrait yet
+    - text: 2 zones / move No portrait yet
     - button "Upload portrait"
     - text: Any PNG, JPEG or WebP. It is shrunk to fit. Only you see it, and the people at the table of a Game you bring this character to.
   - region "Skills":
