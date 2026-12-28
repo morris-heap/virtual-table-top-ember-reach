@@ -7,7 +7,7 @@ A fantasy tabletop roleplaying game in the classic dungeon-crawl structure:
 a Game Master (GM) runs the world, 3–5 players run heroes,
 and the group explores ruins, fights monsters, and levels up over a campaign.
 
-**Status:** v0.47 rules. The app plays them, apart from Clashes, Resonance and most of what Oaths and Sparks do in a fight, which
+**Status:** v0.48 rules. The app plays them, apart from Clashes, Resonance and most of what Oaths and Sparks do in a fight, which
 the GM applies by hand. No group has playtested them yet; the [v0.32 playtest packet](playtest/v0.32/README.md) is ready.
 
 ## The pitch
@@ -80,6 +80,7 @@ they sail out to see what's there, and bring some of it back.
   damage dice that explode on a gamble, doubled criticals, and two GM styles (rules written, and the
   [combat simulator](tools/combat-sim/README.md) plays them; the [v0.32 playtest packet](playtest/v0.32/README.md) teaches them).
 - **GM guide v0.13:** a foe's attack reaches Reach unless its stat block says otherwise.
+- **v0.48:** a foe's counter is earned with clues, by studying it, and no chip reveals it (VTTER-370, GM guide v0.18).
 - **v0.47:** walls that stay on the map, and the *Reachglass* and *Hearthline* spells (VTTER-372, Spark Catalogue v0.10).
 - **v0.46:** cones, distances in feet on a map (a hex is 5 ft), and the *Cinderfan* spell (VTTER-372, Spark Catalogue v0.9).
 - **v0.45:** foes' hands are face up to everyone, and only a sleeved card is hidden (VTTER-360, GM guide v0.17).

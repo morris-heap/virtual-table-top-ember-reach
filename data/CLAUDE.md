@@ -91,10 +91,12 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   turn has to spend, which ends it once nothing left can be used, the any-time actions it waits for or shows beside a target, and the action a
   token's move or a try at a lock takes (VTTER-310, VTTER-307, VTTER-209); without it a turn is ended by hand. Its `groups` head the list of
   what a turn can do, `needs` words why something can't be done now, and a spend that is `extra` never keeps a turn open (VTTER-354). What fails
-  for a reason not in `needs` isn't listed, so never write one that gives a foe away. `labels.actions` is a line on what an action does. A GameSet without `combat.json` has no fights.
+  for a reason not in `needs` isn't listed, so never write one that gives a foe away. `labels.actions` is a line on what an action does. In `show`, `has` names a value of the fighter's own that must hold
+  something for a line to appear, and `once` a yes or no after which a `gmOnly` one is everyone's (VTTER-370). A GameSet without `combat.json` has no fights.
 - **`consistency.json`** (VTTER-39) is what the rules check holds a GameSet's documents to: the numbers that must match the data, and the
   words it has retired ([format](../tools/rules-check/README.md)). It isn't published, so changing it needs no patch.
 - **`library.json`** (VTTER-252) is the ready-made foes and NPCs the adventure editor offers, read by `app/src/engine/library.ts`.
+  Its `adds` gives a foe more of the stat block's fields by its id, such as a Boss's counter (VTTER-370): put a new field there, never in the shared `data/bestiary.json`.
   **`migrations.json`** is what saved characters, foes and map references read as after a rename, applied by `api/src/migrate.ts`
   on every read and save. When a catalogue name or text changes, add the old one there, not in code.
 - **Say character, never hero** (VTTER-253, [decision](../docs/decisions/2026-12-19-characters-not-heroes.md)): a character is a sheet, a

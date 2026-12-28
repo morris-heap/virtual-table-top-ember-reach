@@ -17,6 +17,7 @@
   - tablist "Roller mode":
     - tab "Test" [selected]
     - tab "Dice tray"
+    - tab "Quick picks"
   - tabpanel "Test":
     - region "Test setup":
       - text: Attribute
@@ -75,7 +76,7 @@
         - listitem:
           - button "1 +1 weapon die of damage on a hit" [disabled]
         - listitem:
-          - button "1 Learn a foe's weakness or remaining Grit" [disabled]
+          - button "1 Learn a foe's remaining Grit" [disabled]
         - listitem:
           - button "1 Steady a Wayflame when a storm makes it flicker" [disabled]
         - listitem:

@@ -144,6 +144,7 @@
     - paragraph: 4 hexes away (Far)
     - button "Close": ×
     - button "Taunt Until the end of its next turn, the foe takes a Peril on every attack that isn't against you. Action, 1 Ember"
+    - 'button "Study Study a foe: a Notice, Insight, Arcana or Nature Test for a clue to its counter. Action"'
     - 'button "Attack: Sword Far. This attack reaches Reach (5 ft) Action" [disabled]'
     - button "Spark attack Far. This attack reaches Reach (5 ft) Action" [disabled]
     - button "All in Far. This attack reaches Reach (5 ft) Action" [disabled]

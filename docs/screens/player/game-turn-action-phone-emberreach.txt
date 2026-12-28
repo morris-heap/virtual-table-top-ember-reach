@@ -65,6 +65,7 @@
       - button "Hide Behind something, a Stealth Test vs 10 + the foes' highest Wits. On a success you're Hidden."
       - button "Ready Say what you will do, and when. It takes your Reaction. Your table applies it"
       - 'button "Creative Anything creative: the GM calls the Test. Your table applies it"'
+      - 'button "Study Study a foe: a Notice, Insight, Arcana or Nature Test for a clue to its counter."'
       - button "Escape You aren't Grabbed" [disabled]
       - button "Put out You aren't Aflame" [disabled]
       - button "Help Nobody else is on your side" [disabled]

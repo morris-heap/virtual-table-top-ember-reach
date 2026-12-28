@@ -107,3 +107,15 @@ describe("a library is its GameSet's (VTTER-252)", () => {
     expect(libraryOf('testset')).toBeUndefined()
   })
 })
+
+describe('counters in the library (VTTER-370)', () => {
+  it('gives every Boss a counter, the skills that study it and three clues, and nobody else an empty one', () => {
+    const { enemies } = LIBRARY
+    const bosses = enemies.entries.filter(e => e.tier === 'boss')
+    expect(bosses.length).toBeGreaterThan(0)
+    for (const b of bosses as unknown as Record<string, unknown>[]) {
+      expect([b.id, !!b.counter, !!b.studiedWith, (b.clues as string[] | undefined)?.length]).toEqual([b.id, true, true, 3])
+    }
+    expect(enemies).not.toHaveProperty('adds')
+  })
+})

@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-28 | [Earning a foe's counter (VTTER-370)](decisions/2026-12-28-earning-a-counter.md) | Core rules v0.48. 3 party clues, earned by Study, the story or the fight, never by a chip. A counter and its clues are the GM's alone until shown. The word is counter, for foes and Sparks. |
 | 12-28 | [Walls that stay on the map (VTTER-372)](decisions/2026-12-28-walls-that-stay.md) | Core rules v0.47. A wall is a row of hexes that lasts some rounds or the scene; everyone sees it. It holds back moves only, and never refuses the GM. It isn't in the saved map. |
 | 12-28 | [Cones, and distances in feet (VTTER-372)](decisions/2026-12-28-cones-and-feet.md) | Core rules v0.46. A hex is 5 ft. Sizes are kept in the GameSet's measure, never in hexes. Lines and cones start at the token. An area shows its hexes before it is set down. |
 | 12-28 | [The step limit counts for each target (VTTER-359)](decisions/2026-12-28-steps-for-each-target.md) | An action aimed at many may take 200 steps for each target, and 200 before and after them. Any other still has 200 in all. |

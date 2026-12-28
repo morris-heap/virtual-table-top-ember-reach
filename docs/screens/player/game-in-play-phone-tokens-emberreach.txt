@@ -60,7 +60,7 @@
         - combobox "Bram Ashguard Flare":
           - 'option "1: Add a Plunder to any Test (declare before rolling)" [selected]'
           - 'option "1: +1 weapon die of damage on a hit"'
-          - 'option "1: Learn a foe''s weakness or remaining Grit"'
+          - 'option "1: Learn a foe''s remaining Grit"'
           - 'option "1: Steady a Wayflame when a storm makes it flicker"'
           - 'option "2: Take an extra Move"'
           - 'option "2: Turn a Success-at-a-cost into a clean Success"'

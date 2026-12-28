@@ -69,9 +69,11 @@ export interface ByHandRule { game: string; label: string }
 export interface WhenGame { game: string; is: string }
 /**
  * `when` shows the value only while that game value is so. `knows` is a condition (VTTER-359): a player is sent the value only while
- * a character of theirs has it, and never of a fighter whose token they can't see.
+ * a character of theirs has it, and never of a fighter whose token they can't see. `has` is a value of the fighter's own that must
+ * hold something for this to be shown to anyone. `once` is one of its own too, a yes or no: a `gmOnly` value is everyone's once it
+ * is yes (VTTER-370).
  */
-export interface ShowRule { value: string; of?: string; label: string; column?: string; gmOnly?: boolean; when?: WhenGame; knows?: string }
+export interface ShowRule { value: string; of?: string; label: string; column?: string; gmOnly?: boolean; when?: WhenGame; knows?: string; has?: string; once?: string }
 
 
 /** One number an attack line writes, such as `1d8 + 2`: the column it is in and the formula for what the rules give. */
@@ -221,7 +223,7 @@ export interface CombatDef {
   setup: SetupRule[]
   byHand: ByHandRule[]
   /** By Entity table, the values whoever runs the table may put right by hand, from 0 to the value `of`. */
-  correct?: Record<string, { value: string; of: string; label: string }[]>
+  correct?: Record<string, { value: string; of: string; label: string; has?: string }[]>
   practice?: PracticeRule
   targetRolls?: WhenGame & { label: string }
   show: Record<string, ShowRule[]>
@@ -454,9 +456,10 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   for (const [table, rules] of Object.entries(object(file.correct ?? {}, 'correct'))) {
     if (tables[table]?.object !== 'entity') say(`correct.${table}`, `"${table}" is no Entity table of the version`)
     list(rules, `correct.${table}`).forEach((raw, n) => {
-      const r = object(raw, `correct.${table}.${n}`, ['value', 'of', 'label'])
+      const r = object(raw, `correct.${table}.${n}`, ['value', 'of', 'label', 'has'])
       prop(table, r.value, `correct.${table}.${n}.value`)
       prop(table, r.of, `correct.${table}.${n}.of`)
+      if (r.has !== undefined) prop(table, r.has, `correct.${table}.${n}.has`)
       text(r.label, `correct.${table}.${n}.label`)
     })
   }
@@ -571,10 +574,15 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   for (const [table, rules] of Object.entries(object(file.show, 'show'))) {
     if (tables[table]?.object !== 'entity') say(`show.${table}`, `"${table}" is no Entity table of the version`)
     list(rules, `show.${table}`).forEach((raw, n) => {
-      const r = object(raw, `show.${table}.${n}`, ['value', 'of', 'label', 'column', 'gmOnly', 'when', 'knows'])
+      const r = object(raw, `show.${table}.${n}`, ['value', 'of', 'label', 'column', 'gmOnly', 'when', 'knows', 'has', 'once'])
       prop(table, r.value, `show.${table}.${n}.value`)
       if (r.of !== undefined) prop(table, r.of, `show.${table}.${n}.of`)
       text(r.label, `show.${table}.${n}.label`)
+      if (r.has !== undefined) prop(table, r.has, `show.${table}.${n}.has`)
+      if (r.once !== undefined) {
+        prop(table, r.once, `show.${table}.${n}.once`)
+        if (r.gmOnly !== true) say(`show.${table}.${n}.once`, 'is for a gmOnly value: any other is everyone\'s already')
+      }
       if (r.knows !== undefined) {
         if (!conditions.includes(String(r.knows))) say(`show.${table}.${n}.knows`, `"${String(r.knows)}" is no condition`)
         if (r.gmOnly !== undefined) say(`show.${table}.${n}.gmOnly`, 'is for a value no player is sent, whatever they know')

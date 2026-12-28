@@ -237,16 +237,22 @@ function library(section: Obj, def: GameSetDefinition, say: Say) {
     const check = type === 'number' ? whole : type === 'lines' ? list(text) : text
     return (v, at, s) => { if (!(optional && v === null)) check(v, at, s) }
   }
-  const entries = (each: Check) => shape({ hint: text, entries: list(each) })
+  // A blank number is null; any other optional field may be left out.
+  const stats = (some: StatField[]) => Object.fromEntries(some.map((f) => [f.optional && f.type !== 'number' ? `${f.id}?` : f.id, field(f)]))
+  const added = shape(Object.fromEntries(fields.map((f) => [`${f.id}?`, field(f)])))
+  const enemies = isObject(section.enemies) ? section.enemies : {}
+  const adds = isObject(enemies.adds) ? enemies.adds : {}
   shape({
-    enemies: entries(shape({
+    enemies: shape({ hint: text, 'adds?': shape(Object.fromEntries(Object.keys(adds).map((id) => [id, added]))), entries: list(shape({
       id: text, name: text, tier: oneOf(tiers), attributes, levelMin: whole, levelMax: whole, tags: list(text),
-      ...Object.fromEntries(fields.map((f) => [f.id, field(f)])),
-    })),
-    npcs: entries(shape({
+      ...stats(fields),
+    })) }),
+    npcs: shape({ hint: text, entries: list(shape({
       id: text, name: text, role: words, attitude: oneOf(attitudesIn(rules)), attributes, description: words, secret: words, tags: list(text),
-    })),
+    })) }),
   })(section, 'library', say)
+  const known = (Array.isArray(enemies.entries) ? enemies.entries : []).map((e) => (isObject(e) ? e.id : undefined))
+  for (const id of Object.keys(adds)) if (!known.includes(id)) say(`library.enemies.adds.${id}`, 'is no foe of the library')
   for (const key of ['enemies', 'npcs']) if (isObject(section[key])) differentIds(section[key].entries, `library.${key}.entries`, say)
 }
 

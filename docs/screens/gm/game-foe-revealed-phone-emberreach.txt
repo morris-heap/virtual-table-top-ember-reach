@@ -1,0 +1,63 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "A secret the GM showed (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000046/settings
+  - button
+  - group "Turn":
+    - text: Your move Round 1
+    - list "Still to draw":
+      - listitem:
+        - 'button "Bram Ashguard: still to draw"'
+    - button "Add to the fight": Add
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map" [selected]'
+      - 'option "Map: Foes on every side"'
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (2)
+      - text: The first map
+    - button "Open your dice": Dice
+    - status
+    - button "End combat"
+    - button "Call a check"
+    - button "Players' view"
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table" [expanded]
+    - button "People"
+    - button "GM"
+  - group "Table":
+    - button "Close panel": ×
+    - region "Table":
+      - heading "Table" [level=2]
+      - status: Catching up…
+      - button "Others" [pressed]
+      - button "Portraits" [pressed]
+      - list "At the table":
+        - listitem "Bram Ashguard":
+          - paragraph:
+            - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
+            - text: Robin Hart
+          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 6 / 6 Dodge 5
+          - text: "Still to draw White: 5 Red: 1"
+        - listitem "The Pocketwarden":
+          - paragraph: The Pocketwarden
+          - paragraph: "Grit 105 / 105 Defense 14 Phase 1 Clues 2 / 3 Counter Upend him: knock him Prone, then someone in Reach shakes him. The heart and anyone he pocketed fall out, and he can't pocket anything until the end of his next turn."
+          - text: "Hand: A♠, J♣"
+        - listitem "Game Master":
+          - paragraph: Game Master
+          - paragraph: Dread 1
+          - text: "Red: 1"
+      - group: › Settings Session 1

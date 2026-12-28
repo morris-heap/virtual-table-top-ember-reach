@@ -24,23 +24,6 @@
         - button "Zoom in": +
         - button "Zoom out": −
         - button "Fit"
-      - status: Measuring from Bloatmice 1.
-      - group:
-        - text: Tokens (4)
-        - paragraph: Tap a token, on the map or here, to measure from it.
-        - list "Tokens":
-          - listitem:
-            - button "Bram Ashguard (you)"
-            - text: Acting now
-          - listitem:
-            - button "Bloatmice 1" [pressed]
-            - text: Reach (5 ft)
-          - listitem:
-            - button "Bloatmice 2"
-            - text: Reach (5 ft)
-          - listitem:
-            - button "Bloatmice 3"
-            - text: Far (20 ft)
       - text: Foes on every side
     - button "Open your dice": Dice
     - status
@@ -56,6 +39,19 @@
       - 'button "Action: left"': Action
       - 'button "Fast action: left"': Fast action
       - 'button "Move: left"': Move
+  - dialog "Bloatmice 1":
+    - heading "Bloatmice 1" [level=2]
+    - paragraph: Next to you
+    - button "Close": ×
+    - 'button "Attack: Sword Roll d20 + 6, deal d8 + 4 Action"'
+    - button "Spark attack An attack with the weapon in your hand, through your Spark. Action"
+    - button "All in Push in every chip you hold, at least 3, on one attack. Action"
+    - button "Taunt Until the end of its next turn, the foe takes a Peril on every attack that isn't against you. Action, 1 Ember"
+    - 'button "Study Study a foe: a Notice, Insight, Arcana or Nature Test for a clue to its counter. Action"'
+    - group "Bet a chip on it":
+      - text: Bet a chip on it
+      - button "White"
+      - button "Red"
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · you":

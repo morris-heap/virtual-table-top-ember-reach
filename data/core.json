@@ -35,7 +35,7 @@
     "costs": [
       { "cost": 1, "effect": "Add a Plunder to any Test (declare before rolling)" },
       { "cost": 1, "effect": "+1 weapon die of damage on a hit" },
-      { "cost": 1, "effect": "Learn a foe's weakness or remaining Grit" },
+      { "cost": 1, "effect": "Learn a foe's remaining Grit" },
       { "cost": 2, "effect": "Take an extra Move" },
       { "cost": 2, "effect": "Turn a Success-at-a-cost into a clean Success" },
       { "cost": 3, "effect": "Take an extra Action" },

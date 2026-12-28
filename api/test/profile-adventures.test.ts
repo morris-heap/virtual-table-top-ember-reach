@@ -417,17 +417,19 @@ describe('an adventure is written for one GameSet (VTTER-248)', () => {
   it('parses an Emberreach adventure exactly as before: same stat block keys, order and values', () => {
     const d = parseAdventure({ ...pocketwarden, visibility: 'private' })
     expect(d.gameSet).toBe('emberreach')
-    // `portrait` names a file that ships with the app, so only a built-in has one: a saved adventure's are uploaded.
-    expect(d.enemies).toEqual(pocketwarden.enemies.map(({ portrait: _p, ...e }) => e))
+    // `portrait` names a file that ships with the app, so only a built-in has one: a saved adventure's are uploaded. A foe with no
+    // counter (VTTER-370) leaves its fields out of the file, and is saved with them empty.
+    const noCounter = { counter: '', studiedWith: '', clues: [] }
+    expect(d.enemies).toEqual(pocketwarden.enemies.map(({ portrait: _p, ...e }) => ({ ...noCounter, ...e })))
     for (const e of d.enemies) {
-      expect(Object.keys(e)).toEqual(['id', 'name', 'tier', 'attributes', 'defense', 'grit', 'attackDc', 'damage', 'willDc', 'resolve', 'moves', 'traits', 'dread'])
+      expect(Object.keys(e)).toEqual(['id', 'name', 'tier', 'attributes', 'defense', 'grit', 'attackDc', 'damage', 'willDc', 'resolve', 'moves', 'counter', 'studiedWith', 'clues', 'traits', 'dread'])
     }
     expect(d.scenes.flatMap(s => s.checks)).toEqual(pocketwarden.scenes.flatMap(s => (s as { checks?: unknown[] }).checks ?? []))
     // A minimal foe gets the same blanks it always did, and an old foe name is still renamed (VTTER-200).
     const rat = parseAdventure(hearth).enemies[0]
     expect(rat).toEqual({
       id: 'rat', name: 'Bloatmice', tier: 'minion', attributes: { might: 0, grace: 0, wits: 0, lore: 0, spirit: 0, presence: 0 },
-      defense: 10, grit: 1, attackDc: 11, damage: '3', willDc: null, resolve: null, moves: '2', traits: [], dread: [],
+      defense: 10, grit: 1, attackDc: 11, damage: '3', willDc: null, resolve: null, moves: '2', ...noCounter, traits: [], dread: [],
     })
   })
 })
@@ -450,6 +452,7 @@ describe("Emberreach's adventure rules point at the same /data numbers", () => {
   it("gives each foe field the maximum data/adventure.json's limits gave it (Grit: statMax × 5)", () => {
     const { statMax, lineMax } = adventureData.limits
     const max = Object.fromEntries(rules.foe.fields.map(f => [f.id, f.max]))
-    expect(max).toEqual({ defense: statMax, grit: statMax * 5, attackDc: statMax, damage: lineMax, willDc: statMax, resolve: statMax, moves: lineMax, traits: undefined, dread: undefined })
+    // A counter is a sentence or two, so it has a length of its own (VTTER-370).
+    expect(max).toEqual({ counter: 300, studiedWith: lineMax, clues: undefined, defense: statMax, grit: statMax * 5, attackDc: statMax, damage: lineMax, willDc: statMax, resolve: statMax, moves: lineMax, traits: undefined, dread: undefined })
   })
 })

@@ -68,6 +68,7 @@ let moves = async () => {}
 /** Kept for last too: rounds of a fight draw many cards. */
 let rounds = async () => {}
 let shapes = async () => {}
+let secrets = async () => {}
 
 /** The GM starts the Game's adventure (VTTER-230), which opens its first scene. A version from before that is brought to the same place by hand. */
 async function begin(live, sceneId) {
@@ -653,6 +654,25 @@ for (const [index, set] of gameSets().entries()) {
       for (let n = 0; n < 5 && now.fight.waiting?.options; n++) now = await change('player', { fight: { do: 'answer', value: now.fight.waiting.options[0] } })
     })
   })
+  // And a foe with something only the GM reads until they show it (VTTER-370), part of the way there, and once it is shown.
+  const { combat, version } = data('gamesets/fights.json').gameSets[set.id] ?? {}
+  const [kind, secret] = Object.entries(combat?.show ?? {}).flatMap(([t, rules]) => rules.filter(r => r.once).map(r => [t, r]))[0] ?? []
+  if (secret && set.id === defaultSet) secrets = async () => {
+    const holder = foes.find(f => f[combat.foes.fields[secret.has]?.field])
+    const [reveal] = Object.entries(version.actions).find(([, a]) => a.steps?.some(s => s.do === 'set' && s.property === secret.once)) ?? []
+    const found = combat.correct?.[kind]?.find(r => r.has === secret.has)
+    if (!holder || !reveal) return
+    for (const [field, name] of [['secret', 'A foe with a secret'], ['revealed', 'A secret the GM showed']]) await make(out, field, async id => {
+      await game(id, name, false)
+      const live = `/games/${id}/live`
+      let now = await begin(live, 'arrival')
+      const change = async body => { now = await send('gm', 'POST', live, { rev: now.rev, ...body }) }
+      await change({ fight: { do: 'start', foes: [{ id: holder.id, count: 1 }], setup: {} } })
+      const { id: entity } = now.fight.entities.find(e => e.values.some(v => v.label === secret.label))
+      if (found) await change({ fight: { do: 'correct', entity, property: found.value, value: 2 } })
+      if (field === 'revealed') await change({ fight: { do: 'act', entity, action: reveal } })
+    })
+  }
 }
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')
 for (const step of last) await step()
@@ -660,6 +680,7 @@ await doors()
 await moves()
 await rounds()
 await shapes()
+await secrets()
 
 // One more character of the GM's, who carries what the sheet's own tables list and attacks with it (VTTER-357): one attack
 // in each grip, one with a number typed over, one nobody has to carry anything for and one written by hand. A version from

@@ -17,12 +17,12 @@
       - /url: /friends
   - button "Robin Hart"
   - heading "Welcome, Robin Hart." [level=1]
-  - region "The next round (Emberreach)":
+  - region "A secret the GM showed (Emberreach)":
     - paragraph: Playing now
-    - heading "The next round (Emberreach)" [level=2]
+    - heading "A secret the GM showed (Emberreach)" [level=2]
     - paragraph: You play Bram Ashguard.
     - link "Go to the table":
-      - /url: /games/00000000-0000-4000-8000-000000000042
+      - /url: /games/00000000-0000-4000-8000-000000000046
     - text: Emberreach
   - region "Your other Games":
     - heading "Your other Games" [level=2]
@@ -32,41 +32,41 @@
       - /url: /games
     - list:
       - listitem:
+        - link "A foe with a secret (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000045
+        - text: You play Bram Ashguard Emberreach Playing now
+        - link "Open A foe with a secret (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000045
+          - text: Open
+      - listitem:
+        - link "Where it lands (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000044
+        - text: You play Vesh Quickcinder Emberreach Playing now
+        - link "Open Where it lands (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000044
+          - text: Open
+      - listitem:
+        - link "What still stands (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000043
+        - text: You play Vesh Quickcinder Emberreach Playing now
+        - link "Open What still stands (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000043
+          - text: Open
+      - listitem:
+        - link "The next round (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000042
+        - text: You play Bram Ashguard Emberreach Playing now
+        - link "Open The next round (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000042
+          - text: Open
+      - listitem:
         - link "A hand to roll for (Emberreach)":
           - /url: /games/00000000-0000-4000-8000-000000000041
         - text: You play Bram Ashguard Emberreach Playing now
         - link "Open A hand to roll for (Emberreach)":
           - /url: /games/00000000-0000-4000-8000-000000000041
           - text: Open
-      - listitem:
-        - link "Before the roll (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000040
-        - text: You play Vesh Quickcinder Emberreach Playing now
-        - link "Open Before the roll (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000040
-          - text: Open
-      - listitem:
-        - link "Where they go (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000039
-        - text: You play Vesh Quickcinder Emberreach Playing now
-        - link "Open Where they go (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000039
-          - text: Open
-      - listitem:
-        - link "A later stage (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000038
-        - text: You play Vesh Quickcinder Emberreach Playing now
-        - link "Open A later stage (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000038
-          - text: Open
-      - listitem:
-        - link "Told more of the foes (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000037
-        - text: You play Vesh Quickcinder Emberreach Playing now
-        - link "Open Told more of the foes (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000037
-          - text: Open
-    - button "Show 23 more"
+    - button "Show 27 more"
   - region "Your Mythos":
     - heading "Your Mythos" [level=2]
     - link "New Mythos":
