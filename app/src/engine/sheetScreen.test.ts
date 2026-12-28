@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { readSheetDefinition, registerSheetDefinition } from '../../../api/src/sheet-definition.ts'
 import { parseSheet } from '../../../api/src/sheet.ts'
 import shipped from '../../../data/gamesets/shipped.json'
-import { OTHER, otherScreen, otherSheet } from './fixtures/otherGame.ts'
+import { OTHER, keptScreen, keptSheet, otherScreen, otherSheet } from './fixtures/otherGame.ts'
 import { helpFor } from './help.ts'
 import {
   allowed, canAct, canLowerRank, canRaise, canRaiseRank, creationSteps, derive, entryFor, isGuided, marksOf, pointBuy, rankBudget, ranksLocked, withAction, withBonus,
@@ -160,6 +160,13 @@ describe('a screen shared code can’t draw', () => {
     expect(edit({ type: 'offers', field: 'scars' })).toThrow(/nothing is offered for scars/)
     expect(edit({ type: 'numbers', field: 'stats' })).toThrow(/bonusLabel/)
     expect(edit({ type: 'numbers', field: 'stats', nameHelp: 'stat', bonusLabel: 'x', bonusHelp: 'frame' })).toThrow(/no help topic stat:Aim/)
+  })
+
+  it('is refused when it lets the sheet change what a Game keeps (VTTER-358)', () => {
+    const load = (sheet: object, screen: object) => () => readSheetRules(readSheetDefinition(OTHER, sheet), sheet, screen)
+    expect(load(keptSheet(), keptScreen())).not.toThrow()
+    expect(load(keptSheet(), otherScreen())).toThrow(/an input changes hullLeft, which a Game keeps/)
+    expect(load({ ...keptSheet(), actions: otherSheet().actions }, keptScreen())).toThrow(/action patch changes hullLeft, which a Game keeps/)
   })
 
   it('is refused for a roll that could land nowhere', () => {

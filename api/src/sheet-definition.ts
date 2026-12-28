@@ -44,6 +44,11 @@ export interface SheetField {
   /** The most entries a list or rows may have. */
   maxItems: number
   columns: Column[]
+  /**
+   * An int field a Game keeps (VTTER-358): its live value there is the only one that changes. Everywhere else it reads as the
+   * maximum named here, whatever was sent or stored, so nobody fills it up on the sheet.
+   */
+  kept?: string
   /** Only the character's owner reads it. Everyone else at a Game's table is told it is kept back (VTTER-233). */
   private: boolean
 }
@@ -168,7 +173,9 @@ function readField(raw: Record<string, unknown>, where: string): SheetField {
     maxItems: whole(raw.maxItems, MAX_ITEMS, 'maxItems'),
     columns: [],
     private: raw.private === true,
+    ...(raw.kept !== undefined && { kept: String(raw.kept) }),
   }
+  if (raw.kept !== undefined && type !== 'int') throw new Error(`${at}: only an int field can be kept by a Game`)
   if (raw.private !== undefined && typeof raw.private !== 'boolean') throw new Error(`${at}: private must be true or false`)
   if (type === 'ranks') {
     if (typeof raw.max !== 'string') throw new Error(`${at}: max must be a formula`)
@@ -323,7 +330,12 @@ export function readSheetDefinition(gameSet: string, file: unknown): SheetDefini
     return path in pick.defaults || pick.names.every(n => scalar(columnOf(pick.rows[n], path)))
   }
   for (const f of fields) if (f.maxFormula) checkFormula(f.maxFormula, known)
-  for (const formula of [...Object.values(def.maxima), ...Object.values(def.derived)]) checkFormula(formula, known)
+  for (const f of fields) if (f.kept !== undefined && !Object.hasOwn(def.maxima, f.kept)) throw new Error(`${where}: ${f.id} is kept at ${f.kept}, which isn't a maximum`)
+  // A formula that read one would go round in a circle, or change with what a Game does.
+  const keptFields = new Set(fields.filter(f => f.kept !== undefined).map(f => f.id))
+  const steady = (name: string) => known(name) && !keptFields.has(name)
+  for (const formula of Object.values(def.maxima)) checkFormula(formula, steady)
+  for (const formula of Object.values(def.derived)) checkFormula(formula, known)
 
   for (const id of def.summary) {
     if (field(id, 'summary', ['text', 'choice']).private) throw new Error(`${where}: summary names ${id}, which is private`)
@@ -365,6 +377,14 @@ export function sheetResolver(def: SheetDefinition, sheet: Record<string, unknow
 export function sheetNumber(def: SheetDefinition, formula: string, sheet: Record<string, unknown>): number | null {
   const value = evaluate(formula, sheetResolver(def, sheet))
   return typeof value === 'number' ? value : null
+}
+
+/** The sheet with each field a Game keeps at its maximum, or at its lowest while the sheet can't say yet (VTTER-358). */
+export function withKept<T extends Record<string, unknown>>(def: SheetDefinition, sheet: T): T {
+  const kept = def.fields.filter(f => f.kept !== undefined)
+  if (!kept.length) return sheet
+  const full = kept.map(f => [f.id, Math.min(f.max, Math.max(f.min, sheetNumber(def, def.maxima[f.kept!], sheet) ?? f.min))])
+  return { ...sheet, ...Object.fromEntries(full) }
 }
 
 /** Every shipped GameSet with a character sheet (through data/gamesets/shipped.json). */

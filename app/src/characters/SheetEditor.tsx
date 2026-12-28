@@ -1,6 +1,7 @@
 // One character's sheet: a read-only View and a guided Edit (VTTER-47, docs/mockups/), with durable autosave.
 import { useState, useSyncExternalStore } from 'react'
 import { gameSetOfCharacter, parseSheet } from '../../../api/src/sheet.ts'
+import { withKept } from '../../../api/src/sheet-definition.ts'
 import type { Character } from '../api/types.ts'
 import type { Auth } from '../auth/useAuth.ts'
 import { creationSteps, isGuided, openSheet, type CharacterSheet } from '../engine/sheet.ts'
@@ -34,7 +35,8 @@ function Editor({ character, auth, rules }: { character: Character; auth: Auth; 
   const signedIn = auth.state.status === 'signedIn'
   const message = error || state.error?.message || ''
 
-  function change(next: CharacterSheet) {
+  function change(edited: CharacterSheet) {
+    const next = withKept(def, edited)
     setDraft(next)
     try {
       const sheet = parseSheet(next, def.gameSet)

@@ -1,10 +1,8 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.38",
+  "version": "0.35.39",
   "notes": [
-    { "about": ["section.sheet", "section.screen"], "text": "What you carry is now a list on your character sheet. Add weapons, armor and a shield from the rules, name them, or write in anything else, and tap a label such as Reach to read its rule. Your Calling's kit adds its things to the list." },
-    { "about": ["section.sheet", "section.combat"], "text": "Add an attack from a weapon you carry, your bare hands or an attack spell you know, and To hit and damage are worked out and keep up with your character. A number you type over stays yours. Attacks you wrote before stay as they are." },
-    { "about": ["section.combat"], "text": "Your attack rolls the die it shows. A weapon held in one hand no longer rolls its two-handed die because something else you carry is two-handed." }
+    { "about": ["section.sheet", "section.screen"], "text": "Your Game keeps track of your Grit and Ember. They are no longer filled in or changed on the character sheet, so the boxes and the button that filled them are gone, and so is that step of making a character. You join a Game with both at their maximum." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",

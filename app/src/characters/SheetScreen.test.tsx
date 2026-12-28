@@ -6,7 +6,7 @@ import { readSheetDefinition, registerSheetDefinition } from '../../../api/src/s
 import { parseSheet } from '../../../api/src/sheet.ts'
 import type { Character } from '../api/types.ts'
 import type { Auth } from '../auth/useAuth.ts'
-import { OTHER, otherScreen, otherSheet } from '../engine/fixtures/otherGame.ts'
+import { keptScreen, keptSheet, OTHER, otherScreen, otherSheet } from '../engine/fixtures/otherGame.ts'
 import { registerSheetRules } from '../engine/sheetScreen.ts'
 import SheetEditor from './SheetEditor.tsx'
 
@@ -104,6 +104,30 @@ describe('editing a made-up GameSet’s character', () => {
     expect(help.getByText('Scout is best at Aim.')).toBeInTheDocument()
     // This game has no rulebook, so there is nothing to read more in (VTTER-316).
     expect(help.queryByRole('link')).not.toBeInTheDocument()
+  })
+})
+
+describe('a number its Games keep (VTTER-358)', () => {
+  beforeEach(() => { undo.push(registerSheetDefinition(readSheetDefinition(OTHER, keptSheet())), registerSheetRules(OTHER, keptSheet(), keptScreen())) })
+
+  it('has no box, and follows the pick and the numbers by itself', () => {
+    open()
+    expect(screen.queryByLabelText('Hull left')).toBeNull()
+    expect(repo.save).not.toHaveBeenCalled()
+    choose('Frame', 'Hauler')
+    expect(saved()).toMatchObject({ hullLeft: 12 }) // 3 plating + 9 hull
+    fireEvent.click(screen.getByRole('button', { name: 'Raise Nerve' }))
+    expect(saved()).toMatchObject({ hullLeft: 13 })
+    fireEvent.click(screen.getByRole('button', { name: 'View' }))
+    expect(panel('Character').getByText('/ 13', { normalizer: s => s.trim() }).parentElement).toHaveTextContent('13 / 13')
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    choose('Frame', '')
+    expect(saved()).toMatchObject({ hullLeft: 0 })
+  })
+
+  it('reads as the maximum whatever was saved before', () => {
+    open({ level: 1, frame: 'Hauler', hullLeft: 2 })
+    expect(panel('Character').getByText('/ 12', { normalizer: s => s.trim() }).parentElement).toHaveTextContent('12 / 12')
   })
 })
 

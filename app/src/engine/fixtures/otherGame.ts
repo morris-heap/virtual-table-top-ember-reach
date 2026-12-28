@@ -81,6 +81,20 @@ export const armedSheet = () => {
   }
 }
 
+/** The same game when its table keeps the hull (VTTER-358): nothing on the sheet may fill it in. */
+export const keptSheet = () => {
+  const base = otherSheet()
+  return {
+    ...base, fields: base.fields.map(f => (f.id === 'hullLeft' ? { ...f, kept: 'hull' } : f)),
+    actions: { patch: { needs: 'max.hull', set: [{ to: 'diary', text: 'Patched the {frame}.' }] } },
+  }
+}
+export const keptScreen = () => {
+  const base = otherScreen()
+  const [inputs, ...rest] = base.edit.identity
+  return { ...base, edit: { ...base.edit, identity: [{ ...inputs, items: inputs.items!.filter(i => i.field !== 'hullLeft') }, ...rest] } }
+}
+
 const rule = { label: 'Field manual', anchor: 'frames' }
 export const otherScreen = (more: object = {}) => ({
   values: { crew: ['Ada', 'Bo'] },

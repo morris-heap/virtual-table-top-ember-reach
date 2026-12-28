@@ -42,11 +42,9 @@
       - listitem:
         - button "6 Gear (done) ✓ Versatile weapon"
       - listitem:
-        - button "7 Numbers (done) ✓ fill Grit & Ember"
+        - button "7 Oath (done) ✓ written"
       - listitem:
-        - button "8 Oath (done) ✓ written"
-      - listitem:
-        - button "9 Spark (done) ✓ Gnaw"
+        - button "8 Spark (done) ✓ Gnaw"
   - region "Character":
     - text: Name
     - 'button "Help: Name"': "?"
@@ -140,20 +138,13 @@
     - 'button "Help: Will"': "?"
     - text: +2 Spirit Speed
     - 'button "Help: Speed"': "?"
-    - text: 2 zones / move Current Grit
-    - 'button "Help: Current Grit"': "?"
-    - spinbutton "Current Grit": "21"
-    - text: Current Ember
-    - 'button "Help: Current Ember"': "?"
-    - spinbutton "Current Ember": "4"
-    - text: Death roll failures
+    - text: 2 zones / move Death roll failures
     - 'button "Help: Death roll failures"': "?"
     - combobox "Death roll failures":
       - option "0" [selected]
       - option "1"
       - option "2"
       - option "3"
-    - button "Fill Grit and Ember to full"
     - text: No portrait yet
     - button "Upload portrait"
     - text: Any PNG, JPEG or WebP. It is shrunk to fit. Only you see it, and the people at the table of a Game you bring this character to.
