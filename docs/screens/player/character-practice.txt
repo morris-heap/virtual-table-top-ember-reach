@@ -25,7 +25,7 @@
   - button "Export JSON"
   - region "Character":
     - heading "Bram Ashguard" [level=1]
-    - text: Level 1 Player — Ancestry Stoneborn Calling Anchor Background Convoy marine Oath “I will stand between Brindlecross and whatever climbs out of the dark.”
+    - text: Level 1 Ancestry Stoneborn Calling Anchor Background Convoy marine Oath “I will stand between Brindlecross and whatever climbs out of the dark.”
     - heading "Attributes" [level=2]
     - text: +4 Might +1 Grace +1 Wits −1 Lore +2 Spirit 0 Presence
     - heading "Vital numbers" [level=2]

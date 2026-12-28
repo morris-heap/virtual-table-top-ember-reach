@@ -34,7 +34,7 @@
 
   "$fieldsComment": "Types: text (min to max characters), int (min to max), choice (one of options; `blank` allows none), flag, numbers (a whole number for each name, stored under its lowercase name), ranks (a rank for any of the names; `max` is a formula), list (of text or of options) and rows (a list of columns, themselves text or int). A column's `legacy` reads the number an older sheet stored in its place.",
   "fields": [
-    { "id": "player", "label": "Player", "type": "text", "max": 80 },
+    { "$comment": "No longer shown (VTTER-355): a Game knows who plays each character. Kept so that text saved in it is never lost.", "id": "player", "label": "Player", "type": "text", "max": 80 },
     { "id": "ancestry", "label": "Ancestry", "type": "text", "max": 40 },
     { "id": "ancestryBonus", "label": "Ancestry bonus", "type": "choice", "options": "core.json#attributes", "blank": true },
     { "id": "calling", "label": "Calling", "type": "text", "max": 40 },

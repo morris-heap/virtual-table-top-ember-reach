@@ -1,8 +1,8 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.35",
+  "version": "0.35.36",
   "notes": [
-    { "about": ["foe", "effect.foe-turn-start", "action.quick-thing", "section.combat"], "text": "A foe has a Fast action each turn, for something quick such as opening a door or drinking a potion. It never attacks with it. Its turn still ends when its Action is spent." }
+    { "about": ["section.sheet", "section.screen"], "text": "The character sheet no longer has a Player field. A Game already shows who plays each character." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",

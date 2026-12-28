@@ -63,7 +63,7 @@
   "$viewComment": "The sheet to read and the sheet to fill in. `identity` is the top panel beside the portrait, under the name and level; `columns` are the two stacks of panels. Blocks are a fixed set (app/src/engine/sheetScreen.ts). A block's or panel's `id` is the creation step it belongs to, and `help` a topic below.",
   "view": {
     "identity": [
-      { "type": "facts", "fields": ["player", "ancestry", "calling", "background"] },
+      { "type": "facts", "fields": ["ancestry", "calling", "background"] },
       { "type": "quote", "field": "oath" },
       { "type": "group", "title": "Attributes", "blocks": [{ "type": "numbers", "field": "attributes" }] },
       {
@@ -154,7 +154,6 @@
       {
         "type": "inputs",
         "items": [
-          { "field": "player", "help": "player" },
           { "field": "ancestry", "help": "ancestry", "id": "ancestry" },
           { "field": "calling", "help": "calling", "id": "calling" },
           { "field": "background", "help": "background", "id": "background", "own": true, "placeholder": "Pick or write your own" },
@@ -351,7 +350,6 @@
     "for": ["For your {ancestry} {calling}", "For your {ancestry}", "For your {calling}"],
     "topics": {
       "name": { "title": "Name", "paragraphs": ["What the table calls your character."], "rule": { "label": "Core rules §3 Making a character", "anchor": "making-a-hero" } },
-      "player": { "title": "Player", "paragraphs": ["Your name, so the table knows whose character this is."], "rule": { "label": "Core rules §3 Making a character", "anchor": "making-a-hero" } },
       "level": {
         "title": "Level",
         "paragraphs": [

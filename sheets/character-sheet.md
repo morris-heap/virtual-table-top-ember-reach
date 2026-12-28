@@ -1,6 +1,6 @@
 # Emberreach Character Sheet
 
-**Name:** ____________________  **Player:** ______________  **Level:** ___
+**Name:** ____________________  **Level:** ___
 
 **Ancestry:** ______________  **Calling:** ______________  **Background:** ______________
 
