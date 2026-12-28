@@ -1,8 +1,8 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.39",
+  "version": "0.35.40",
   "notes": [
-    { "about": ["section.sheet", "section.screen"], "text": "Your Game keeps track of your Grit and Ember. They are no longer filled in or changed on the character sheet, so the boxes and the button that filled them are gone, and so is that step of making a character. You join a Game with both at their maximum." }
+    { "about": ["section.sheet", "section.screen"], "text": "Your Game keeps track of failed death rolls, as it does your Grit and Ember. Their box is gone from the character sheet, which shows none failed until you are in a Game." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",

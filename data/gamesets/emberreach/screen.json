@@ -179,12 +179,6 @@
               { "label": "Will", "help": "will", "value": "derived.will", "signed": true, "note": "Spirit" },
               { "label": "Speed", "help": "speed", "value": "derived.speed", "note": "zones / move" }
             ]
-          },
-          {
-            "type": "inputs",
-            "items": [
-              { "field": "deathFails", "help": "wounds", "pick": true }
-            ]
           }
         ]
       }

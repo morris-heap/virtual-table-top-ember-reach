@@ -45,7 +45,7 @@
     { "id": "attributes", "label": "Attributes", "type": "numbers", "names": "core.json#attributes", "min": "character.json#attributeRange.min", "max": "character.json#attributeRange.max" },
     { "id": "grit", "label": "Grit", "type": "int", "min": 0, "max": 999, "kept": "grit" },
     { "id": "ember", "label": "Ember", "type": "int", "min": 0, "max": 999, "kept": "ember" },
-    { "id": "deathFails", "label": "Death roll failures", "type": "int", "min": 0, "max": "character.json#deathRollFailures" },
+    { "id": "deathFails", "label": "Death roll failures", "type": "int", "min": 0, "max": "character.json#deathRollFailures", "kept": 0 },
     { "id": "wounds", "label": "Wounds", "type": "list", "options": "core.json#attributes", "maxItems": "character.json#woundSlots.max" },
     {
       "id": "skills", "label": "Skills", "type": "ranks", "one": "a skill", "nameLists": ["character.json#skills", "character.json#weaponSkills"],

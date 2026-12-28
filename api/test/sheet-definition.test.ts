@@ -120,6 +120,17 @@ describe('a field its Games keep (VTTER-358)', () => {
     expect(load({ maxima: { racks: 'pips + 1' } })).toThrow(/reads pips/)
     expect(load({ fields: file().fields.map(f => (f.id === 'diary' ? { ...f, kept: 'racks' } : f)) })).toThrow(/only an int field/)
   })
+  it('may stand at a number of its own, inside its range', () => {
+    const at = (value: unknown) => kept({ maxima: {}, fields: file().fields.map(f => (f.id === 'pips' ? { ...f, max: 20, kept: value } : f)) })
+    const seven = registerSheetDefinition(readSheetDefinition('seven', at(7)))
+    try {
+      for (const pips of [undefined, 0, 20]) expect(parseSheet({ name: 'Kite', pips }, 'seven').pips).toBe(7)
+    } finally { seven() }
+    for (const bad of [-1, 21, 1.5]) expect(() => readSheetDefinition('x', at(bad))).toThrow(/which it can't hold/)
+  })
+  it('is no failed death rolls in Emberreach, whatever an older save holds', () => {
+    expect(parseSheet({ name: 'Ash', deathFails: 2 }).deathFails).toBe(0)
+  })
   it('is Grit and Ember in Emberreach', () => {
     const sheet = parseSheet({ name: 'Ash', calling: 'Anchor', level: 2, attributes: { might: 2, spirit: 1 }, grit: 1, ember: 99 })
     const { base, perLevel } = callingsFile.callings.Anchor.grit

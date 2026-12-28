@@ -46,9 +46,9 @@ export interface SheetField {
   columns: Column[]
   /**
    * An int field a Game keeps (VTTER-358): its live value there is the only one that changes. Everywhere else it reads as the
-   * maximum named here, whatever was sent or stored, so nobody fills it up on the sheet.
+   * maximum named here, or as this number, whatever was sent or stored, so nobody changes it on the sheet.
    */
-  kept?: string
+  kept?: string | number
   /** Only the character's owner reads it. Everyone else at a Game's table is told it is kept back (VTTER-233). */
   private: boolean
 }
@@ -173,7 +173,7 @@ function readField(raw: Record<string, unknown>, where: string): SheetField {
     maxItems: whole(raw.maxItems, MAX_ITEMS, 'maxItems'),
     columns: [],
     private: raw.private === true,
-    ...(raw.kept !== undefined && { kept: String(raw.kept) }),
+    ...(raw.kept !== undefined && { kept: typeof raw.kept === 'number' ? raw.kept : String(raw.kept) }),
   }
   if (raw.kept !== undefined && type !== 'int') throw new Error(`${at}: only an int field can be kept by a Game`)
   if (raw.private !== undefined && typeof raw.private !== 'boolean') throw new Error(`${at}: private must be true or false`)
@@ -330,7 +330,11 @@ export function readSheetDefinition(gameSet: string, file: unknown): SheetDefini
     return path in pick.defaults || pick.names.every(n => scalar(columnOf(pick.rows[n], path)))
   }
   for (const f of fields) if (f.maxFormula) checkFormula(f.maxFormula, known)
-  for (const f of fields) if (f.kept !== undefined && !Object.hasOwn(def.maxima, f.kept)) throw new Error(`${where}: ${f.id} is kept at ${f.kept}, which isn't a maximum`)
+  for (const f of fields) {
+    if (typeof f.kept === 'number') {
+      if (!Number.isInteger(f.kept) || f.kept < f.min || f.kept > f.max) throw new Error(`${where}: ${f.id} is kept at ${f.kept}, which it can't hold`)
+    } else if (f.kept !== undefined && !Object.hasOwn(def.maxima, f.kept)) throw new Error(`${where}: ${f.id} is kept at ${f.kept}, which isn't a maximum`)
+  }
   // A formula that read one would go round in a circle, or change with what a Game does.
   const keptFields = new Set(fields.filter(f => f.kept !== undefined).map(f => f.id))
   const steady = (name: string) => known(name) && !keptFields.has(name)
@@ -379,12 +383,12 @@ export function sheetNumber(def: SheetDefinition, formula: string, sheet: Record
   return typeof value === 'number' ? value : null
 }
 
-/** The sheet with each field a Game keeps at its maximum, or at its lowest while the sheet can't say yet (VTTER-358). */
+/** The sheet with each field a Game keeps at its own number or its maximum, or at its lowest while the sheet can't say yet (VTTER-358). */
 export function withKept<T extends Record<string, unknown>>(def: SheetDefinition, sheet: T): T {
   const kept = def.fields.filter(f => f.kept !== undefined)
   if (!kept.length) return sheet
-  const full = kept.map(f => [f.id, Math.min(f.max, Math.max(f.min, sheetNumber(def, def.maxima[f.kept!], sheet) ?? f.min))])
-  return { ...sheet, ...Object.fromEntries(full) }
+  const at = (f: SheetField) => (typeof f.kept === 'number' ? f.kept : sheetNumber(def, def.maxima[f.kept!], sheet) ?? f.min)
+  return { ...sheet, ...Object.fromEntries(kept.map(f => [f.id, Math.min(f.max, Math.max(f.min, at(f)))])) }
 }
 
 /** Every shipped GameSet with a character sheet (through data/gamesets/shipped.json). */
