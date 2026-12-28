@@ -38,7 +38,7 @@
     - term: Page
     - definition: /games/00000000-0000-4000-8000-000000000012
     - term: Game rules
-    - definition: Emberreach 0.35.45
+    - definition: Emberreach 0.35.46
     - term: App version
     - definition: screens
     - term: Browser

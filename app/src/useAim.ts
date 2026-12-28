@@ -3,7 +3,7 @@
 // hex, then shows who it catches before it goes.
 import { useMemo, useState } from 'react'
 import type { FightBody, FightView } from './api/types.ts'
-import { against, fieldOf, firstPlace, marks, type Mark, type Placed, placed, reached } from './engine/aiming.ts'
+import { acrossFrom, against, fieldOf, firstPlace, marks, type Mark, type Placed, placed, reached, turnedFrom } from './engine/aiming.ts'
 import { STAY } from './engine/gameset/run.ts'
 import { needsHex, turns } from './engine/reach.ts'
 import { pieceRulesOf } from './engine/pieces.ts'
@@ -31,6 +31,10 @@ export interface Aiming {
   hover: (hex: number, carried?: boolean) => void
   /** Is the area only being shown, not set down yet? */
   loose: boolean
+  /** A wall that has its first hex, so a tap now turns it (VTTER-372). */
+  started: boolean
+  /** Turns that wall a little further round. */
+  turn?: () => void
   /** Sends an area, or an action with many targets, at who it has now. Undefined until there is someone. */
   go?: () => void
   cancel: () => void
@@ -48,6 +52,9 @@ export function useAim(view: FightView | null, table: Live, send: (fight: FightB
   const [hex, setHex] = useState<number | null>(null)
   // Set down, or only shown where the pointer is (VTTER-372).
   const [down, setDown] = useState(false)
+  // A wall has its first hex before it is set down: from then on it is turned, towards the hex picked next.
+  const [started, setStarted] = useState(false)
+  const [towards, setTowards] = useState<number | null>(null)
   const [refused, setRefused] = useState('')
   const action = (chosen && view?.can.actions.find(a => same(a, chosen))) ?? null
   // It can't be done any more, so it isn't still being aimed when it next can.
@@ -60,16 +67,19 @@ export function useAim(view: FightView | null, table: Live, send: (fight: FightB
   }, [view, pieces, gameSet])
   const needs = action?.area !== undefined && needsHex(action.area)
   // Until someone points at a hex it is shown on the nearest one it could catch, so its shape is there to see at once.
-  const area = field && action ? placed(field, action, needs ? hex ?? firstPlace(field, action) : null) : null
+  const isWall = action?.area?.kind === 'strip'
+  const at = field && action && needs ? hex ?? firstPlace(field, action) : null
+  const way = field && action && isWall && at !== null ? towards ?? acrossFrom(field, action, at) : undefined
+  const area = field && action ? placed(field, action, at, way) : null
   const loose = needs && !down
   const caught = area && 'caught' in area ? area.caught : []
   // For an area, only someone with no token to go by is picked by name.
   const by = action?.area ? picked.filter(t => action.unsure?.includes(t)) : picked.filter(t => action?.targets?.includes(t))
   const targets = [...caught, ...by.filter(t => !caught.includes(t))]
 
-  const clear = () => { setPicked([]); setHex(null); setDown(false); setRefused('') }
+  const clear = () => { setPicked([]); setHex(null); setDown(false); setStarted(false); setTowards(null); setRefused('') }
   const cancel = () => { setChosen(null); clear() }
-  const act = (a: Action, aim: { target?: string; targets?: string[]; hex?: number }) => {
+  const act = (a: Action, aim: { target?: string; targets?: string[]; hex?: number; towards?: number }) => {
     cancel()
     send({ do: 'act', entity: a.entity, action: a.action, ...(a.row !== undefined ? { row: a.row } : {}), ...aim })
   }
@@ -81,12 +91,14 @@ export function useAim(view: FightView | null, table: Live, send: (fight: FightB
     if (!a.many) return act(a, { target })
     setPicked(had.includes(target) ? had.filter(t => t !== target) : [...had, target])
   }
+  const stands = isWall && started && area !== null && !('why' in area) && way !== undefined
   const goes = action?.targets && action.many && targets.length > 0 && !(area && 'why' in area) && !(loose && action.targets.some(t => field?.at[t] !== undefined))
+  const start = (to: number) => { setHex(to); setTowards(null); setDown(false); setStarted(true) }
   return {
-    action, picked: targets, area, loose, at: field?.at ?? {}, refused, cancel,
+    action, picked: targets, area, loose, started, at: field?.at ?? {}, refused, cancel,
     choose: (a, target) => {
       clear()
-      if (!a.targets) return act(a, {})
+      if (!a.targets && !a.area) return act(a, {})
       setChosen({ entity: a.entity, action: a.action, ...(a.row !== undefined ? { row: a.row } : {}) })
       if (target === undefined) return
       const on = field?.at[target]
@@ -96,13 +108,26 @@ export function useAim(view: FightView | null, table: Live, send: (fight: FightB
       if (action && target !== null) pickFor(action, target, picked)
       else setRefused('It can\'t be aimed there. Pick someone who is marked, or cancel.')
     },
-    place: to => { setRefused(''); setHex(to); setDown(true) },
+    place: to => {
+      setRefused('')
+      if (!isWall) { setHex(to); setDown(true); return }
+      // Its first hex, tapped again, is let go. One that can't start there isn't put there, and the reason shows.
+      if (started && to === hex) { setStarted(false); setTowards(null); setDown(false) }
+      else if (!started || (area && 'why' in area)) start(to)
+      else { setTowards(to); setDown(true) }
+    },
     hover: (to, carried = false) => {
       // A shape that starts at whoever acts has no direction over their own hex, so it stays as it was.
       if (!needs || (!carried && down) || (turns(action.area!) && to === field?.at[action.entity])) return
+      if (isWall) {
+        if (carried) { setRefused(''); start(to) } else if (!started) setHex(to)
+        else if (to !== hex) setTowards(to)
+        return
+      }
       setHex(to)
       if (carried) { setRefused(''); setDown(true) }
     },
+    ...(stands ? { turn: () => { setTowards(turnedFrom(field!, hex!, way!)); setDown(true) }, go: () => act(action!, { hex: hex!, towards: way! }) } : {}),
     ...(action && goes ? { go: () => act(action, action.area ? { targets: by, ...(hex !== null && down ? { hex } : {}) } : { targets }) } : {}),
   }
 }
@@ -126,6 +151,8 @@ export interface MapAim {
   onOver?: (hex: number, carried: boolean) => void
   onToken: (token: string | null) => void
   go?: () => void
+  /** Turns a wall that has its first hex (VTTER-372). */
+  turn?: () => void
   cancel: () => void
 }
 
@@ -148,9 +175,10 @@ export function mapAim(view: FightView | null, aiming: Aiming, ranges: Parameter
   const tokens = view.tokens ?? {}
   const nameOf = (id: string) => view.entities.find(e => e.id === id)?.name ?? id
   const placing = action.area !== undefined && needsHex(action.area)
-  const catches = area && 'caught' in area && (area.caught.length ? `It catches ${area.caught.map(nameOf).join(', ')}.` : 'Nobody is in that area.')
+  const isWall = action.area?.kind === 'strip'
+  const catches = !isWall && area && 'caught' in area && (area.caught.length ? `It catches ${area.caught.map(nameOf).join(', ')}.` : 'Nobody is in that area.')
   return {
-    says: aiming.refused || (area && 'why' in area ? `${area.why}.` : loose ? `${action.label}: ${turns(action.area!) ? 'turn it, then ' : ''}tap a hex to set it down.${catches ? ` ${catches}` : ''}` : '') || catches
+    says: aiming.refused || (area && 'why' in area ? `${area.why}.` : isWall ? wallSays(action, aiming) : loose ? `${action.label}: ${turns(action.area!) ? 'turn it, then ' : ''}tap a hex to set it down.${catches ? ` ${catches}` : ''}` : '') || catches
       || `${action.label}: ${placing ? 'tap a hex' : action.many ? 'tap everyone it is aimed at' : 'tap who it is aimed at'}.${reaches(action)}`,
     marks: marks(view, action, aiming.picked),
     why: Object.fromEntries((action.far ?? []).flatMap(f => (tokens[f.id] === undefined ? [] : [[tokens[f.id]!, f.why]]))),
@@ -159,9 +187,13 @@ export function mapAim(view: FightView | null, aiming: Aiming, ranges: Parameter
     onHex: aiming.place,
     ...(placing ? { onOver: aiming.hover } : {}),
     onToken: token => aiming.pick(Object.keys(tokens).find(e => tokens[e] === token) ?? null),
-    ...(aiming.go ? { go: aiming.go } : {}), cancel: aiming.cancel,
+    ...(aiming.go ? { go: aiming.go } : {}), ...(aiming.turn ? { turn: aiming.turn } : {}), cancel: aiming.cancel,
   }
 }
+
+/** What to do next with a wall: where it starts, then the way it runs. */
+export const wallSays = (a: Action, { started, loose }: Pick<Aiming, 'started' | 'loose'>): string =>
+  `${a.label}: ${!started ? 'tap the hex it starts in' : loose ? 'tap a hex to turn it that way' : 'tap a hex to turn it again, or its first hex to move it'}.`
 
 /** How far an action goes, in the GameSet's own word, or that the app can't tell. Nothing for one with no range to speak of. */
 export const reaches = (a: Action): string =>

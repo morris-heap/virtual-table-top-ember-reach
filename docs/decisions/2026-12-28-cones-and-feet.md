@@ -1,7 +1,7 @@
 ### 2026-12-28 — Cones, and distances in feet (VTTER-372)
 
 **In short:** Core rules **v0.46**, Spark Catalogue **v0.9** (GM guide stays at v0.17). An area can be a cone. On a map one hex is 5 ft. A new
-Arcane spell, *Cinderfan*. Walls that last come in a second part of the ticket.
+Arcane spell, *Cinderfan*. Walls that last are [the second part](2026-12-28-walls-that-stay.md).
 
 **Decision:** Cameron approved the rules in points 1 to 5 on 2026-12-28.
 

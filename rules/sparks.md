@@ -1,4 +1,4 @@
-# Emberreach — Spark Catalogue (v0.9)
+# Emberreach — Spark Catalogue (v0.10)
 
 > First pass. All numbers are placeholders until playtesting. Rules for using Sparks are in the Core Rules, §10.
 
@@ -599,8 +599,8 @@ you are determined enough.
   shield is chewed enough to give it −1 Defense for the scene.
 - **Through** (Fast, 1 Ember): chew a hole through a wooden wall, a door, a hull, soft metal or bone, big enough to
   crawl through, in a single round.
-- **Barricade** (Action, 1 Ember): chew timber to shape fast. Raise a barricade in your zone: it's cover, and foes
-  entering the zone find it Difficult terrain, until the scene ends.
+- **Barricade** (Action, 1 Ember): chew timber to shape fast. Raise a 15 ft wall starting beside you: it's cover, and
+  Difficult terrain for foes, until the scene ends.
 - **Lockjaw** (Action, 2 Ember): Spark Test vs the Defense of a foe in Reach. On a hit, 2d6 damage and it's Grabbed
   in your teeth (escape DC 10 + your Might + stage). While you hold it, neither of you can be moved.
 - **Splinters** (Action, 2 Ember): spit a mouthful of chewed shrapnel. One Spark Test against the Defense of every

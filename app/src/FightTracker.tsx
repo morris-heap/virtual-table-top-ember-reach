@@ -19,7 +19,7 @@ import { STAY } from './engine/gameset/run.ts'
 import { asks, nameIn } from './engine/turnOptions.ts'
 import { needsHex } from './engine/reach.ts'
 import { leaveFight } from './useAddFighters.ts'
-import { type Aiming, reaches, sender, useAim } from './useAim.ts'
+import { type Aiming, reaches, sender, useAim, wallSays } from './useAim.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
 import TurnBar, { type TurnBarProps } from './TurnBar.tsx'
 import { NO_PORTRAITS, type Portraits } from './usePortraits.ts'
@@ -291,7 +291,8 @@ function Fighters({ label, entities, view, portraits, busy, onLeave }: {
 /** Who the action being aimed can be aimed at: the same pick the map makes. */
 export function AimList({ action: current, name, busy, aiming }: { action: Action; name: (id: string) => string; busy: boolean; aiming: Aiming }) {
   const { picked, area, at } = aiming
-  if (!current.targets) return null
+  const isWall = current.area?.kind === 'strip'
+  if (!current.targets && !isWall) return null
   // An area is centred on, or runs through, whoever is picked here.
   const placing = current.area && needsHex(current.area)
   const others = placing || !current.area ? [] : current.unsure ?? []
@@ -299,8 +300,8 @@ export function AimList({ action: current, name, busy, aiming }: { action: Actio
     <div className="fight-aim">
       {current.rangeName !== undefined && <p className="fine">{reaches(current).trim()}</p>}
       <div className="fight-buttons" role="group" aria-label={`Aim ${current.label}`}>
-        {placing && <span className="muted">{{ line: 'Through', cone: 'Towards', burst: 'Centred on', around: '' }[current.area!.kind]}</span>}
-        {(current.area && !placing ? others : current.targets).map(t => {
+        {placing && <span className="muted">{{ line: 'Through', cone: 'Towards', burst: 'Centred on', strip: 'Starting at', around: '' }[current.area!.kind]}</span>}
+        {(isWall ? Object.keys(at).filter(t => t !== current.entity) : current.area && !placing ? others : current.targets ?? []).map(t => {
           const on = placing ? at[t] : undefined
           return (
             <button key={t} type="button" className={`chip${picked.includes(t) ? ' active' : ''}`} aria-pressed={picked.includes(t)} disabled={busy}
@@ -310,12 +311,13 @@ export function AimList({ action: current, name, busy, aiming }: { action: Actio
           )
         })}
         {current.far?.map(f => <button key={f.id} type="button" className="chip" disabled>{name(f.id)}<span> · {f.why}</span></button>)}
-        {current.many && <button type="button" className="btn" disabled={busy || !aiming.go} onClick={aiming.go}>Go</button>}
+        {aiming.turn && <button type="button" className="chip" disabled={busy} onClick={aiming.turn}>Turn it</button>}
+        {(current.many || isWall) && <button type="button" className="btn" disabled={busy || !aiming.go} onClick={aiming.go}>Go</button>}
         <button type="button" className="btn ghost" onClick={aiming.cancel}>Cancel</button>
       </div>
       {(aiming.refused || area) && (
         <p className="fine" role="status">
-          {aiming.refused || (area && ('why' in area ? `${area.why}.` : area.caught.length ? `Catches ${area.caught.map(name).join(', ')}.` : 'Nobody is in that area.'))}
+          {aiming.refused || (area && ('why' in area ? `${area.why}.` : isWall ? wallSays(current, aiming) : area.caught.length ? `Catches ${area.caught.map(name).join(', ')}.` : 'Nobody is in that area.'))}
         </p>
       )}
     </div>

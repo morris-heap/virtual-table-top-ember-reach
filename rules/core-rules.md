@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.46)
+# Emberreach — Core Rules (v0.47)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -426,6 +426,7 @@ replace your held mineral.
 | Shatter | 1 | 1 zone, Defense | 2d6 thunder damage to all, objects crack |
 | Cinderfan | 2 | Cone to Near, Defense | 3d6 fire damage |
 | Binding Glyph | 1 | 1 foe, Resolve | Target cannot move until it passes a DC 12 Might Test at the end of its turn |
+| Reachglass | 2 | 15 ft wall, starting within Near | Nobody can move through it for 3 rounds |
 | Blink | 1 | Self | Teleport 2 zones as a Reaction |
 | Veil | 1 | Self/ally, DC 12 | Invisible until you attack or the scene ends |
 | Reach Lance | 3 | Line, Defense | 3d8 fire damage |
@@ -440,6 +441,7 @@ replace your held mineral.
 | Radiant Lash | 0 | 1 foe, Defense | 1d8 radiant damage. Soulless foes take a Peril next turn |
 | Bless | 1 | Allies in zone | Plunder on their next Test |
 | Ward of Flame | 1 | Ally | +2 Dodge until the end of the scene |
+| Hearthline | 1 | 15 ft wall, starting within Near | Difficult terrain for foes until the scene ends |
 | Rekindle | 3 | Downed ally, DC 14 | Revive at half Grit and remove 1 Wound |
 | Smite the Dark | 2 | 1 foe, Resolve | 3d6 radiant damage, doubled against Soulless foes |
 | Calm | 1 | 1 creature, Resolve | Ends fear or rage. Hostile NPCs stop to talk |
@@ -562,6 +564,13 @@ The battlefield is split into **zones** (rooms, a bridge, a balcony).
 - **A cone** gets wider as it goes. Without a map, a cone out to Near covers one Near zone.
 - **A line** hits everyone along it, out to its range.
 
+**Walls** stay where you raise them, for as long as the power says. Pick where a wall starts, then the way it runs.
+
+- A wall can cross where someone stands. They aren't moved: they can step out of it, but a wall nobody can move through won't let
+  them back in.
+- "For 3 rounds" counts the round you raise it in.
+- Without a map, a wall nobody can move through closes the way between two zones, and a Difficult one covers one zone.
+
 **Terrain.** Some zones are hard going.
 
 - **Difficult** (mud, deep snow, rubble, thick brush): entering the zone costs **2 zones** of your Speed.
@@ -593,6 +602,7 @@ The battlefield is split into **zones** (rooms, a bridge, a balcony).
 - A foe at 0 Grit or a dead hero doesn't fill its hex: anyone can pass through it or stop there. A Down hero still fills theirs.
 - For Speed, pushes, throws and teleports, read "zone" as **hex**.
 - A cone covers 2 hexes beside you, then 3 in the next row: 5 hexes out to Near (a 10 ft cone).
+- A 15 ft wall is 3 hexes in a row.
 - An effect on a zone covers a hex and the six around it. "Your zone" is you and everyone in Reach.
 - "Into a foe's zone" means into Reach of it, and leaving a foe's Reach is leaving its zone.
 

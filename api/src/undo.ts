@@ -30,7 +30,7 @@ export interface UndoEntry {
 }
 
 /** The parts of the table that an undo puts back. The log's lines, free dice and the stage itself stay. */
-const PARTS = ['table', 'pot', 'places', 'doors', 'characters', 'checks', 'story'] as const
+const PARTS = ['table', 'pot', 'places', 'doors', 'walls', 'characters', 'checks', 'story'] as const
 
 const nextLine = (f: Fight) => f.logStart + f.state.log.length
 /** A fight without its log. Its numbers go on from where they were, so a page never takes a new roll for an old one. */

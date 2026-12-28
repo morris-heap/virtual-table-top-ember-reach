@@ -165,6 +165,8 @@ export type LogEntry =
   | { kind: 'action'; entity: string; action: string; row?: string; target?: string; die?: number }
   /** `facing` is absent for one whose place is kept outside the battle. */
   | { kind: 'move'; entity: string; from: number; to: number; facing?: number }
+  /** An action raised a wall on the map (VTTER-372): what it is comes from the GameSet's `aims`. */
+  | { kind: 'raised'; entity: string; action: string; cells: number[]; round: number }
   | { kind: 'removed'; entity: string }
   | { kind: 'returned'; entity: string }
   | { kind: 'pass'; side: string }

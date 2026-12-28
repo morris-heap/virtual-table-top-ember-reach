@@ -4,8 +4,10 @@
 // field by field for what they may see. Pure, with an injected RNG. Nothing here names any one game.
 
 import type { CombatDef, FieldRule, ShowRule } from '../../../../tools/importer/src/gameset/combat.ts'
+import { isHex } from '../hex.ts'
 import { type Extent, covered, type Field, needsHex, type Shape, standing, within } from '../reach.ts'
 import { bandName, hexesIn } from '../pieceRules.ts'
+import type { Wall } from '../walls.ts'
 import { attackRows, type AttackLine, matchRow, textOf, armsTable } from './attacks.ts'
 import { act, correctValue, costs, newBattle, type Offer, offers, read, reckon, type Refusal, refusals, resume, setCondition, setValue, type Placement } from './battle.ts'
 import {
@@ -619,6 +621,10 @@ export type ActRequest = {
   do: 'act'; entity: string; action: string; row?: string; target?: string; targets?: string[]; die?: number; byHand?: true
   /** The hex picked for an area on the map (VTTER-240): who is in it is worked out here, never taken from the request. */
   hex?: number
+  /** A hex the way a wall runs from that one (VTTER-372). */
+  towards?: number
+  /** The hexes that wall covers. Worked out here: one in a request is dropped. */
+  cells?: number[]
 }
 export type PausableRequest =
   | ActRequest
@@ -730,7 +736,7 @@ function runPausable(engine: Engine, state: BattleState, request: PausableReques
   const space = tableSpace(hexes)
   switch (request.do) {
     case 'act': {
-      const { do: _do, byHand: _byHand, hex: _hex, ...rest } = request
+      const { do: _do, byHand: _byHand, hex: _hex, towards: _towards, cells: _cells, ...rest } = request
       return act(engine, state, space, rest, rng, answers, hand)
     }
     case 'begin': return beginMember(engine, state, space, request.entity, rng, answers, hand)
@@ -758,7 +764,9 @@ function pausable(engine: Engine, fight: Fight, request: PausableRequest, by: st
     }
   }
   const { pending: _done, ...rest } = fight
-  return { ...rest, state: out.state }
+  // What it raises stands once all of it is done.
+  const raised: LogEntry[] = request.do === 'act' && request.cells ? [{ kind: 'raised', entity: request.entity, action: request.action, cells: request.cells, round: out.state.turn.round }] : []
+  return { ...rest, state: raised.length ? { ...out.state, log: [...out.state.log, ...raised] } : out.state }
 }
 
 /** Goes on with a request that waited, now it has one more answer or throw. A roll it was an answer to waits again once it is done. */
@@ -855,7 +863,8 @@ function aimOf(rules: FightRules, engine: Engine, state: BattleState, field: Fie
   const band = rule.reach === undefined ? undefined : reckon(engine, state, space, entity, rule.reach)
   const reach = field.ranges.find((b) => b.id === band)
   const shape: Shape | undefined = rule.shape === 'burst' ? { kind: 'burst', hexes: hexesIn(field, rule.size ?? 0) }
-    : rule.shape === 'cone' ? { kind: 'cone', angle: rule.angle ?? 0 } : rule.shape && { kind: rule.shape }
+    : rule.shape === 'cone' ? { kind: 'cone', angle: rule.angle ?? 0 }
+    : rule.shape === 'strip' ? { kind: 'strip', hexes: hexesIn(field, rule.size ?? 0) } : rule.shape && { kind: rule.shape }
   return { ...(reach ? { reach } : {}), ...(shape ? { shape } : {}) }
 }
 
@@ -865,11 +874,19 @@ function aimOf(rules: FightRules, engine: Engine, state: BattleState, field: Fie
  * differently from one that has none, so the answer can't tell of a hidden one.
  */
 function takeAim(rules: FightRules, fight: Fight, request: ActRequest, field: Field | undefined): ActRequest {
-  const { hex, ...plain } = request
+  const { hex, towards, cells: _sent, ...plain } = request
   const engine = fightEngine(rules, fight)
   const goes = field && fight.state.entities.some((e) => e.id === request.entity) ? aimOf(rules, engine, fight.state, field, request.entity, request.action) : undefined
   if (!field || !goes) return plain
   const from = field.at[request.entity]
+  if (goes.shape?.kind === 'strip') {
+    // One with no token on the map has nowhere to raise it from, so the table places it.
+    if (from === undefined) return plain
+    if (hex === undefined || towards === undefined || towards === hex || !isHex(field.grid, towards)) throw new FightError(400, 'Pick a hex for it to start in, and the way it runs')
+    const area = covered(field, goes, from, hex, towards)
+    if ('why' in area) throw new FightError(400, area.why)
+    return { ...plain, cells: area.cells }
+  }
   const named = request.targets ?? (request.target === undefined ? [] : [request.target])
   if (goes.shape && from !== undefined && (hex !== undefined || !needsHex(goes.shape) || named.some((t) => field.at[t] !== undefined))) {
     const area = covered(field, goes, from, hex)
@@ -972,6 +989,19 @@ export function passesFoes(rules: FightRules, fight: Fight, entity: string): boo
 export function movedBy(before: Fight, after: Fight): { entity: string; to: number }[] {
   const from = Math.max(0, before.logStart + before.state.log.length - after.logStart)
   return after.state.log.slice(from).flatMap((entry) => (entry.kind === 'move' ? [{ entity: entry.entity, to: entry.to }] : []))
+}
+
+/** The walls a request raised, in order (VTTER-372): each as the live table keeps it, but for its id. */
+export function raisedBy(rules: FightRules, before: Fight, after: Fight): Omit<Wall, 'id'>[] {
+  const from = Math.max(0, before.logStart + before.state.log.length - after.logStart)
+  return after.state.log.slice(from).flatMap((entry) => {
+    const rule = entry.kind === 'raised' ? rules.def.aims?.actions[entry.action]?.stays : undefined
+    if (entry.kind !== 'raised' || !rule) return []
+    return [{
+      label: label(entry.action), by: after.names[entry.entity] ?? entry.entity, cells: entry.cells, does: rule.does, ...(rule.only ? { only: rule.only } : {}),
+      hostile: foeIn(rules.def, after)(entry.entity), ...(rule.rounds === undefined ? {} : { until: entry.round + rule.rounds }),
+    }]
+  })
 }
 
 /** Whether a fighter's token could move now, with the action that takes. */
@@ -1734,7 +1764,11 @@ function blockedIn(rules: FightRules, engine: Engine, s: BattleState, entity: st
 function aimView(rules: FightRules, engine: Engine, s: BattleState, field: Field | undefined, entity: string, o: Offer):
   Pick<ActionView, 'targets' | 'rangeName' | 'far' | 'unsure' | 'area'> {
   const targets = o.targets
-  const goes = field && targets ? aimOf(rules, engine, s, field, entity, o.action) : undefined
+  const goes = field ? aimOf(rules, engine, s, field, entity, o.action) : undefined
+  // Aimed at nobody, but it still has a place to go.
+  if (field && !targets && goes?.shape?.kind === 'strip' && field.at[entity] !== undefined) {
+    return { targets, rangeName: goes.reach ? bandName(goes.reach) : null, area: { ...goes.shape, ...(goes.reach ? { reach: goes.reach.id } : {}) } }
+  }
   if (!field || !targets || !goes) return { targets }
   const rangeName = goes.reach ? bandName(goes.reach) : null
   const from = field.at[entity]

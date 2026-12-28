@@ -5,6 +5,7 @@
 // One finger paints (or, with Select, pans and taps to pick); two fingers pan and pinch to zoom; a mouse wheel zooms.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Mark } from '../engine/aiming.ts'
+import type { Wall } from '../engine/walls.ts'
 import { edgeAt, edgeSegment, hexAt, hexCenter, hexCorners, type Grid } from '../engine/hex.ts'
 import {
   artKey, artOf, floorGroups, rectRing, shapeParts, boundsOf, bridgeDeck, drawOrder, frameOf, guideOf, openLeaf, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, groundLook, materialLook, pickedLook, variantColor, scatterDecor, snapChain, snapSegment, snapToRings, onWall, type Bridge, type Guide, smoothRing, traceOutline, type Art, type Decor, type Pt, type Ring, type Texture,
@@ -541,6 +542,9 @@ function drawArrow(ctx: CanvasRenderingContext2D, a: { x: number; y: number; rad
 /** `go`: a tap there moves whoever's turn it is (VTTER-311). */
 export interface HexTint { hex: number; alpha: number; reach: boolean; go?: boolean }
 
+/** A wall raised on a Game's map (VTTER-372): its hexes in order, and whether it only slows. */
+export type MapWall = Pick<Wall, 'cells' | 'does'>
+
 export interface Spot {
   hexes: number[]
   /** What lies over the map, if anything does. */
@@ -557,6 +561,7 @@ interface Props {
   whole?: boolean
   tokens?: MapToken[]
   tints?: HexTint[]
+  walls?: readonly MapWall[]
   /** Called as a mouse passes over each new hex, and as a drag that began on one of `carry` reaches one, which moves those instead of the map (VTTER-372). */
   onOver?: (hex: number, carried: boolean) => void
   carry?: readonly number[]
@@ -606,7 +611,7 @@ function css(el: Element, name: string, fallback: string) {
 /** The height a whole map is fitted into: above your dice, where they lie along the bottom of the stage (VTTER-345, `--tray-fit`). */
 const clearOf = (el: Element | null, height: number) => height - Math.min(el ? parseFloat(css(el, '--tray-fit', '0')) || 0 : 0, height * 0.4)
 
-export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints, onOver, carry, aimed, spot, whole = false }: Props) {
+export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints, walls, onOver, carry, aimed, spot, whole = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [box, setBox] = useState({ width: 600, height: 420 })
@@ -1150,7 +1155,7 @@ export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid
     }
 
     // Tokens on a Game's stage (VTTER-112): the range wash first, then the tokens, spread out where they share a hex.
-    if (tints?.length || tokens?.length) {
+    if (tints?.length || tokens?.length || walls?.length) {
       screen()
       ctx.save()
       for (const t of tints ?? []) {
@@ -1169,6 +1174,39 @@ export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid
           ctx.stroke()
         }
       }
+      // A wall is a bar through its hexes: whole where nobody can enter, broken where it only slows.
+      ctx.save()
+      ctx.lineJoin = 'round'
+      for (const w of walls ?? []) {
+        ctx.lineCap = w.does === 'blocks' ? 'round' : 'butt'
+        const at = w.cells.map(hex => { const { x, y } = hexCenter(grid, hex, s); return [x + view.x, y + view.y] as const })
+        const colour = w.does === 'blocks' ? '#4aa3d8' : '#d99a3c'
+        ctx.globalAlpha = 0.35
+        ctx.fillStyle = colour
+        for (const [x, y] of at) {
+          ctx.beginPath()
+          hexCorners(x, y, s * 0.96).forEach(([px, py], k) => (k ? ctx.lineTo(px, py) : ctx.moveTo(px, py)))
+          ctx.closePath()
+          ctx.fill()
+        }
+        ctx.globalAlpha = 1
+        // Past its first and last centre, so even one hex of it is a bar.
+        const [first, last] = [at[0]!, at.at(-1)!]
+        const far = Math.hypot(last[0] - first[0], last[1] - first[1]) || 1
+        const over = [((last[0] - first[0]) / far || (at.length > 1 ? 0 : 1)) * s * 0.4, ((last[1] - first[1]) / far) * s * 0.4] as const
+        if (w.does === 'slows') ctx.setLineDash([s * 0.55, s * 0.35])
+        for (const [stroke, width] of [['#1d2330', 0.5], [colour, 0.32]] as const) {
+          ctx.beginPath()
+          ctx.moveTo(first[0] - over[0], first[1] - over[1])
+          for (const [x, y] of at) ctx.lineTo(x, y)
+          ctx.lineTo(last[0] + over[0], last[1] + over[1])
+          ctx.strokeStyle = stroke
+          ctx.lineWidth = s * width
+          ctx.stroke()
+        }
+        ctx.setLineDash([])
+      }
+      ctx.restore()
       const shared = new Map<number, number>()
       for (const t of tokens ?? []) shared.set(t.hex, (shared.get(t.hex) ?? 0) + 1)
       const placed = new Map<number, number>()
@@ -1366,7 +1404,7 @@ export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid
       for (const p of draft.pts ?? []) { const [x, y] = toScreen(p); ctx.fillRect(x - 3, y - 3, 6, 6) }
       ctx.restore()
     }
-  }, [map, paint, view, box, selectedId, edgeTarget, order, gmShape, gridAlpha, mapId, draft, selectedObj, editing, tool, tokens, tints, aimed])
+  }, [map, paint, view, box, selectedId, edgeTarget, order, gmShape, gridAlpha, mapId, draft, selectedObj, editing, tool, tokens, tints, walls, aimed])
 
   // Pointers: one paints or pans, two pinch.
   /** The hex a mouse was over last. */

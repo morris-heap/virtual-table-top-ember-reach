@@ -6,6 +6,7 @@ import { distance, hexCount, neighbours, type Grid } from './hex.ts'
 import { isSecret, joinsCombat, onEdges, typeDef, typesOfKind, type MapDoc, type MapObject } from './mapModel.ts'
 import { canCross, hexCost, reachable } from './mapRules.ts'
 import { disc } from './reach.ts'
+import { wallsAround, type Wall } from './walls.ts'
 import { readPieceRules, type PieceRules, type RangeBand } from './pieceRules.ts'
 import { decodeRuns } from './runs.ts'
 
@@ -80,14 +81,19 @@ export const fillsHex = (rules: PieceRules, p: Pick<Standing, 'flags'>): boolean
   !rules.occupancy.shared && !(rules.occupancy.out === 'free' && isOut(rules, p))
 const hostile = (p: Standing) => p.kind === 'entity' && p.tone === 'hostile'
 
-/** For a token that moves: the hexes it may not end in, and the ones it may not even pass through. */
-export function obstacles(rules: PieceRules, pieces: readonly Standing[], mover: Standing): { taken: Set<number>; blocked: Set<number> } {
+/** What is in a token's way: the hexes it may not end in, those it may not even pass through, and those that are slow for it. */
+export interface Around { taken: Set<number>; blocked: Set<number>; slow?: Set<number> }
+
+/** For a token that moves: what the others, and the walls raised on the map (VTTER-372), put in its way. */
+export function obstacles(rules: PieceRules, pieces: readonly Standing[], mover: Standing, walls: readonly Pick<Wall, 'cells' | 'does' | 'only' | 'hostile'>[] = []): Around {
   const others = pieces.filter(p => p.id !== mover.id && p.at !== null)
   const { pass, out } = rules.occupancy
   const standing = mover.passes ? [] : others.filter(p => out === 'fills' || !isOut(rules, p))
+  const raised = wallsAround(walls, hostile(mover))
   return {
-    taken: new Set(others.filter(p => fillsHex(rules, p)).map(p => p.at!)),
-    blocked: new Set(standing.filter(p => pass === 'none' || (pass === 'allies' && hostile(p) !== hostile(mover))).map(p => p.at!)),
+    taken: new Set([...others.filter(p => fillsHex(rules, p)).map(p => p.at!), ...raised.blocked]),
+    blocked: new Set([...standing.filter(p => pass === 'none' || (pass === 'allies' && hostile(p) !== hostile(mover))).map(p => p.at!), ...raised.blocked]),
+    ...(raised.slow.size ? { slow: raised.slow } : {}),
   }
 }
 
@@ -96,19 +102,19 @@ export function obstacles(rules: PieceRules, pieces: readonly Standing[], mover:
  * free. The API's check and the hexes the map marks are both this.
  */
 export function moves(
-  rules: PieceRules, map: PieceMap, from: number, speed: number, around?: { taken: Set<number>; blocked: Set<number> },
+  rules: PieceRules, map: PieceMap, from: number, speed: number, around?: Around,
 ): Map<number, number> {
   if (rules.movement !== 'hex') return new Map()
   const blocked = closedHexes(rules, map)
   for (const hex of around?.blocked ?? []) blocked.add(hex)
-  const out = reachable(map, from, speed, { blocked })
+  const out = reachable(map, from, speed, { blocked, slow: around?.slow })
   for (const hex of around?.taken ?? []) out.delete(hex)
   return out
 }
 
 /** May a player make this one Move. Staying put is always allowed. */
 export function canMove(
-  rules: PieceRules, map: PieceMap, from: number, to: number, speed: number, around?: { taken: Set<number>; blocked: Set<number> },
+  rules: PieceRules, map: PieceMap, from: number, to: number, speed: number, around?: Around,
 ): boolean {
   return (rules.movement === 'hex' && to === from) || moves(rules, map, from, speed, around).has(to)
 }
@@ -124,7 +130,7 @@ export interface Carry {
 }
 
 /** Every hex a rule may move a token to: somewhere free that a player's move could end in, never the one it is in. */
-export function carriedTo(rules: PieceRules, map: PieceMap, from: number, by: Carry, around: { taken: Set<number>; blocked: Set<number> }): number[] {
+export function carriedTo(rules: PieceRules, map: PieceMap, from: number, by: Carry, around: Around): number[] {
   const closed = closedHexes(rules, map)
   const open = (hex: number) => hex !== from && !around.taken.has(hex) && !closed.has(hex) && hexCost(map, hex) !== null
   const walk = (): Iterable<number> => {

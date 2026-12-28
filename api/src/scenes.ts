@@ -97,7 +97,8 @@ export function endScene(state: LiveState, ctx: SceneContext): Ended {
     story = moved.story
     gmEvents.push(...moved.said)
   }
-  return { state: { ...next, characters, story }, events, gmEvents }
+  // Whatever still stood until now goes with the scene (VTTER-372).
+  return { state: { ...next, characters, story, ...(next.walls ? { walls: {} } : {}) }, events, gmEvents }
 }
 
 /** Puts another stage up. In another scene, whoever was shown is only someone met earlier (VTTER-350), and the rest that was on offer is gone. */

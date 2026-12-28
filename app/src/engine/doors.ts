@@ -6,7 +6,7 @@ import { gameSetOf, type Effect } from './gameSets.ts'
 import { edgeHexes, edgeSegment, neighbours } from './hex.ts'
 import { chainOf, effectiveProps, isSecret, onEdges, typeDef, withEffect, type GameSetId, type MapObject } from './mapModel.ts'
 import { canCross, hexCost, objectsAtHex, portalJumps, reachable } from './mapRules.ts'
-import { closedHexes, concealed, freeHex, type PieceMap, type PieceRules } from './pieces.ts'
+import { type Around, closedHexes, concealed, freeHex, type PieceMap, type PieceRules } from './pieces.ts'
 import { decodeRuns } from './runs.ts'
 
 /** What changed about one map object since the map was saved. Left out means as it was saved. */
@@ -109,12 +109,12 @@ export function lockTest(o: MapObject, gameSet: GameSetId): { attribute: string;
  * Where a player's move that ends on a linked portal brings them out: its partner's hex, or the nearest free one. Null when it
  * leads nowhere they may go, or when they came to it through its partner.
  */
-export function comesOutAt(rules: PieceRules, map: PieceMap, from: number, to: number, speed: number, around: { taken: Set<number>; blocked: Set<number> }): number | null {
+export function comesOutAt(rules: PieceRules, map: PieceMap, from: number, to: number, speed: number, around: Around): number | null {
   if (from === to) return null
   const closed = closedHexes(rules, map)
   const partner = portalJumps({ ...map, objects: map.objects.filter(o => !concealed(map, o)) }).get(to)
   if (partner === undefined || closed.has(partner) || hexCost(map, partner) === null) return null
-  if (!reachable(map, from, speed, { blocked: new Set([...closed, ...around.blocked]), onFoot: true }).has(to)) return null
+  if (!reachable(map, from, speed, { blocked: new Set([...closed, ...around.blocked]), slow: around.slow, onFoot: true }).has(to)) return null
   return freeHex(map, partner, around.taken, closed)
 }
 

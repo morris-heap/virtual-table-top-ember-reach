@@ -65,6 +65,7 @@ describe('DynamoLiveStore', () => {
     const whole: Required<LiveState> = {
       rev: 6, runId: 'run-1', table: { dread: 2 }, stage: { sceneId: 's', mapId: null, rev: 5, npcs: ['oss'], met: ['mara'], slides: { ids: ['a'], at: 0, shown: true }, found: 4 },
       pot: { lost: {}, apart: 1, used: ['draw'] }, places: { [G1]: { 'e:rat': { at: 3, shown: true } } }, doors: { [G1]: { o5: { open: true, barred: false, found: true } } },
+      walls: { [G1]: [{ id: 'w1', label: 'Ice', by: 'Ash', cells: [3, 4], does: 'blocks', only: 'foes', hostile: false, until: 4 }] },
       characters: { c1: { memberId: ANA, values: { grit: 3 }, start: {} } }, fight: { round: 1 } as unknown as NonNullable<LiveState['fight']>,
       play: { status: 'paused', session: 2, startedAt: 't', played: [] },
       throws: [{ n: 6, by: ANA, who: 'Ash', dice: [{ kind: 'd20', faces: [12], look: 'check-up' }], label: 'Wits', total: 14 }],

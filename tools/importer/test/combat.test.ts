@@ -167,6 +167,7 @@ describe('checkCombat', () => {
 
   it('takes how far each action goes, by the map\'s own ranges', () => {
     expect(problems((g) => { withAims(g) })).toEqual([])
+    expect(problems((g) => { withAims(g).aims.actions.scuttle = { reach: "'long'", shape: 'strip', size: 2, stays: { does: 'slows', only: 'foes', rounds: 2 } } })).toEqual([])
   })
 
   it.each<[string, (a: ReturnType<typeof withAims>, g: Made) => void, RegExp]>([
@@ -186,6 +187,14 @@ describe('checkCombat', () => {
     ['a cone with no length', ({ aims }) => { aims.actions.flood = { shape: 'cone', angle: 60 } }, /how far the cone runs/],
     ['a line with no length', ({ aims }) => { aims.actions.flood = { shape: 'line' } }, /how far the line runs/],
     ['an area for an action with one target', ({ aims }) => { aims.actions.rally = { reach: 'reach', shape: 'around' } }, /many targets/],
+    ['a wall with nothing it does', ({ aims }) => { aims.actions.scuttle = { reach: "'long'", shape: 'strip', size: 1 } }, /stays: is what a strip does/],
+    ['a wall with no length', ({ aims }) => { aims.actions.scuttle = { reach: "'long'", shape: 'strip', stays: { does: 'blocks' } } }, /size: .*a strip's length/],
+    ['a wall that may start anywhere', ({ aims }) => { aims.actions.scuttle = { shape: 'strip', size: 1, stays: { does: 'blocks' } } }, /how far off it may start/],
+    ['a wall that does something unknown', ({ aims }) => { aims.actions.scuttle = { reach: "'long'", shape: 'strip', size: 1, stays: { does: 'hums' } } }, /stays\.does: is one of/],
+    ['a wall that stays no time', ({ aims }) => { aims.actions.scuttle = { reach: "'long'", shape: 'strip', size: 1, stays: { does: 'slows', rounds: 0 } } }, /stays\.rounds: is a whole number from 1/],
+    ['a wall against no one we know', ({ aims }) => { aims.actions.scuttle = { reach: "'long'", shape: 'strip', size: 1, stays: { does: 'slows', only: 'friends' } } }, /stays\.only/],
+    ['a wall aimed at many', ({ aims }) => { aims.actions.flood = { reach: "'long'", shape: 'strip', size: 1, stays: { does: 'slows' } } }, /aimed at nobody/],
+    ['a cone that stays', ({ aims }) => { aims.actions.flood = { reach: "'long'", shape: 'cone', angle: 60, stays: { does: 'slows' } } }, /only a strip's/],
     ['a match on no option of the property', ({ sting }) => { sting.match = [{ id: 'orbit', examples: 'dart' }] }, /match: "orbit" is no option/],
     ['a default that is no option of the property', ({ sting }) => { sting.default = 'orbit' }, /default: "orbit" is no option/],
   ])('refuses %s', (_name, change, found) => {

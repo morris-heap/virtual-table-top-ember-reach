@@ -5,6 +5,7 @@
  * file with its pointers already read (data/gamesets/fights.json). Nothing here names any one game.
  */
 import { TONES, type Tone } from '../../../../app/src/engine/tones.ts'
+import { WALL_DOES, type WallRule } from '../../../../app/src/engine/walls.ts'
 import { type Formula, FormulaError, namesIn, parseFormula } from '../rules/formula.ts'
 
 type Obj = Record<string, unknown>
@@ -128,16 +129,18 @@ export interface AlliesRule {
  * What an action covers: a circle around a place picked within reach, one around whoever acts, or a line or a cone from whoever acts,
  * turned towards a place picked.
  */
-export const AIM_SHAPES = ['burst', 'around', 'line', 'cone'] as const
+export const AIM_SHAPES = ['burst', 'around', 'line', 'cone', 'strip'] as const
 /** How far one action reaches on a map (VTTER-240). */
 export interface AimRule {
   /** A formula read on whoever acts, which gives a range band's id (map.json `pieces.ranges`). Without one, nobody can tell. */
   reach?: string
   shape?: (typeof AIM_SHAPES)[number]
-  /** A burst's size: how far it goes past the place picked, in the map's `pieces.measure`, or in hexes where it has none (VTTER-372). */
+  /** A burst's size, how far it goes past the place picked, or a wall's length: in the map's `pieces.measure`, or in hexes where it has none (VTTER-372). */
   size?: number
   /** How many degrees wide a cone is. */
   angle?: number
+  /** What a strip does for as long as it stays, as a wall on the map. `reach` is how far off it may start. */
+  stays?: WallRule
 }
 /** By action. One that isn't listed has no range to speak of. */
 export interface AimsRule {
@@ -617,9 +620,16 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
     for (const [name, rule] of Object.entries(object(aims.actions, 'aims.actions'))) {
       const at = `aims.actions.${name}`
       action(name, at)
-      const r = object(rule, at, ['reach', 'shape', 'size', 'angle'])
+      const r = object(rule, at, ['reach', 'shape', 'size', 'angle', 'stays'])
       if (r.shape !== undefined && !(AIM_SHAPES as readonly unknown[]).includes(r.shape)) say(`${at}.shape`, `is one of ${AIM_SHAPES.join(', ')}`)
-      if ((r.shape === 'burst') !== (r.size !== undefined)) say(`${at}.size`, 'is a burst\'s size, and only a burst\'s')
+      if ((r.shape === 'burst' || r.shape === 'strip') !== (r.size !== undefined)) say(`${at}.size`, 'is a burst\'s size or a strip\'s length, and only theirs')
+      if ((r.shape === 'strip') !== (r.stays !== undefined)) say(`${at}.stays`, 'is what a strip does while it stays, and only a strip\'s')
+      if (r.stays !== undefined) {
+        const w = object(r.stays, `${at}.stays`, ['does', 'only', 'rounds'])
+        if (!(WALL_DOES as readonly unknown[]).includes(w.does)) say(`${at}.stays.does`, `is one of ${WALL_DOES.join(', ')}`)
+        if (w.only !== undefined && w.only !== 'foes') say(`${at}.stays.only`, 'is foes, or left out for everyone')
+        if (w.rounds !== undefined && !(Number.isInteger(w.rounds) && Number(w.rounds) >= 1)) say(`${at}.stays.rounds`, 'is a whole number from 1')
+      }
       if (r.size !== undefined) {
         whole(r.size, `${at}.size`)
         const hex = isObject(pieces.measure) ? Number(pieces.measure.hex) : 1
@@ -627,8 +637,9 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
       }
       if ((r.shape === 'cone') !== (r.angle !== undefined)) say(`${at}.angle`, 'is how many degrees wide a cone is, and only a cone\'s')
       if (r.angle !== undefined && !(Number.isInteger(r.angle) && Number(r.angle) >= 60 && Number(r.angle) <= 180)) say(`${at}.angle`, 'is a whole number from 60 to 180')
-      if (r.shape !== undefined && r.shape !== 'burst' && r.reach === undefined) say(`${at}.reach`, `is how far ${r.shape === 'around' ? 'it covers' : `the ${String(r.shape)} runs`}`)
-      if (r.shape !== undefined && isObject(actions[name]) && (actions[name] as Obj).many === undefined) say(`${at}.shape`, 'is for an action with many targets')
+      if (r.shape !== undefined && r.shape !== 'burst' && r.reach === undefined) say(`${at}.reach`, `is how far ${r.shape === 'around' ? 'it covers' : r.shape === 'strip' ? 'off it may start' : `the ${String(r.shape)} runs`}`)
+      if (r.shape === 'strip' && isObject(actions[name]) && ((actions[name] as Obj).many !== undefined || /\btarget\b/.test(String((actions[name] as Obj).when)))) say(`${at}.shape`, 'is for an action aimed at nobody')
+      if (r.shape !== undefined && r.shape !== 'strip' && isObject(actions[name]) && (actions[name] as Obj).many === undefined) say(`${at}.shape`, 'is for an action with many targets')
       if (r.reach === undefined) continue
       let parsed: Formula
       try { parsed = parseFormula(String(r.reach)) } catch (error) {
