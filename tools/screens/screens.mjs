@@ -94,6 +94,8 @@ export function screens(ids) {
     { name: 'character-new', route: 'character', path: '/characters/new', who: ['player'] },
     { name: 'character', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'] },
     { name: 'character-edit', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], click: ['Edit'] },
+    { name: 'character-phone', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], view: PHONE },
+    { name: 'character-edit-phone', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], view: PHONE, click: ['Edit'] },
     // The rulebook over the page (VTTER-316), from its button and from the sheet's help.
     { name: 'character-new-rules', route: 'character', path: '/characters/new', who: ['player'], click: ['Rules', RULES_TOP] },
     { name: 'character-edit-rule', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], click: ['Edit', HELP, HELP_RULE, RULES_TOP] },

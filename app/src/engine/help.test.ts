@@ -14,7 +14,7 @@ const { chapters } = (await books[rulebook.key]!()).default
 const ADDRESSES = chapters.flatMap(c => [c.id, ...c.sections.map(s => `${c.id}/${s.id}`)])
 
 const TOPICS = [
-  'name', 'player', 'level', 'ancestry', 'calling', 'background', 'oath', 'attributes', 'attribute:Might', 'attribute:Lore',
+  'name', 'level', 'ancestry', 'calling', 'background', 'oath', 'attributes', 'attribute:Might', 'attribute:Lore',
   'maxGrit', 'maxEmber', 'dodge', 'will', 'speed', 'skills', 'gear', 'armor', 'shield', 'silver', 'supplyDie',
   'talents', 'spells', 'minerals', 'attacks', 'attackName', 'toHit', 'damage', 'properties', 'attackNotes', 'gearList', 'notes', 'wounds', 'contacts',
 ]

@@ -207,3 +207,27 @@ describe('a Spark (VTTER-186)', () => {
     expect(screen.queryByRole('region', { name: 'Spark' })).toBeNull()
   })
 })
+
+describe('a field the sheet keeps but no longer shows (VTTER-355)', () => {
+  const player = 'Typed long ago'
+
+  it('has no label, box, help or text when reading or editing', () => {
+    const sheet = withCalling(parseSheet({ name: 'Dom', player }), 'Anchor')
+    for (const page of [() => <SheetView sheet={sheet} portrait={null} />, () => <Editor start={sheet} />]) {
+      const { container, unmount } = render(page())
+      expect(screen.queryByText('Player')).toBeNull()
+      expect(screen.queryByLabelText('Player')).toBeNull()
+      expect(screen.queryByRole('button', { name: /: Player$/ })).toBeNull()
+      expect(screen.queryByDisplayValue(player)).toBeNull()
+      expect(container).not.toHaveTextContent(player)
+      unmount()
+    }
+  })
+
+  it('keeps its text through an edit and a save', () => {
+    const change = vi.fn<(s: CharacterSheet) => void>()
+    render(<SheetEdit sheet={parseSheet({ name: 'Dom', player })} change={change} error="" portrait={null} />)
+    fireEvent.change(screen.getByDisplayValue('Dom'), { target: { value: 'Dominic' } })
+    expect(parseSheet(change.mock.lastCall![0])).toMatchObject({ name: 'Dominic', player })
+  })
+})

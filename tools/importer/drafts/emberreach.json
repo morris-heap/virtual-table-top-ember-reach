@@ -1,8 +1,8 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.36",
+  "version": "0.35.37",
   "notes": [
-    { "about": ["section.combat"], "text": "Whoever joins a fight that is under way takes turns from the next round. That is how it already worked, and the game now says so itself." }
+    { "about": ["section.sheet", "section.screen"], "text": "The character sheet no longer has a Player field. A Game already shows who plays each character." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
