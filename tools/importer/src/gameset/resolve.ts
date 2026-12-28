@@ -72,6 +72,7 @@ export function definitionReads(def: GameSetDefinition): DefinitionRead[] {
       }
     }
     if (typeof cards.follower === 'string') found.push({ name: cards.follower, own: {} })
+    if (typeof cards.again === 'string') found.push({ name: cards.again, own: {} })
     const sides = isObject(cards.combos) && isObject(cards.combos.sides) ? cards.combos.sides : {}
     for (const formulas of Object.values(sides)) for (const formula of Array.isArray(formulas) ? formulas : []) take(formula)
   }

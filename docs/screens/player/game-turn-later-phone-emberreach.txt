@@ -40,10 +40,8 @@
     - button "Close": ×
     - group "Spark":
       - heading "Spark" [level=3]
-      - button "Redline +1 zone of Speed and no Peril from Wounds until the end of your next turn. Once a scene."
-      - button "Read the room Until the end of your turn you see roughly how hurt each foe is, and the GM tells you which one is about to move."
-      - button "Rush Move 2 extra zones, up a wall or across a rooftop. You lose your next Action. 1 Ember"
-      - button "Afterimage Attacks against you take a Peril, and you pass through foes, until the end of your next turn. You lose your next Action. 2 Ember"
+      - button "Pocket Hide small things in a pocket of void. They weigh nothing and nobody finds them. It holds about an armful. Your table applies it"
+      - button "Step Walk through the void to any zone within Near that you can see, even through a wall. 1 Ember"
     - group "Other actions":
       - heading "Other actions" [level=3]
       - button "Use item Use an item, such as a Deep mineral. Your table applies it"

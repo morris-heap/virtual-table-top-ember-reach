@@ -287,6 +287,7 @@ describe('modifiers, conditions and picks (round 2)', () => {
       conditions: { c: { lasts: { count: 1, unit: 'minute' }, handlers: [{ on: 'touch', apply: [{ do: 'remove', condition: 'c' }] }] } },
     }],
     ['named values and a length on apply', { uses: ['c'], ...step({ do: 'apply', condition: 'c', with: { type: "'fire'" }, for: { count: 'h', unit: 'hour' } }) }],
+    ['a barred value', { conditions: { c: { bars: [{ property: 'hp', against: 'less', note: 'Nothing harms {self}.' }] } } }],
     ['rows picked from a table', { uses: ['spells'], ...step({ do: 'ask', who: 'player', as: 's', from: 'spells', count: 2 }) }],
   ])('accepts %s', (_, rule) => {
     expect(problems(rule)).toBe('')
@@ -298,6 +299,8 @@ describe('modifiers, conditions and picks (round 2)', () => {
     ['keeping neither die', modifier({ op: 'keep', value: 'both' }), /highest or lowest/],
     ['dice for an op that takes a number', modifier({ op: 'set', value: '1d4' }), /Unexpected/],
     ['an empty list', { modifiers: [] }, /list of modifiers/],
+    ['a bar on nothing', { conditions: { c: { bars: [{ property: '', against: 'less' }] } } }, /must name a Property/],
+    ['a bar with no direction', { conditions: { c: { bars: [{ property: 'hp', against: 'both' }] } } }, /less|more/],
     ['an unknown time unit', { conditions: { c: { lasts: { count: 1, unit: 'year' } } } }, /count and a unit/],
     ['a bad handler inside a condition', { conditions: { c: { handlers: [{ on: 'never', apply: [] }] } } }, /no event "never"/],
     ['both options and a table', { uses: ['t'], ...step({ do: 'ask', who: 'gm', as: 'a', options: ['x', 'y'], from: 't' }) }, /exactly one of/],

@@ -49,6 +49,16 @@ function leaderOf(run: Run, e: Entity): string | undefined {
   return run.state.entities.some((other) => other.inPlay && other.id === leader && other.id !== e.id) ? String(leader) : undefined
 }
 
+/** How many more whole turns an Entity takes straight after the one it is on. */
+function turnsOwed(run: Run, e: Entity): number {
+  const property = run.engine.cards?.again
+  return property && e.inPlay && run.engine.tables[e.table]?.properties?.[property] ? Number(run.prop(e, property)) : 0
+}
+
+/** Who is partway through turns in a row on this card. It is nobody once they are out of play. */
+export const inARow = (state: BattleState, play: CardPlay): string | undefined =>
+  play.again && state.entities.some((e) => e.id === play.waiting[0] && e.inPlay) ? play.waiting[0] : undefined
+
 /** The hand's Entities still in play. */
 const members = (run: Run, hand: Hand) => hand.members.filter((id) => run.entity(id).inPlay)
 
@@ -261,6 +271,8 @@ function playableIn(run: Run, cards: CardState): Playable[] {
   if (playing) {
     // An interrupt: a sleeved card of another hand that outranks the card being played.
     if (playing.card === null) return []
+    // Nobody acts before turns taken in a row are over.
+    if (inARow(run.state, playing) || (run.state.turn.active && turnsOwed(run, run.entity(run.state.turn.active)) > 0)) return []
     const current = { hand: handOf(cards, playing.hand), card: playing.card, sleeved: playing.sleeved }
     const own = [playing.hand, ...(playing.combo?.members.map((id) => Object.values(cards.hands).find((h) => h.members.includes(id))?.key) ?? [])]
     return as(sleeved.filter((s) => !own.includes(s.hand.key) && outranks(run, s, current)), true)
@@ -503,12 +515,14 @@ function playOf(cards: CardState): CardPlay {
 export function beginMember(engine: Engine, state: BattleState, space: Space, entity: string, rng: Rng, answers: Answer[] = [], hand?: ByHand): Outcome {
   if (state.over) throw new RuleError('The battle is over')
   const current = playOf(cardState(state))
-  if (state.turn.active || !current.waiting.includes(entity)) throw new RuleError(`${entity} can't start a turn now`)
+  const first = inARow(state, current)
+  if (state.turn.active || !current.waiting.includes(entity) || (first ?? entity) !== entity) throw new RuleError(`${entity} can't start a turn now`)
   return attempt(engine, state, space, rng, answers, (run) => {
     const cards = cardState(run.state)
     const e = run.entity(entity)
     if (!e.inPlay) throw new RuleError(`${entity} is out of play`)
-    const { card: played, combo } = playOf(cards)
+    // What the card gives comes with the first turn on it, not with those taken in a row after.
+    const { card: played, combo } = first ? { card: null, combo: undefined } : playOf(cards)
     const at = combo?.members.indexOf(entity) ?? -1
     const card = combo && at >= 0 ? combo.cards[at]! : played
     const effect = card !== null && isJoker(card) ? config(engine).jokers?.onPlay?.[sideOf(run, e)] : undefined
@@ -534,6 +548,18 @@ export function endMember(engine: Engine, state: BattleState, space: Space, rng:
     if (run.state.turn.only) delete run.state.turn.only
     else {
       closeTurn(run, active)
+      const e = run.entity(active)
+      const owed = turnsOwed(run, e)
+      if (owed > 0) {
+        // Its next turn is on this same card, before anyone else's (VTTER-359).
+        run.write(e, config(engine).again!, owed - 1)
+        current.waiting = [active, ...current.waiting.filter((id) => id !== active)]
+        current.again = true
+        run.state.turn.active = null
+        run.state.uses = {}
+        return
+      }
+      delete current.again
       current.waiting = current.waiting.filter((id) => id !== active)
       // A combo takes turns from two hands: each Entity's is noted in its own, a follower's in its leader's.
       const holder = leaderOf(run, run.entity(active)) ?? active

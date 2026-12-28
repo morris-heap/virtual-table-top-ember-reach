@@ -287,6 +287,8 @@ export function screens(ids) {
     // What a later stage adds to the list, a token a rule moves being placed, and what can be done before a roll (VTTER-359).
     add('game-turn-later', 'game', s.later, `/games/${s.later}`, ['player'], { click: [FAST] })
     add('game-turn-later-phone', 'game', s.later, `/games/${s.later}`, ['player'], { view: PHONE, click: [FAST] })
+    add('game-turn-later-action', 'game', s.later, `/games/${s.later}`, ['player'], { click: [ACTION] })
+    add('game-turn-later-action-phone', 'game', s.later, `/games/${s.later}`, ['player'], { view: PHONE, click: [ACTION] })
     add('game-turn-placing', 'game', s.placing, `/games/${s.placing}`, BOTH)
     add('game-turn-placing-phone', 'game', s.placing, `/games/${s.placing}`, ['player'], { view: PHONE })
     add('game-turn-answering', 'game', s.answering, `/games/${s.answering}`, BOTH)

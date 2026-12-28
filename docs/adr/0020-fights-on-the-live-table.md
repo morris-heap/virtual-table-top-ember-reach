@@ -107,6 +107,8 @@ seeing only what is theirs to see: never a foe's hidden cards, a foe's numbers o
   back both. One that is GM only on the map is refused, and then nothing starts ([decision](../decisions/2026-12-27-start-combat.md)).
 - *Built 2026-12-23 (VTTER-305):* **the GM brings foes on the map into a fight that is under way** (`enter`, naming tokens). They get
   cards from the next round. Taking a foe's token off the map takes the foe out of the fight, which ends if no foe is left.
+- *Built 2026-12-28 (VTTER-359):* **an Entity may take whole turns in a row on one card**. The GameSet's `again` names the Property that counts
+  them. Its card stays in play until they are over, so the round waits for them, and no sleeved card breaks in.
 - *Built 2026-12-28 (VTTER-359):* **a rule can move a token** ([decision](../decisions/2026-12-28-sparks-in-a-fight.md)). A `move` step pauses with a
   `place` question for whoever used the rule. The API works out the hexes from the map (`carriedTo`) and checks the answer against them again. Those it
   shows leave out only what that member can see is taken, so they can't tell of a hidden token. The move and the token's place are saved in

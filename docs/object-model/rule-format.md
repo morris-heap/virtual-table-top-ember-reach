@@ -145,10 +145,14 @@ Added in round 2. A **modifier** is a lasting statement, where a step is somethi
 | `when` | It holds only while this formula is true |
 | `once` | That modifier ends after the first roll or value it changes. The rest of its condition stays |
 
-A **condition** is `{ modifiers, handlers, lasts }`. Applying it gives an Entity its modifiers and handlers until it is
+A **condition** is `{ modifiers, handlers, bars, lasts }`. Applying it gives an Entity its modifiers and handlers until it is
 removed, its `until` event happens, or its time is up. `until: "end-of-next-turn"` is the end of its holder's next turn: one given
 during a turn of theirs, or while that turn waits beneath a card, outlasts it (VTTER-359). A condition applied by another condition or by a spell ends with
 it, unless the rules say otherwise.
+
+**A condition may bar a value from changing.** Each of its `bars` is `{ property, against, note }`: while it holds, no rule makes that Property
+`less` (or `more`: a number, or how many rows a list has), as for a creature nothing can harm. The log gets the `note` instead.
+Whoever runs the table may still put the value right by hand (VTTER-359).
 
 **A condition carries its own values.** Who caused it, its DC, its chosen options and its counters are handed in with
 `with` on `apply`. Inside the condition, and in any effect its handlers start, they are read as `condition.<name>` and
@@ -221,6 +225,7 @@ first, whatever its Side. `actionEconomy.cards` sets it, and `app/src/engine/gam
 | `bonusTrait` | On a shared hand's cards after the first, one Entity may also take one action with this trait |
 | `hands` | `{ when, fixed, fullTurns, perOpposing, last, extraTurn }`, read on the hand's first Entity; every rule that holds applies. `fixed` draws with no check; `fullTurns` acts whole on every card, with no limit; `perOpposing` adds a card for every so many opposing Entities (round up); `last` plays after every other card; `extraTurn: { property, cost, back }` buys one more turn a round from a game Property, and `back`, if there is one, names the game Property that gets what was paid (a bag) |
 | `follower` | An Entity Property naming another Entity: it draws no cards, and acts once a round on one of that Entity's |
+| `again` | An Entity Property counting the whole turns it still takes straight after the one it is on, on the same card. No card interrupts until they are over (VTTER-359) |
 | `jokers` | `{ onPlay, held }`, an effect for each Side: `onPlay` on an Entity taking a turn on a joker, `held` one use on a target in the round the joker was drawn |
 | `surprise` | For each Side that may still draw when surprised, how many cards a successful draw check gives it in the surprise round (round 0) |
 | `combos` | `{ ranks, sides, suits, rank, jokers }`: two cards of one of `ranks` (or two jokers, with `jokers`), held by two Entities of a Side, played together as one turn with a finisher. `sides` lists formulas for each Side that may, one of which must hold for both. `suits` gives a cell for each rank by suit, `rank` one by rank, `jokers` one. A cell is `{ each, finisher }`: effects run on both, and on the finisher, as each one's turn begins, with `target` the other of the pair. Each card adds its suit's cell |

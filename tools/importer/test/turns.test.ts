@@ -34,6 +34,12 @@ describe('turns.json', () => {
     expect(check(bare).join('\n')).toMatch(/card-hands needs cards/)
   })
 
+  it('refuses a count of turns in a row that is no Entity\'s Property (VTTER-359)', () => {
+    const again = (name: string) => check({ ...turns, actionEconomy: { ...turns.actionEconomy, cards: { ...turns.actionEconomy.cards, again: name } } }).join('\n')
+    expect(again('encore')).toMatch(/again: no Entity has the Property "encore"/)
+    expect(again('nerve')).toBe('')
+  })
+
   const shipped = readdirSync(gameSets, { withFileTypes: true })
     .filter((d) => d.isDirectory() && existsSync(join(gameSets, d.name, 'turns.json'))).map((d) => d.name)
 

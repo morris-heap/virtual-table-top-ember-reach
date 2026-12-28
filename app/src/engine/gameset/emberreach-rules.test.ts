@@ -10,7 +10,7 @@ import tokens from '../../../../data/gamesets/emberreach/tokens.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
 import creation from '../../../../data/creation.json'
 import pregens from '../../../../data/pregens.json'
-import published from '../../../../data/gamesets/emberreach/versions/0.35.43.json'
+import published from '../../../../data/gamesets/emberreach/versions/0.35.44.json'
 import bestiary from '../../../../data/bestiary.json'
 import { act, newBattle, offers, read, setCondition, setValue } from './battle.ts'
 import { publishVersion } from '../../../../tools/importer/src/gameset/publish.ts'
@@ -790,11 +790,14 @@ describe('what the table says of each action (VTTER-354)', () => {
   const ember = (steps: Step[], seen: string[] = []): number => steps.reduce((sum, s) => sum + (s.do !== 'apply' || s.when || !s.effect || seen.includes(s.effect) ? 0
     : s.effect === 'spend-ember' ? Number(s.with?.cost ?? 0) : ember(effects[s.effect] ?? [], [...seen, s.effect])), 0)
 
-  it('has a cost that agrees with the Ember the rules take', () => {
+  const { owed } = effects.feat!.find(s => s.effect === 'pay')!.with as { owed: number }
+
+  it('has a cost that agrees with the Ember, or the chips, the rules take', () => {
     for (const [name, { cost }] of Object.entries(said)) {
       const { many, steps, effect } = engine.actions[name]! as unknown as { many?: { before?: string }; steps?: Step[]; effect?: string }
       const takes = ember([...(many?.before ? [{ do: 'apply', effect: many.before }] : []), ...(effect ? [{ do: 'apply', effect }] : []), ...(steps ?? [])])
-      expect(cost, name).toBe(takes ? `${takes} Ember` : undefined)
+      const feat = (engine.actions[name] as { points?: { budget?: string } }).points?.budget === 'feat'
+      expect(cost, name).toBe(feat ? `${owed} chips` : takes ? `${takes} Ember` : undefined)
     }
   })
 })

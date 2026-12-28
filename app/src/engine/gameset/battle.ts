@@ -216,7 +216,7 @@ export function setCondition(engine: Engine, state: BattleState, space: Space, e
 export function setValue(engine: Engine, state: BattleState, space: Space, entity: string | null, property: string, value: Value,
   rng: Rng, answers: Answer[] = []): Outcome {
   return attempt(engine, state, space, rng, answers, (run) => {
-    if (entity !== null) return run.write(run.entity(entity), property, value)
+    if (entity !== null) return run.write(run.entity(entity), property, value, true)
     const decl = gameDecl(engine, property)
     if (!decl) throw new RuleError(`No game Property "${property}"`)
     if (decl.options && !decl.options.includes(String(value))) throw new RuleError(`${property} is one of ${decl.options.join(', ')}`)
@@ -232,7 +232,7 @@ export function correctValue(engine: Engine, state: BattleState, space: Space, e
   rng: Rng, answers: Answer[] = []): Outcome {
   return attempt(engine, state, space, rng, answers, (run) => {
     const e = run.entity(entity)
-    run.write(e, property, value)
+    run.write(e, property, value, true)
     const when = engine.tables[e.table]?.removedWhen
     if (e.inPlay || (when !== undefined && run.truthy(when, { self: e, locals: new Map() }))) return
     e.inPlay = true
@@ -461,10 +461,12 @@ export function act(engine: Engine, state: BattleState, space: Space, request: A
     const perform = (ctx: Ctx) => (action.effect ? run.applyEffect(action.effect, ctx) : run.runSteps(action.steps ?? [], ctx))
     if (action.many?.before) run.applyEffect(action.many.before, fresh())
     for (const id of offer.targets ? aimed : [undefined]) {
+      if (action.many) run.nextTarget()
       const ctx = fresh()
       if (id !== undefined) ctx.target = run.entity(id)
       perform(ctx)
     }
+    if (action.many) run.nextTarget()
     if (action.many?.then) run.applyEffect(action.many.then, { ...fresh(), amount: aimed.length })
   }, hand)
 }

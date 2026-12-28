@@ -4,13 +4,13 @@
 
 import { NEXT_TURN, NOTE_HOLE } from '../../../../tools/importer/src/rules/check.ts'
 import type { Formula } from '../../../../tools/importer/src/rules/formula.ts'
-import { type Engine, declOf, gameDecl, rowOf, type Handler, type Modifier, type Step } from './load.ts'
+import { type Engine, declOf, gameDecl, type Bar, rowOf, type Handler, type Modifier, type Step } from './load.ts'
 import type { Sum, SumPart } from '../rollCard.ts'
 import type {
   Answer, BattleState, ByHand, ConditionState, Entity, Goes, Local, LogEntry, Question, Rng, RollRef, RowRef, RowValues, Scalar, Space, ThrownDice, Value,
 } from './types.ts'
 
-/** The most steps one request may run, handlers included, and the most dice one roll may throw (decision 2026-12-03). */
+/** The most steps one request may run, handlers included (for each target, where it is aimed at many), and the most dice one roll may throw (decision 2026-12-03). */
 export const MAX_STEPS = 200
 export const MAX_DICE = 100
 
@@ -315,13 +315,26 @@ export class Run {
     return v
   }
 
-  write(e: Entity, name: string, value: Value) {
+  /** The bar that keeps a value from changing this way, if one of the Entity's conditions has one. */
+  private barOn(e: Entity, name: string, from: Value, to: Value): Bar | undefined {
+    const size = (v: Value) => (Array.isArray(v) ? v.length : Number(v))
+    const against = size(to) < size(from) ? 'less' : size(to) > size(from) ? 'more' : undefined
+    return e.conditions.flatMap((c) => this.engine.conditions[c.name]?.bars ?? []).find((g) => g.property === name && g.against === against)
+  }
+
+  /** Writes a value. `byHand` is whoever runs the table putting it right, which no bar stops. */
+  write(e: Entity, name: string, value: Value, byHand = false) {
     const decl = declOf(this.engine, e.table, name)
     if (!decl) throw new RuleError(`${e.table} has no Property "${name}"`)
     if (decl.type === 'formula') throw new RuleError(`"${name}" is a formula and is never written`)
     const from = this.stored(e, name)
     const to = this.clamp(e.table, name, value)
     if (JSON.stringify(from) === JSON.stringify(to)) return
+    const bar = byHand ? undefined : this.barOn(e, name, from, to)
+    if (bar) {
+      if (bar.note !== undefined) this.step({ do: 'note', text: bar.note }, { self: e, locals: new Map() })
+      return
+    }
     e.values[name] = to
     this.log({ kind: 'change', entity: e.id, property: name, from, to })
     this.changed(e.id, name)
@@ -339,6 +352,11 @@ export class Run {
   }
 
   // --- Steps ---
+
+  /** An action aimed at many starts its count again for each of them, so how many it catches never looks like a loop (VTTER-359). */
+  nextTarget() {
+    this.steps = 0
+  }
 
   private count() {
     if (++this.steps > MAX_STEPS) throw new RuleError(`More than ${MAX_STEPS} steps in one go: a rule loops`)

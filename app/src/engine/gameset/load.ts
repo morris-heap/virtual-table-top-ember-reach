@@ -11,7 +11,9 @@ import type { GameSetDefinition } from './types.ts'
 export type Step = Record<string, unknown> & { do: string }
 export interface Handler { on: string; when?: string; apply: string | Step[] }
 export interface Modifier { on: string; op: string; value: unknown; when?: string; once?: boolean }
-export interface ConditionDef { modifiers?: Modifier[]; handlers?: Handler[] }
+/** While a condition with one holds, rules can't make a value `less` (or `more`): a number, or how many rows a list has (VTTER-359). */
+export interface Bar { property: string; against: 'less' | 'more'; note?: string }
+export interface ConditionDef { modifiers?: Modifier[]; handlers?: Handler[]; bars?: Bar[] }
 export interface DiceCheck {
   type?: string; dice: string; add?: string | number; against?: string | number; again?: number; keep?: string; traits?: string[]
 }

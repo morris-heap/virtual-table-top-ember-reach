@@ -396,3 +396,66 @@ describe('a Spark’s Techniques at the table (VTTER-359)', () => {
     expect(await walls('afterimage')).toMatchObject({ passes: true })
   })
 })
+
+describe('a Spark’s Ignited Feat at the table (VTTER-359)', () => {
+  const ready = async (spark: string, at?: number[]) => {
+    const t = await table(at, { spark, sparkStage: 'ignited' })
+    await t.send(GM, { character: { id: ANA_CHARACTER, set: { chips: { white: 3, red: 0, blue: 0, mythic: 0 } } } })
+    return t
+  }
+  const use = async (t: Awaited<ReturnType<typeof table>>, action: string, more: object = {}) => {
+    const r = await t.act(ANA, { entity: ANA_CHARACTER, action, ...more })
+    expect(r.status, r.text).toBe(200)
+    return r
+  }
+
+  it('True Colors sends no player a hidden token or a foe\'s numbers, whoever used it', async () => {
+    const t = await ready('Shrimpfist')
+    await t.turnOf(ANA_CHARACTER)
+    await use(t, 'true-colors')
+    for (const who of [ANA, BEN]) {
+      const { text, body } = await t.view(who)
+      expect(text).not.toMatch(/e:one|e:two/)
+      for (const foe of body.fight.entities.filter((e: { side: string }) => e.side === 'foes')) expect(foe.values, who).toEqual([])
+    }
+    expect((await t.view(GM)).text).toContain('e:one')
+  })
+
+  it('Blur: three turns in a row on one card, with nobody else able to play one', async () => {
+    const t = await ready('Overdrive')
+    await t.turnOf(ANA_CHARACTER)
+    await use(t, 'blur')
+    const card = (await t.view(GM)).body.fight.playing.length
+    for (let turn = 1; turn <= 3; turn++) {
+      await t.send(ANA, { fight: { do: 'endTurn' } })
+      const { can, active, playing } = (await t.view(GM)).body.fight
+      expect([active, can.begin, can.play, playing.length], `turn ${turn}`).toEqual([null, [ANA_CHARACTER], [], card])
+      await t.send(ANA, { fight: { do: 'begin', entity: ANA_CHARACTER } })
+      expect((await t.view(GM)).body.fight.active).toBe(ANA_CHARACTER)
+    }
+    await t.send(ANA, { fight: { do: 'endTurn' } })
+    expect((await t.view(GM)).body.fight.can.begin).not.toContain(ANA_CHARACTER)
+  })
+
+  it('Cauldron catches every foe within Far that is there, and none beyond it', async () => {
+    const t = await ready('Soup', [FAR, HERE - 5 * grid.width])
+    await t.send(GM, { show: { pieces: ['e:one', 'e:two'], shown: true } })
+    await t.turnOf(ANA_CHARACTER)
+    await use(t, 'cauldron', { targets: ['grubbin-1'] })
+    expect((await t.view(BEN)).body.fight.aimed).toEqual({ entity: ANA_CHARACTER, targets: ['grubbin-1'] })
+  })
+
+  it('Doorway moves its user to a hex they pick within Far, however the way is blocked', async () => {
+    const t = await ready('Null')
+    await t.send(GM, { show: { pieces: ['e:one', 'e:two'], shown: true } })
+    await t.turnOf(ANA_CHARACTER)
+    await use(t, 'doorway')
+    const { hexes } = (await t.view(ANA)).body.fight.waiting
+    const there = FAR + grid.width + 1
+    const far = ranges.find(b => b.id === 'far')!.max
+    expect([hexes.includes(there), hexes.includes(FAR), hexes.includes(HERE - 5 * grid.width)]).toEqual([true, false, false])
+    expect(Math.max(...hexes.map((h: number) => distance(grid, HERE, h)))).toBe(far)
+    await t.send(ANA, { fight: { do: 'answer', value: there } })
+    expect((await t.view(BEN)).body.pieces.find((p: { id: string }) => p.id === `c:${ANA_CHARACTER}`).at).toBe(there)
+  })
+})
