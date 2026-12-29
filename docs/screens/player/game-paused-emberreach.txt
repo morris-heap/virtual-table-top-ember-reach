@@ -62,23 +62,23 @@
           - paragraph:
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
             - text: you
-          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 3 / 6
+          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 2 / 6
         - listitem "Game Master":
           - paragraph: Game Master
-          - paragraph: Dread 1
+          - paragraph: Dread 2
       - group: › Adventure and settings Session 1
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · you":
       - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your chips":
-    - text: Chips 3 / 6 · 5 Heat
-    - 'button "White: 2" [disabled]'
+    - text: Chips 2 / 6
+    - 'button "White: 1" [disabled]'
     - 'button "Red: 0" [disabled]'
     - 'button "Blue: 1" [disabled]'
     - 'button "Mythic: 0" [disabled]'
   - group "Dread":
-    - text: Dread
-    - 'button "White: 1" [disabled]'
+    - text: Heat 2 · Dread 2
+    - 'button "White: 2" [disabled]'
     - 'button "Red: 0" [disabled]'
     - 'button "Blue: 0" [disabled]'

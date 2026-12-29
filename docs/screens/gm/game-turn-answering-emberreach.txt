@@ -28,9 +28,7 @@
     - status: Waiting for Vesh Quickcinder
     - list "Turns left this round":
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 4 of Diamonds"'
-      - listitem:
-        - 'button "Vesh Quickcinder: next, 3 of Clubs"'
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 4 of Hearts"'
     - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
@@ -103,4 +101,4 @@
         - text: Waiting for Vesh Quickcinder. First, you can
         - button "Swallow · Reaction, 1 Ember"
       - button "Cancel"
-    - button "Your hand": "Dread: 1 white Cards: none yet"
+    - button "Your hand": "Heat 2 Dread: 1 white, 1 blue Cards: none yet"

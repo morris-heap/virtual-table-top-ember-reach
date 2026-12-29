@@ -19,7 +19,7 @@ const land = (face: number) => vi.spyOn(Math, 'random').mockReturnValue((face - 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 describe('the Test roller', () => {
-  it('rolls the Test, names the degree and takes a chip for it', async () => {
+  it('rolls the Test, names the degree and draws a chip for it', async () => {
     const user = userEvent.setup()
     render(<Roller auth={auth} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Test Roller')
@@ -33,63 +33,60 @@ describe('the Test roller', () => {
     expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('1 of 6')
   })
 
-  it('spends chips at the costs in data/core.json, with no change given', async () => {
+  /** Draws one chip of this colour, from a bag as the GameSet fills it. */
+  const draw = async (user: ReturnType<typeof userEvent.setup>, colour: 'white' | 'red' | 'blue') => {
+    const { white, red } = tokens.bag
+    const all = Object.values(tokens.bag).reduce((a, b) => a + b, 0)
+    // The middle of that colour's part of the bag, whichever few have left it.
+    vi.spyOn(Math, 'random').mockReturnValue(({ white: 0, red: white, blue: white + red }[colour] + tokens.bag[colour] / 2) / all)
+    await user.click(chips().getByRole('button', { name: 'Draw a chip' }))
+  }
+
+  it('spends a chip of the colour asked, or a better one, with no change given', async () => {
     const user = userEvent.setup()
     render(<Roller auth={auth} />)
-    const dear = tokens.spend.items.find(f => f.cost === 3)!
-    const spend = chips().getByRole('button', { name: `${dear.cost} ${dear.effect}` })
+    const dear = tokens.spend.items.find(i => i.colour === 'blue')!
+    const spend = chips().getByRole('button', { name: `Blue ${dear.effect}` })
+    await draw(user, 'red')
+    await draw(user, 'red')
+    // Two reds never add up to a blue.
     expect(spend).toBeDisabled()
-    await user.click(chips().getByRole('button', { name: 'Stoke 2' }))
-    await user.click(chips().getByRole('button', { name: 'Stoke 2' }))
+    const cheap = tokens.spend.items.find(i => i.colour === 'white')!
+    await user.click(chips().getByRole('button', { name: `White ${cheap.effect}` }))
+    expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('1 of 6')
+    await draw(user, 'blue')
     await user.click(spend)
-    expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('0 of 6')
+    expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('1 of 6')
   })
 
-  it('settles a bet on the roll: lost to the pot, or raised and kept', async () => {
+  it('settles a gamble on the roll: lost to the GM, back to the bag, or kept on a natural 20', async () => {
     const user = userEvent.setup()
     render(<Roller auth={auth} />)
-    await user.click(chips().getByRole('button', { name: 'Stoke 2' }))
-    await user.click(chips().getByRole('button', { name: 'Bet red' }))
-    land(2)
-    await user.click(screen.getByRole('button', { name: 'Roll the Test' }))
-    expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('0 of 6')
-    expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('Lost on bets: 1 red to Dread.')
+    const region = () => screen.getByRole('region', { name: 'Chips' })
+    const gamble = async (face: number) => {
+      await draw(user, 'red')
+      await user.click(chips().getByRole('button', { name: 'Gamble red' }))
+      land(face)
+      await user.click(screen.getByRole('button', { name: 'Roll the Test' }))
+    }
+    expect(chips().queryByRole('button', { name: 'Gamble blue' })).toBeNull()
+    await gamble(2)
+    expect(region()).toHaveTextContent('0 of 6')
+    expect(region()).toHaveTextContent('Lost: 1 red to Dread.')
 
-    await user.click(chips().getByRole('button', { name: 'Stoke 2' }))
-    await user.click(chips().getByRole('button', { name: 'Bet red' }))
-    // 14 + 3 vs DC 12 is a Strong success: red makes it a Triumph, the chip rides, and it Stokes a white one.
-    land(14)
-    await user.click(screen.getByRole('button', { name: 'Roll the Test' }))
+    // 14 + 3 vs DC 12 is a Strong success: red makes it a Triumph and goes back, and the Strong success draws one.
+    await gamble(14)
     expect(screen.getByRole('region', { name: 'Result' })).toHaveClass('triumph')
-    expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('2 of 6')
-  })
-
-  it('offers a blue chip after a failure', async () => {
-    const user = userEvent.setup()
-    // The bag's last draws are blue: three draws from the far end of the bag.
-    render(<Roller auth={auth} />)
-    vi.spyOn(Math, 'random').mockReturnValue(0.999)
-    await user.click(chips().getByRole('button', { name: 'Start a session' }))
-    land(2)
-    await user.click(screen.getByRole('button', { name: 'Roll the Test' }))
-    await user.click(screen.getByRole('button', { name: 'Spend a blue one' }))
-    expect(screen.getByRole('region', { name: 'Result' })).toHaveClass('cost')
-    expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('2 of 6')
-  })
-
-  it('adds a white chip for a Wound, up to the cap (VTTER-185)', async () => {
-    const user = userEvent.setup()
-    render(<Roller auth={auth} />)
-    for (let n = 0; n < 6; n++) await user.click(chips().getByRole('button', { name: 'Take a Wound' }))
-    expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('6 of 6')
-    expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('6 white')
-    expect(chips().getByRole('button', { name: 'Take a Wound' })).toBeDisabled()
+    expect(region()).toHaveTextContent('1 of 6')
+    // On a natural 20 it stays, beside the one the roll draws.
+    await gamble(20)
+    expect(region()).toHaveTextContent('3 of 6')
   })
 
   it('keeps your chips while the dice tray is open', async () => {
     const user = userEvent.setup()
     render(<Roller auth={auth} />)
-    await user.click(chips().getByRole('button', { name: 'Stoke 1' }))
+    await user.click(chips().getByRole('button', { name: 'Draw a chip' }))
     await user.click(screen.getByRole('tab', { name: 'Dice tray' }))
     expect(await screen.findByText('The tray')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Roll the Test' })).not.toBeInTheDocument()

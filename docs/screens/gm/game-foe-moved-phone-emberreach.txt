@@ -11,7 +11,7 @@
     - status: Bloatmice 1's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 3 of Diamonds"'
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 5 of Diamonds"'
     - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":

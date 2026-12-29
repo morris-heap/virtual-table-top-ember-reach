@@ -43,7 +43,7 @@
       { "id": "stable", "label": "Stable", "type": "flag" },
       { "id": "supplyDie", "label": "Supply die", "type": "ladder", "options": "character.json#supplyDice", "start": "sheet", "writeBack": "ladder" },
       {
-        "id": "chips", "label": "Chips", "type": "tokens", "colours": "./tokens.json#colours", "max": "chipCap", "worthLabel": "Heat", "start": "carried", "writeBack": "tokens",
+        "id": "chips", "label": "Chips", "type": "tokens", "colours": "./tokens.json#colours", "max": "chipCap", "start": "carried", "writeBack": "tokens",
         "apart": "./tokens.json#apart"
       },
       { "id": "conditions", "label": "Conditions", "type": "set", "options": "core.json#conditions" },

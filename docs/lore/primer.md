@@ -82,15 +82,15 @@ Every Spark is one of three types.
 
 ## The Flame
 
-When Embers gather together, they form a Flame: a party of heroes is one. The Flame builds Heat, and each bearer holds their own as chips.
+When Embers gather together, they form a Flame: a party of heroes is one. The Flame builds Heat, and each bearer holds a share of it as chips.
 
 | Term | Meaning |
 | --- | --- |
-| Heat | Each Ember-bearer's own chips |
-| Stoke | Gaining Heat |
-| Flare | Spending Heat |
+| Heat | All the chips the Flame holds between them |
+| Chip | One Ember-bearer's share of the Heat, drawn blind, then gambled or spent |
+| Dread | The chips held against them, by the GM |
 
-Heat can also fuel world uses, such as steadying a Wayflame in a storm.
+A chip can also fuel world uses, such as steadying a Wayflame in a storm.
 
 ### Clashes
 
@@ -143,7 +143,7 @@ The world is a scatter of islands and biomes that defy all logic, and most of th
 
 | Tool | What it does |
 | --- | --- |
-| Wayflame | A lantern whose flame leans toward the nearest island heart and burns brighter as you get closer. It tells you land is near, not which island. It flickers in storms, and an Ember-bearer can steady it with Heat. |
+| Wayflame | A lantern whose flame leans toward the nearest island heart and burns brighter as you get closer. It tells you land is near, not which island. It flickers in storms, and an Ember-bearer can steady it with a chip. |
 | Tether | A shard of one island's heart that always points back to that island. Getting one means finding a hidden, guarded heart, so only a handful exist per island. Merchants trade them, and kingdoms hoard them. |
 
 ## Notes for the GM

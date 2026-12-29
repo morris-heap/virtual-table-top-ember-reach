@@ -47,7 +47,7 @@
       - button "Roll the Test"
     - region "Chips":
       - heading "Your chips" [level=2]
-      - text: 0 of 6 · worth 0 Heat
+      - text: 0 of 6
       - paragraph: 0 white 0 red 0 blue
       - text: Level
       - combobox "Level":
@@ -62,31 +62,39 @@
         - option "9"
         - option "10"
       - button "Start a session"
-      - button "Stoke 1"
-      - button "Stoke 2"
-      - button "Take a Wound"
-      - group "Bet on the next roll":
-        - text: Bet on the next roll
-        - button "No bet" [pressed]
-        - button "Bet white" [disabled]
-        - button "Bet red" [disabled]
+      - button "Draw a chip"
+      - group "Gamble on the next roll":
+        - text: Gamble on the next roll
+        - button "No gamble" [pressed]
+        - button "Gamble white" [disabled]
+        - button "Gamble red" [disabled]
       - list:
         - listitem:
-          - button "1 Add a Plunder to any Test (declare before rolling)" [disabled]
+          - button "White Heal 1 of your Wounds" [disabled]
         - listitem:
-          - button "1 +1 weapon die of damage on a hit" [disabled]
+          - button "White Add a Plunder to a Test, before you roll" [disabled]
         - listitem:
-          - button "1 Learn a foe's remaining Grit" [disabled]
+          - button "White Add +1 weapon die of damage to a hit" [disabled]
         - listitem:
-          - button "1 Steady a Wayflame when a storm makes it flicker" [disabled]
+          - button "White Learn how much Grit a foe has left" [disabled]
         - listitem:
-          - button "2 Take an extra Move" [disabled]
+          - button "White Steady a Wayflame when a storm makes it flicker" [disabled]
         - listitem:
-          - button "2 Turn a Success-at-a-cost into a clean Success" [disabled]
+          - button "Red Heal 2 of your Wounds" [disabled]
         - listitem:
-          - button "3 Take an extra Action" [disabled]
+          - button "Red Take an extra Move, on your turn" [disabled]
         - listitem:
-          - button "3 Instantly recover 1d8 + level Grit" [disabled]
+          - button "Red Turn a Success at a cost into a Success, or a Glancing hit into a clean one" [disabled]
+        - listitem:
+          - button "Red Recover 1d8 + level Grit" [disabled]
+        - listitem:
+          - 'button "Blue Change what just happened: your miss becomes a hit, or a foe''s hit on you or a teammate becomes a miss" [disabled]'
+        - listitem:
+          - 'button "Blue Get someone back up: a teammate who is Down stands with half their Grit, and 1 Wound healed" [disabled]'
+        - listitem:
+          - 'button "Blue Act again: take an extra Action, on your turn and once a turn" [disabled]'
+        - listitem:
+          - button "Blue Refill your Ember" [disabled]
   - text: First iteration of the Emberreach companion ·
   - link "GitHub":
     - /url: https://github.com/morris-heap/virtual-table-top-ember-reach

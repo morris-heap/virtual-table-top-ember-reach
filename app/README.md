@@ -50,7 +50,7 @@ use it with its own way in.
 
 - Test roller: Attribute + Skill + net Plunder/Peril die vs DC, with the degree of result
 - Quick picks (a tab beside the Test roller): toss a coin, play rock paper scissors against the app, draw straws, draw from a deck of 52, 54 or your own cards, or spin a roulette wheel or a spinner with your own slots
-- Party Heat tracker with spend options
+- Your chips beside the Test roller: draw them, gamble or spend them by colour
 - Hero creation, editable sheets, JSON import/export, and account sync (VTTER-56).
 
 ## Hero storage

@@ -210,7 +210,7 @@ describe('your token stacks', () => {
     fireEvent.click(stack)
     expect(screen.getByRole('combobox', { name: `Ash ${bet.label}` })).toHaveValue(second!.id)
     fireEvent.click(screen.getByRole('button', { name: gain[0]!.label }))
-    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'gain', characterId: 'c1', colour: gain[0]!.colour } })
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'gain', characterId: 'c1', id: gain[0]!.id } })
     fireEvent.click(screen.getByRole('button', { name: `Raise Ash ${prop.label} ${second!.id}` }))
     expect(change).toHaveBeenLastCalledWith({ character: { id: 'c1', set: { [prop.id]: { [first!.id]: 2, [second!.id]: 2 } } } })
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))

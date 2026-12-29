@@ -42,6 +42,13 @@ export function potOf(live: LiveView | null) {
   return { def, prop, live, held, stacks, total: stacks.reduce((n, s) => n + s.n, 0), edit: live.canSetTable }
 }
 
+/** What every character holds together, where the GameSet has a name for it (VTTER-369), to weigh against the pot. */
+export function heldTogether(live: LiveView | null): { label: string; n: number } | null {
+  const def = live ? tokensDefinition(live.gameSet) : undefined
+  if (!live || !def?.total) return null
+  return { label: def.total.label, n: live.characters.reduce((n, c) => n + tokenCount(def.prop, tokensOf(c.state[def.prop.id])), 0) }
+}
+
 export function rowsOf(game: Pick<Game, 'members'>, live: LiveView | null): HoldRow[] {
   if (!live) return []
   const def = tokensDefinition(live.gameSet)

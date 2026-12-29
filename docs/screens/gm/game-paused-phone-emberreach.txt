@@ -33,7 +33,7 @@
     - button "Table"
     - button "People"
     - button "GM"
-  - 'button "Dread: 1 white"'
+  - 'button "Heat 2 Dread: 2 white"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · Robin Hart":

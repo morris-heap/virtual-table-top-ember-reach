@@ -61,7 +61,7 @@
       - text: In hand
       - button "Sword · d20 + 6 · d8 + 4" [pressed]
     - button "Your chips and cards"
-    - group: Any time (20)
+    - group: Any time (19)
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · you":

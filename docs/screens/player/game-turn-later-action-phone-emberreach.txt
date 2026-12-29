@@ -11,7 +11,9 @@
     - status: Vesh Quickcinder's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Vesh Quickcinder: now, 7 of Hearts"'
+        - 'button "Vesh Quickcinder: now, 7 of Clubs"'
+      - listitem:
+        - 'button "Vesh Quickcinder: next, 4 of Clubs"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -42,10 +44,9 @@
       - heading "Attacks" [level=3]
       - 'button "Attack: Twin short swords Roll d20 + 7, deal d6 + 4"'
       - button "Spark attack An attack with the weapon in your hand, through your Spark."
-      - button "All in Push in every chip you hold, at least 3, on one attack."
-      - group "Bet a chip on it":
-        - text: Bet a chip on it
-        - button "White"
+      - button "All in It takes at least 3 chips" [disabled]
+      - group "Gamble a chip on it":
+        - text: Gamble a chip on it
         - button "Red"
       - group "Vesh Quickcinder's attacks":
         - text: In hand
@@ -55,9 +56,9 @@
       - button "Hollow A Spark Test vs its Resolve. On a hit, it's Blinded until the end of its next turn. 1 Ember"
       - button "Unmake One object within Near falls into the void, up to the size of a door. 2 Ember"
       - button "Severance A Spark Test vs its Resolve. On a hit, it has no spells, Techniques or Ember until the end of its next turn. 2 Ember"
-      - button "Erasure One Spark Test vs the Defense of everyone in a zone within Far, friends too. A hit is gone for good. A miss is thrown 1 zone and falls Prone. 3 chips"
-      - button "Silence Every foe within Far has no spells, Techniques or Ember until the end of its next turn. 3 chips"
-      - button "Doorway Open a hole to any place within Far that you have seen. The whole party can walk through. 3 chips"
+      - button "Erasure It takes at least 3 chips 3 chips" [disabled]
+      - button "Silence It takes at least 3 chips 3 chips" [disabled]
+      - button "Doorway It takes at least 3 chips 3 chips" [disabled]
     - group "Other actions":
       - heading "Other actions" [level=3]
       - button "Trade action Give up your Action for a second Fast action."
@@ -71,7 +72,7 @@
       - button "Put out You aren't Aflame" [disabled]
       - button "Help Nobody else is on your side" [disabled]
       - button "Stabilize Nobody else is on your side" [disabled]
-    - group: Any time (23)
+    - group: Any time (21)
     - button "Your chips and cards"
     - button "Skip your Action"
   - list "Who is at the table":

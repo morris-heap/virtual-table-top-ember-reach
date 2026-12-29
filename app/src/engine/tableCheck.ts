@@ -1,6 +1,7 @@
 // A check called for at the table (VTTER-228), for both sides: the API rolls it and the page shows what is about to be
 // rolled. What weighs on it is the GameSet's. Pure, and it names no game.
-import { tokenWorth, type LiveValue } from '../../../api/src/live-props.ts'
+import type { LiveValue } from '../../../api/src/live-props.ts'
+import { priceOf, spendPays } from '../../../api/src/tokens.ts'
 import { netModifierDie } from './dice.ts'
 import type { RollerDef, TableCheckDef } from './roller.ts'
 
@@ -30,7 +31,6 @@ export type Stake = { bet: string } | { spend: string }
 export function stakesFor(roller: RollerDef, held: Record<string, number>): { id: string; stake: Stake; label: string; ups: number }[] {
   const { tokens, bets, table } = roller
   if (!tokens) return []
-  const worth = tokenWorth(tokens.prop, held)
   const colours = [...tokens.prop.colours, ...(tokens.prop.apart ? [tokens.prop.apart] : [])]
   return [
     ...colours.filter(c => bets?.colours[c.id] && tokens.bet.colours[c.id] && (held[c.id] ?? 0) > 0).map(c => ({
@@ -39,7 +39,7 @@ export function stakesFor(roller: RollerDef, held: Record<string, number>): { id
     })),
     ...(table?.spend ?? []).flatMap(s => {
       const item = tokens.spend.items.find(i => i.id === s.id)
-      return item && worth >= item.cost ? [{ id: `spend:${s.id}`, stake: { spend: s.id }, label: `${tokens.spend.label} ${item.cost}. ${item.effect}`, ups: s.ups }] : []
+      return item && spendPays(tokens.prop, held, item) ? [{ id: `spend:${s.id}`, stake: { spend: s.id }, label: `${tokens.spend.label} ${priceOf(tokens, item).toLowerCase()}. ${item.effect}`, ups: s.ups }] : []
     }),
   ]
 }

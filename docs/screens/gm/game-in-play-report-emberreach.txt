@@ -38,7 +38,7 @@
     - term: Page
     - definition: /games/00000000-0000-4000-8000-000000000012
     - term: Game rules
-    - definition: Emberreach 0.35.47
+    - definition: Emberreach 0.35.48
     - term: App version
     - definition: screens
     - term: Browser
@@ -130,7 +130,7 @@
       - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
   - group "Your sleeve": Empty
   - group "Your Dread":
-    - text: Dread
+    - text: Heat 4 · Dread 2
     - 'button "White: 1"'
     - 'button "Red: 1"'
     - 'button "Blue: 0"'

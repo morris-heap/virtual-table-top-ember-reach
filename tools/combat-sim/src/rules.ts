@@ -34,6 +34,25 @@ export interface Rules {
   /** v0.35: Dread is chips from the bag, one chip pays for one thing, and the pot isn't a number (§6.8). */
   dreadChips: boolean;
   /**
+   * v0.49 (VTTER-369): every chip is drawn blind, a colour is what you gamble or spend and never a price, a Wound
+   * earns nothing, and a won gamble keeps its chip only on a natural 20, for the GM too.
+   */
+  blindChips: boolean;
+  /** v0.49: extra Actions blue chips can buy on one turn. 0 is none. */
+  blueActions: number;
+  /** v0.49: one chip, gambled or spent, on each attack. Without it a hero can pour every white into one hit. */
+  oneChipARoll: boolean;
+  /** Not a rule: healing a Wound with a chip takes the hero's Action in a fight. */
+  healTakesAction: boolean;
+  /** v0.49: a white gambled on an attack also adds a weapon die on a hit, on top of exploding. */
+  whiteGambleDie: boolean;
+  /** v0.49: chips drawn where the rules used to say Stoke 2: the Aces of Clubs combo. */
+  bigDraw: number;
+  /** The bag, white/red/blue, the chips each hero draws a session, and the heroes for each chip the GM draws. */
+  bagMix: string;
+  sessionDraw: number;
+  heroesPerDread: number;
+  /**
    * v0.31: what a foe group's card buys. 'group': every foe in the group takes a turn on each card (rule A). 'one': one
    * foe per card. 'split' (rule C, proposed): every foe acts exactly once a round, split across the group's cards,
    * and each card after the first gives the group one bonus attack. Swarms and Bosses are the same under all three.
@@ -83,6 +102,15 @@ export const BASE: Rules = {
   ruleset: 'v0.30',
   gmStyle: 'storyteller',
   dreadChips: false,
+  blindChips: false,
+  blueActions: 0,
+  oneChipARoll: false,
+  healTakesAction: false,
+  whiteGambleDie: false,
+  bigDraw: 1,
+  bagMix: '25/15/8',
+  sessionDraw: 3,
+  heroesPerDread: 2,
   foeCardActs: 'group',
   groupsDrawOne: false,
   combos: false,
@@ -122,7 +150,14 @@ export const V031: Rules = { ...V032, name: 'v0.31', foeCardActs: 'group' };
 /** Core rules v0.35: v0.32's fights, with Dread as real chips (§6.8). */
 export const V035: Rules = { ...V032, name: 'v0.35', dreadChips: true };
 
+/** v0.49: v0.35's fights with chips drawn blind, and gambled or spent by colour (§6.7, §6.8). */
+export const V049: Rules = {
+  ...V035, name: 'v0.49', blindChips: true, blueActions: 1, oneChipARoll: true, whiteGambleDie: true, bigDraw: 2, sessionDraw: 2, heroesPerDread: 0.5,
+};
+
 export const VARIANTS: Record<string, Rules> = {
+  'v0.49': V049,
+  'v0.49-dice': { ...V049, name: 'v0.49-dice', gmStyle: 'dice' },
   'v0.35': V035,
   'v0.35-dice': { ...V035, name: 'v0.35-dice', gmStyle: 'dice' },
   'v0.32': V032,

@@ -28,13 +28,13 @@
   - list "What everyone holds":
     - listitem "Bloatmice 1, Bloatmice 2":
       - paragraph: Bloatmice 1, Bloatmice 2
-      - text: "Hand: 2♣ Sleeve: empty"
+      - text: "Hand: K♦ Sleeve: empty"
     - listitem "Grubbin 1, Grubbin 2":
       - paragraph: Grubbin 1, Grubbin 2
-      - text: "Hand: 7♥, Joker Sleeve: 1 face-down card"
+      - text: "Hand: 9♣ Sleeve: empty"
     - listitem "Game Master":
       - paragraph: Game Master
-      - text: "Dread 1 Red: 1"
+      - text: "Dread 2 White: 1 Blue: 1"
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -101,16 +101,16 @@
       - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your sleeve": Empty
   - group "Your chips":
-    - text: Chips 6 / 6 · 10 Heat
-    - 'button "White: 3"'
+    - text: Chips 4 / 6
+    - 'button "White: 2"'
     - 'button "Red: 2"'
-    - 'button "Blue: 1"'
+    - 'button "Blue: 0"'
     - 'button "Mythic: 0"'
   - group "Dread":
-    - text: Dread
-    - 'button "White: 0" [disabled]'
-    - 'button "Red: 1" [disabled]'
-    - 'button "Blue: 0" [disabled]'
+    - text: Heat 4 · Dread 2
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 0" [disabled]'
+    - 'button "Blue: 1" [disabled]'
   - group "Your hand":
     - button "Draw your cards"
   - group "Bram Ashguard's attacks":

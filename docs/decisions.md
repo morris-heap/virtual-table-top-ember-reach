@@ -37,7 +37,8 @@ not more turns: every foe acts once a round ([foe groups](decisions/2026-12-15-f
 with identical odds is a per-Game option ([two GM styles](decisions/2026-12-14-two-gm-styles.md)). Damage dice explode
 on a gamble, and every critical doubles damage ([dice damage](decisions/2026-12-14-dice-damage.md)).
 Under #7, Heat is no longer a shared pool: each hero holds their own chips, and the GM's chips are Dread
-([chips are Heat](decisions/2026-12-14-chips-are-heat.md), [Dread is chips](decisions/2026-12-22-dread-is-chips.md)).
+([chips are Heat](decisions/2026-12-14-chips-are-heat.md), [Dread is chips](decisions/2026-12-22-dread-is-chips.md)). Since v0.49 **Heat** is how many chips the players hold together
+([chips by colour](decisions/2026-12-29-chips-by-colour.md)).
 
 **Changed 2026-12-08 (v0.28):** #6 is replaced by [initiative](decisions/2026-12-08-initiative-and-boss-turns.md),
 and under #4 the GM now rolls foe initiative. Boons, Banes and Momentum are now Plunder, Peril and Heat, and the
@@ -61,7 +62,7 @@ Hexer is the Rifter ([v0.28](decisions/2026-12-08-rules-v0-28.md)). That applies
    +Dodge. Iron Oath gives +2 Will.
 8. **Name:** keep *Emberreach* as the working title. Run a formal trademark search before any public release.
 
-**Changed 2026-12-14 (v0.31):** #3 is replaced. Heat is personal **chips** that carry over, capped at 5 + level
+**Changed 2026-12-14 (v0.31):** #3 is replaced. Heat became personal **chips** that carry over, capped at 5 + level
 ([chips are Heat](decisions/2026-12-14-chips-are-heat.md)). Under #7, a hero has a Defense of 12 + Dodge
 in the Dice-rolling GM style only ([two GM styles](decisions/2026-12-14-two-gm-styles.md)).
 
@@ -87,6 +88,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-29 | [Chips drawn blind and used by colour (VTTER-369)](decisions/2026-12-29-chips-by-colour.md) | Core rules v0.49. Every chip is drawn blind, none for a Wound. Colour says what it does, never a price in points. One chip a roll. Heat is how many chips the players hold. |
 | 12-28 | [Earning a foe's counter (VTTER-370)](decisions/2026-12-28-earning-a-counter.md) | Core rules v0.48. 3 party clues, earned by Study, the story or the fight, never by a chip. A counter and its clues are the GM's alone until shown. The word is counter, for foes and Sparks. |
 | 12-28 | [Walls that stay on the map (VTTER-372)](decisions/2026-12-28-walls-that-stay.md) | Core rules v0.47. A wall is a row of hexes that lasts some rounds or the scene; everyone sees it. It holds back moves only, and never refuses the GM. It isn't in the saved map. |
 | 12-28 | [Cones, and distances in feet (VTTER-372)](decisions/2026-12-28-cones-and-feet.md) | Core rules v0.46. A hex is 5 ft. Sizes are kept in the GameSet's measure, never in hexes. Lines and cones start at the token. An area shows its hexes before it is set down. |
@@ -144,17 +146,17 @@ Emberreach rules above apply to Emberreach only.
 | 12-22 | [Players see the stage, never the scene (VTTER-221)](decisions/2026-12-22-players-see-the-stage.md) | A player is never sent a scene's title or read-aloud text; the GM reads it out. Moving scene shows them only what is on the stage. A solo player reads the text. |
 | 12-22 | [Shared dice on the stage (VTTER-234)](decisions/2026-12-22-shared-dice.md) | A roll's result is fixed in the API, then every member who may see it watches dice land on it. A GM's roll shows only to the GM until they show the table. |
 | 12-22 | [Portraits for NPCs and foes (VTTER-224)](decisions/2026-12-22-npc-and-foe-portraits.md) | A player gets a portrait only while its token, fighter or scene NPC is shown to them, or once met (*12-27, VTTER-350*). The image's address is a one-way code, never an id. |
-| 12-22 | [Starting Dread counts characters (VTTER-230)](decisions/2026-12-22-dread-counts-characters.md) | The GM draws one chip for every two characters at the table, rounded up, once an adventure. A player with no character doesn't count. |
+| 12-22 | [Starting Dread counts characters (VTTER-230)](decisions/2026-12-22-dread-counts-characters.md) | The GM draws once an adventure, by the number of characters (*two for each since 12-29*). A player with no character doesn't count. |
 | 12-22 | [An audio property on map layers (VTTER-290)](decisions/2026-12-22-audio-property.md) | A property's value type can be `audio`, an https link. The author plays it in the editor; the API never sends it to a player yet. |
 | 12-22 | [Many drawn shapes on one map layer (VTTER-269)](decisions/2026-12-22-many-shapes-per-layer.md) | A layer is one map object. Everything drawn joins the current layer until another is added; overlaps draw as one. ≤ 256 points a layer. |
 | 12-22 | [Rolling an attack from the sheet (VTTER-89)](decisions/2026-12-22-roll-from-the-sheet.md) | On the sheet page a roll is practice and changes nothing. The sheet's own numbers win over the rules', with a warning. The table sees degree and damage only. |
 | 12-22 | [Dread is real chips, and the crew all in (VTTER-281)](decisions/2026-12-22-dread-is-chips.md) | The GM's chips come from the players' bag, and everyone sees them. One chip pays for one thing by colour; two never add up. The crew goes all in once an adventure. |
-| 12-22 | [The GM gambles a chip by its colour (VTTER-280)](decisions/2026-12-22-gm-gambles-by-colour.md) | Costs that very Dread chip: white explodes, red is a critical, blue is spent to turn a miss into a hit. A dodge wins that white or red chip. |
+| 12-22 | [The GM gambles a chip by its colour (VTTER-280)](decisions/2026-12-22-gm-gambles-by-colour.md) | Costs that very Dread chip: white explodes, red is a critical, blue is spent to turn a miss into a hit. A dodge wins that white or red chip. *12-29: kept only on a natural 20.* |
 | 12-21 | [The table screen (VTTER-259)](decisions/2026-12-21-table-screen.md) | The stage fills the screen, with one panel beside it on a computer (*amended 12-25, VTTER-344*) and over it on a phone. A piece shows only if the GameSet has it. Members and Delete Game are in Game settings. |
 | 12-20 | [The combo example doubles its critical (VTTER-218)](decisions/2026-12-20-combo-example-doubles.md) | Critical doubling applies to combos: §6.14's finisher hit averages about 66, not 35. |
 | 12-20 | [One creature per hex (VTTER-258)](decisions/2026-12-20-one-creature-per-hex.md) | On a hex map one creature fits a hex; pass through allies, not foes. Reach 1 hex, Near 2, Far 3–4, Extreme 5–7. Zones are unchanged without a map. |
 | 12-19 | [Tokens on the stage map (VTTER-112)](decisions/2026-12-19-tokens-on-the-map.md) | Characters and Entities are tokens at live positions. Foes and NPCs stay hidden from players until the GM shows them. A player moves only their own. |
-| 12-19 | [Chips in the app (VTTER-217)](decisions/2026-12-19-chips-in-the-app.md) | Chips carry over in the record's `carried`, set only by the write-back. Bets and gambles are marked by hand until the app rolls in a Game. |
+| 12-19 | [Chips in the app (VTTER-217)](decisions/2026-12-19-chips-in-the-app.md) | Chips carry over in the record's `carried`, set only by the write-back. Outside a fight, what a chip buys is marked by hand. |
 | 12-19 | [A slow foe's cards are played last (VTTER-184)](decisions/2026-12-19-slow-foes-play-last.md) | The Barnacle Hulk's cards are always played after every other card, so it never interrupts. |
 | 12-19 | [A longbow is a bow; the weapon table in `/data` (VTTER-178)](decisions/2026-12-19-longbow-and-weapon-table.md) | A longbow or shortbow uses the Bow row (d8, Grace, far). *Amended 12-28 (VTTER-357):* §7.1 is in Emberreach's `equipment.json`. |
 | 12-19 | [Characters, not heroes, in code, the API and the app (VTTER-253)](decisions/2026-12-19-characters-not-heroes.md) | A character is a sheet; a player is a person in a Game who isn't the GM. Only stored names keep `hero`, with no migration. |
@@ -177,7 +179,7 @@ Emberreach rules above apply to Emberreach only.
 | 12-15 | [The Pocketwarden's numbers and *Inside Out* (VTTER-202)](decisions/2026-12-15-pocketwarden-inside-out.md) | Grit 105, 2d8 + 2 damage. Phase 2 *Inside Out* at half Grit, with a shown big attack once a round. |
 | 12-14 | [The Ember deck sets turns (VTTER-204)](decisions/2026-12-14-ember-deck-turns.md) | Cards replace initiative: draw 1 to 3, one card is one whole turn at its rank, and one sleeved card can interrupt. |
 | 12-14 | [Face-card combos (VTTER-204)](decisions/2026-12-14-face-card-combos.md) | Two characters holding the same J, Q, K or A play one combo turn, each card adding its suit's effect. Foes combo only with a listed trait. |
-| 12-14 | [Chips are Heat (VTTER-204)](decisions/2026-12-14-chips-are-heat.md) | Personal chips, cap 5 + level, that carry over. Bets by colour, let it ride, Dread gambles and All in. |
+| 12-14 | [Chips are Heat (VTTER-204)](decisions/2026-12-14-chips-are-heat.md) | Personal chips, cap 5 + level, that carry over. Dread gambles and All in. *Bets, worth and let it ride replaced 12-29.* |
 | 12-14 | [Damage dice and criticals (VTTER-204)](decisions/2026-12-14-dice-damage.md) | Damage dice explode only on a gamble. Every critical doubles damage. A Strong success adds a weapon die. |
 | 12-14 | [Two GM styles (VTTER-204)](decisions/2026-12-14-two-gm-styles.md) | Storyteller (the GM rolls nothing) or Dice-rolling, chosen per Game, with identical odds. |
 | 12-08 | [The bestiary takes the lore's creatures (VTTER-200)](decisions/2026-12-08-bestiary-renames.md) | Foes carry the lore's names, one broken rule each, and deal no fire damage. Saved foes are translated on read (`data/foe-renames.json`). |

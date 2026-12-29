@@ -66,7 +66,7 @@
         - text: "When a hero succeeds at a cost or fails, change the situation: an alarm, a broken tool, a new threat, a hard choice."
     - region "Complication ideas":
       - heading "Complication ideas" [level=2]
-      - paragraph: Lose time · lose gear · make noise · split the party · reveal the wrong thing · make an enemy · hurt yourself (1d6) · give the GM a white Dread chip · a foe appears · the ground gives way
+      - paragraph: Lose time · lose gear · make noise · split the party · reveal the wrong thing · make an enemy · hurt yourself (1d6) · the GM draws a Dread chip · a foe appears · the ground gives way
     - navigation "Next and previous chapter":
       - 'link "Next chapter: Foe stat blocks"':
         - /url: /library/emberreach/gm-guide/foe-stat-blocks

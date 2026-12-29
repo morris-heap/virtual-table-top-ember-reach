@@ -88,6 +88,7 @@ describe('LiveTable', () => {
 
 describe('token actions (VTTER-217)', () => {
   const bag = { bag: { white: 20, red: 15, blue: 8 }, lost: { white: 0, red: 0, blue: 0 }, apart: 0 }
+  const rules = tokensDefinition('emberreach')!
   const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
   it('lets a player act for their own character only, saying what happened', () => {
@@ -96,12 +97,13 @@ describe('token actions (VTTER-217)', () => {
     render(<LiveTable game={game} table={table(live, change)} />)
     expect(screen.queryByText(/Bryn: chips actions/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Start a session' })).toBeNull()
-    click('Bet: Lost')
+    click(`${rules.bet.label}: ${rules.bet.results.lost}`)
     expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' } })
     click('All in: miss')
     expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'allIn', characterId: ANA_CHARACTER, result: 'lost' } })
-    click('Stoke 2')
-    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'gain', characterId: ANA_CHARACTER, colour: 'red' } })
+    click(rules.gain[0]!.label)
+    // Nobody says which colour: the API draws it.
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'gain', characterId: ANA_CHARACTER, id: rules.gain[0]!.id } })
   })
 
   it('shows everyone the bag, and keeps the pot’s actions out of the table', () => {
@@ -110,7 +112,6 @@ describe('token actions (VTTER-217)', () => {
     expect(screen.queryByRole('button', { name: 'Start a session' })).toBeNull()
   })
 
-  const rules = tokensDefinition('emberreach')!
   const crew = rules.crewAllIn!
   const gmView = (patch: Partial<LiveView> = {}) => view({ canSetTable: true, table: { dread: pile(2, 1) }, tokens: { ...bag, apart: 1 }, ...patch })
   const disabled = (name: string) => (screen.getByRole('button', { name }) as HTMLButtonElement).disabled
@@ -139,11 +140,11 @@ describe('token actions (VTTER-217)', () => {
     const gamble = rules.gamble!
     choose(/target/, ANA_CHARACTER)
     choose(gamble.label, 'red')
-    click('Foe missed')
+    click(gamble.results.missed)
     expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'gamble', colour: 'red', result: 'missed', characterId: ANA_CHARACTER } })
     // The GM holds no blue, which is only ever spent.
     choose(gamble.label, 'blue')
-    expect(screen.queryByRole('button', { name: 'Foe missed' })).toBeNull()
+    expect(screen.queryByRole('button', { name: gamble.results.missed })).toBeNull()
     expect(disabled(`Blue: ${gamble.spendLabel}`)).toBe(true)
     // Escape closes it even when the focus was lost to a button that greyed out, and puts the focus back.
     ;(document.activeElement as HTMLElement | null)?.blur()
@@ -169,8 +170,8 @@ describe('token actions (VTTER-217)', () => {
     // Two whites and a red never add up to a blue.
     choose(spend!.label, of('blue'))
     expect(disabled('Spend')).toBe(true)
-    click(gain![1]!.label)
-    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'potGain', colour: gain![1]!.colour } })
+    click(gain![0]!.label)
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'potGain', id: gain![0]!.id } })
     choose(rules.award!.label, BEN_CHARACTER)
     click(rules.award!.label)
     expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'award', characterId: BEN_CHARACTER } })

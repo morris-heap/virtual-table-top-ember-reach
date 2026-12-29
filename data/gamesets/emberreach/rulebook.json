@@ -22,7 +22,7 @@
   ],
   "lookups": [
     { "label": "Difficulty numbers", "anchor": "the-core-roll-the-test" },
-    { "label": "What chips buy", "anchor": "combat/heat-your-chips" },
+    { "label": "What chips buy", "anchor": "combat/chips-and-heat" },
     { "label": "Conditions", "anchor": "combat/conditions" },
     { "label": "Actions on your turn", "anchor": "combat/your-turn" },
     { "label": "Weapons", "anchor": "gear/weapons" },

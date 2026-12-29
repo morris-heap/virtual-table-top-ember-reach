@@ -15,6 +15,12 @@ export const HEROES_PER_DREAD_CHIP = 2;
 /** v0.35: each hero needs this many for a crew all in (§6.7). */
 export const CREW_ALL_IN_MIN = 3;
 
+/** A bag from "25/15/8": white, red, blue. */
+export function parseMix(text: string): Record<Chip, number> {
+  const [w, r, b] = text.split('/').map(Number);
+  return { 1: w, 2: r, 3: b };
+}
+
 /** You hold at most 5 + your level chips. */
 export const chipCap = (level: number) => 5 + level;
 
@@ -54,12 +60,16 @@ export interface ChipTally {
   dreadFromBets: number; allIns: number; allInsWon: number; blueSpent: number;
   gmGambles: number; gmGamblesKept: number; gmGamblesToHero: number;
   crewAllIns: number; crewAllInsWon: number; crewChips: number;
+  /** What chips were spent on, by effect. */
+  spent: Record<string, number>;
+  /** Heat against Dread, counted in chips at the start of each round. */
+  heatSum: number; dreadSum: number; looks: number; dreadAhead: number; close: number;
 }
 
 export const newChipTally = (): ChipTally => ({
   stoked: 0, wasted: 0, drawn: 0, bets: 0, betsWon: 0, betsLost: 0, betsLetRide: 0, chipsLostToBets: 0,
   dreadFromBets: 0, allIns: 0, allInsWon: 0, blueSpent: 0, gmGambles: 0, gmGamblesKept: 0, gmGamblesToHero: 0,
-  crewAllIns: 0, crewAllInsWon: 0, crewChips: 0,
+  crewAllIns: 0, crewAllInsWon: 0, crewChips: 0, spent: {}, heatSum: 0, dreadSum: 0, looks: 0, dreadAhead: 0, close: 0,
 });
 
 /** A hero's stack. */
@@ -68,8 +78,8 @@ export interface Stack { chips: Chip[]; level: number }
 export const canTake = (s: Stack) => s.chips.length < chipCap(s.level);
 
 /** At the start of a session a hero below the cap draws 3, stopping at the cap. */
-export function sessionDraw(s: Stack, bag: Bag, rng: Rng, t: ChipTally) {
-  for (let i = 0; i < SESSION_DRAW && canTake(s); i++) {
+export function sessionDraw(s: Stack, bag: Bag, rng: Rng, t: ChipTally, count = SESSION_DRAW) {
+  for (let i = 0; i < count && canTake(s); i++) {
     const c = bag.drawRandom(rng);
     if (c === undefined) return;
     s.chips.push(c);
@@ -83,6 +93,16 @@ export function stoke(s: Stack, bag: Bag, amount: 1 | 2, t: ChipTally) {
   if (!canTake(s)) { t.wasted += amount; return; }
   const c = bag.take(amount);
   if (c !== undefined) s.chips.push(c);
+}
+
+/** VTTER-369: chips drawn blind. At the cap a draw is wasted. */
+export function drawBlind(s: Stack, bag: Bag, count: number, rng: Rng, t: ChipTally) {
+  for (let i = 0; i < count; i++) {
+    t.stoked++;
+    if (!canTake(s)) { t.wasted++; continue; }
+    const c = bag.drawRandom(rng);
+    if (c !== undefined) s.chips.push(c);
+  }
 }
 
 /** Take one chip of a colour out of the stack. */

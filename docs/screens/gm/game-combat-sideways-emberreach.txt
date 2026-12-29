@@ -62,4 +62,4 @@
         - option "Test Carrier — level 1 Stoneborn Anchor"
         - option "Tally Brasswick — level 1 Hollowborn Rifter"
       - text: Only you can change this. The rest of the table sees it read-only.
-  - 'button "Dread: 1 red"'
+  - 'button "Heat 6 Dread: 2 white, 1 red, 1 blue"'

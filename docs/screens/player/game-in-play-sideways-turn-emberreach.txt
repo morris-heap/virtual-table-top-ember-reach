@@ -70,4 +70,4 @@
           - text: "White: 1 Red: 1"
       - group: › This scene Maren is here
       - group: › Adventure and settings Session 1
-  - 'button "A card up your sleeve. Chips: 4 Dread: 1 white, 1 red Cards: 9♥, 8♠"'
+  - 'button "A card up your sleeve. Chips: 4 Heat 4 Dread: 1 white, 1 red Cards: 9♥, 8♠"'

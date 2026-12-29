@@ -109,7 +109,7 @@
       - button "Joker on Bloatmice 1"
       - button "Joker on Bloatmice 2"
       - button "Joker on Bloatmice 3"
-    - button "Your hand": "Dread: 1 blue Cards: none yet"
+    - button "Your hand": "Heat 2 Dread: 2 blue Cards: none yet"
   - dialog "Bram Ashguard's Action":
     - heading "Bram Ashguard's Action" [level=2]
     - button "Close": ×
@@ -117,10 +117,10 @@
       - heading "Attacks" [level=3]
       - 'button "Attack: Sword Roll d20 + 6, deal d8 + 4"'
       - button "Spark attack An attack with the weapon in your hand, through your Spark."
-      - button "All in Push in every chip you hold, at least 3, on one attack."
-      - button "Crew all in Everyone pushes in every chip on this one attack. No foe's ability can cancel it."
-      - group "Bet a chip on it":
-        - text: Bet a chip on it
+      - button "All in It takes at least 3 chips" [disabled]
+      - button "Crew all in Everyone needs at least 3 chips" [disabled]
+      - group "Gamble a chip on it":
+        - text: Gamble a chip on it
         - button "White"
         - button "Red"
       - group "Bram Ashguard's attacks":
@@ -142,6 +142,6 @@
       - button "Put out You aren't Aflame" [disabled]
       - button "Help Nobody else is on your side" [disabled]
       - button "Stabilize Nobody else is on your side" [disabled]
-    - group: Any time (23)
+    - group: Any time (22)
     - button "Your cards"
     - button "Skip the Action"

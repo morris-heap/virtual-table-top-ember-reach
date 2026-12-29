@@ -69,7 +69,7 @@ describe('a player asked to roll', () => {
     fireEvent.change(screen.getByLabelText('Before you roll'), { target: { value: `bet:${extra}` } })
     fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
     expect(p.onRoll.mock.calls[0][0]).toMatchObject({
-      change: { check: { do: 'roll', skill, stake: { bet: extra } } }, dice: [{ sides: roller.check.die }, { sides: roller.check.modifier!.dice[0], look: 'check-up' }],
+      change: { check: { do: 'roll', skill, stake: { bet: extra } } }, dice: [{ sides: roller.check.die }, { sides: roller.check.modifier!.dice[roller.bets!.colours[extra].extraUp! - 1], look: 'check-up' }],
     })
   })
 

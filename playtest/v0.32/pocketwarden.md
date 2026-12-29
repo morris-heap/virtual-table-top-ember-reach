@@ -1,7 +1,7 @@
 # The Pocketwarden
 
 *An Emberreach one-shot for 3–5 level 1 heroes, 3–4 hours. **For the GM only.*** It follows
-[GM guide v0.18 §5](../../rules/gm-guide.md) and core rules v0.48 and ships in the app as a built-in adventure; change them together.
+[GM guide v0.19 §5](../../rules/gm-guide.md) and core rules v0.49 and ships in the app as a built-in adventure; change them together.
 
 ---
 
@@ -31,8 +31,8 @@ Hollis is still alive, only chaos-addled. He is **not Soulless**.
 - Call for a Test only when failure would matter. On a success at a cost or a failure, change the situation.
 - **You roll nothing** (the Storyteller style). Foes have fixed numbers, and the players roll against them, roll
   their damage, and roll your foes' hand Tests.
-- **Start** by drawing your **Dread**: one chip for every two characters, rounded up, at random from the bag. Keep them in
-  plain sight. Then each hero draws **3 chips** from the same bag (cap 6). Chips carry over from scene to scene, so a party that saves them
+- **Start** by drawing your **Dread**: 2 chips for each character, at random from the bag. Keep them in
+  plain sight. Then each hero draws **2 chips** from the same bag (cap 6). Chips carry over from scene to scene, so a party that saves them
   arrives at the boss with a stack.
 - **The shape:** an arrival, a talking scene, a strange climb and a skirmish, a Reach Leak, a choice, and a boss.
 - **The Ember deck:** shuffle it, Jokers in, when a fight starts. Each round every hero draws a hand, and so does each
@@ -48,10 +48,10 @@ Hollis is still alive, only chaos-addled. He is **not Soulless**.
 |:---:|---|
 | as listed | A foe's Dread ability |
 | White | A Peril on a hero's Test (once per Test, and say why) |
-| White | Gamble it on a foe's attack: its damage dice explode. If the hero dodges it, they win the chip |
-| Red | Gamble it on a foe's attack: a hit is a critical, and a critical is triple. If the hero dodges it, they win the chip |
+| White | Gamble it on a foe's attack: its damage dice explode. If the hero dodges it, or a blue cancels it, they win the chip |
+| Red | Gamble it on a foe's attack: a hit is a critical, and a critical is triple. If the hero dodges it, or a blue cancels it, they win the chip |
 | Red | Reinforcements |
-| Blue | Spend it after a foe misses: it hits. Nobody wins the chip |
+| Blue | Spend it after a foe misses: it hits. A hero can spend a blue to cancel that |
 | Blue | One extra turn for a Boss, at the end of the round |
 
 One chip pays for one thing. A higher colour can pay for a lower one, but a gamble uses that very colour. Two chips never
@@ -470,8 +470,8 @@ him or bring Oswin close. A level 1 hero will very likely lose. Yielding is a fr
 - If the Mistmimic comes back on round 3, let it stand by the hollow patting its pocket. Let the players guess which
   Hollis is which.
 - He has a lot of cards. Lay them out in order so the table can see when he acts, and play his turns one at a time.
-- Expect a short, brutal fight: the simulator has four heroes beating him in about **2 rounds**, losing two thirds of
-  their Grit. Heroes who saved their chips, built a combo or upended him early do much better. When he turns
+- Expect a short, brutal fight: the simulator has four heroes beating him in about **2 rounds**, losing half of
+  their Grit if they keep blue chips to cancel his big hits, and most of it if they don't. Heroes who saved their chips, built a combo or upended him early do much better. When he turns
   *Inside Out*, slow down: describe the big attack coming out and let the table plan around it.
 - **Gamble a chip** on his attacks when the fight needs a scare. White makes the dice explode. Red doubles the hit, about
   22 damage, which can empty any level 1 hero's Grit. A dodge wins the hero the chip, which keeps the risk fair.

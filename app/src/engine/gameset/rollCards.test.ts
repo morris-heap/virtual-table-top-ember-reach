@@ -6,7 +6,7 @@ import type { LogEntry } from './types.ts'
 const NAMES: Record<string, string> = { gull: 'The Gull', reef: 'The Reef', wreck: 'A Wreck' }
 const words = (degrees: CardWords['labels']['degrees'] = [{ id: 'holds', label: 'It holds', tone: 'success' }, { id: 'breaks', label: 'It breaks', tone: 'failure' }]): CardWords => ({
   labels: { degrees, target: 'Threat', dice: { up: { name: 'Lift', body: '#000000', number: '#ffffff' } } },
-  name: id => NAMES[id] ?? id, label: id => id.toUpperCase(), lineName: row => (row === 'oar' ? 'Oar' : undefined),
+  name: id => NAMES[id] ?? id, label: id => id.toUpperCase(), actionName: id => id.toUpperCase(), lineName: row => (row === 'oar' ? 'Oar' : undefined),
 })
 const all = () => true
 const act = (over: object = {}) => ({ kind: 'action', entity: 'gull', action: 'ram', target: 'reef', ...over }) as LogEntry

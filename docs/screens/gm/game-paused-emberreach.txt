@@ -71,17 +71,17 @@
           - paragraph:
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
             - text: Robin Hart
-          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 3 / 6
+          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 2 / 6
         - listitem "Game Master":
           - paragraph: Game Master
-          - paragraph: Dread 1
+          - paragraph: Dread 2
       - group: › Settings Session 1
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · Robin Hart":
       - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
   - group "Your Dread":
-    - text: Dread
-    - 'button "White: 1"'
+    - text: Heat 2 · Dread 2
+    - 'button "White: 2"'
     - 'button "Red: 0"'
     - 'button "Blue: 0"'

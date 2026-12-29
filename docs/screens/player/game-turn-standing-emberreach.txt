@@ -25,13 +25,7 @@
     - status: Tally Brasswick's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Tally Brasswick: now, Ace of Hearts"'
-      - listitem:
-        - 'button "Tally Brasswick: next, Jack of Spades"'
-      - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: 2 turns away, 9 of Spades"'
-      - listitem:
-        - 'button "Tally Brasswick: 3 turns away, 3 of Diamonds"'
+        - 'button "Tally Brasswick: now, 2 of Clubs"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -119,4 +113,4 @@
       - 'button "Action: spent" [disabled]': Action
       - 'button "Fast action: left"': Fast action
       - 'button "Move: left"': Move
-    - button "Your hand": "Chips: 3 Dread: 1 red Cards: 3♦, J♠"
+    - button "Your hand": "Chips: 2 Heat 2 Dread: 2 white Cards: none yet"

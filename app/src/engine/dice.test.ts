@@ -62,8 +62,8 @@ describe('degreeOf (rules §2.1)', () => {
     expect(degreeOf(check, 1, 30, 8).id).toBe('fumble')
   })
 
-  it('gives a white chip only on a Strong success or a Triumph', () => {
-    expect(check.degrees.filter(d => d.gives).map(d => [d.id, d.gives])).toEqual([['triumph', 'white'], ['strong', 'white']])
+  it('draws a chip, of no named colour, only on a Strong success or a Triumph', () => {
+    expect(check.degrees.filter(d => d.gives).map(d => [d.id, d.gives])).toEqual([['triumph', 'draw'], ['strong', 'draw']])
   })
 })
 
@@ -77,7 +77,7 @@ describe('rollCheck', () => {
     const r = rollCheck(check, input(1, 1, 12, 2), faces([11, 20], [6, 6]))
     expect(r.modDie).toEqual({ sides: 6, roll: 6, sign: 1 })
     expect(r.total).toBe(19)
-    expect(r.degree).toMatchObject({ id: 'strong', gives: 'white' })
+    expect(r.degree).toMatchObject({ id: 'strong', gives: 'draw' })
   })
 
   it('subtracts a Peril die', () => {
@@ -100,7 +100,7 @@ describe('bets (rules §6.7)', () => {
   const degree = (id: string) => check.degrees.find(d => d.id === id)!
 
   it.each([
-    ['triumph', 'rode'], ['strong', 'rode'], ['success', 'won'], ['cost', 'won'], ['failure', 'lost'], ['fumble', 'lost'],
+    ['triumph', 'rode'], ['strong', 'won'], ['success', 'won'], ['cost', 'won'], ['failure', 'lost'], ['fumble', 'lost'],
   ])('a %s is %s', (id, result) => {
     expect(betResult(bets!, degree(id))).toBe(result)
   })
@@ -112,8 +112,8 @@ describe('bets (rules §6.7)', () => {
     expect(upgraded(check, degree('cost'), red).id).toBe('cost')
   })
 
-  it('blue turns a failure into a success at a cost, and white adds a modifier', () => {
-    expect(upgraded(check, degree('failure'), bets!.colours.blue.upgrade).id).toBe('cost')
-    expect(bets!.colours.white.extraUp).toBe(1)
+  it('white adds two modifiers, and blue is never gambled', () => {
+    expect(bets!.colours.white.extraUp).toBe(2)
+    expect(Object.keys(bets!.colours)).not.toContain('blue')
   })
 })

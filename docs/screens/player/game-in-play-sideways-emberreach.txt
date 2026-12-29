@@ -68,7 +68,7 @@
       - text: Bring a character to this Game
       - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
         - option "No character"
-        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
         - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
+        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
       - text: Only you can change this. The rest of the table sees it read-only.
-  - 'button "A card up your sleeve. Chips: 4 Dread: 1 white, 1 red Cards: 9♥, 8♠"'
+  - 'button "A card up your sleeve. Chips: 4 Heat 4 Dread: 1 white, 1 red Cards: 9♥, 8♠"'

@@ -44,8 +44,9 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   load. Change the sheet's wording, layout or help there, not in `app/src/characters/`, which names no field. A `rows` block's `add` fills a new entry in from a table (VTTER-178). A new kind of
   block is a code change that every GameSet can then use.
 - **`tokens.json`** (VTTER-217) is the rules of a live `tokens` property, with all their numbers, words and tints: the colours, cap, bag, session draw, gaining, spending, bets, All
-  in, the pot and its gambles, and the menus of tokens held apart. The pot (`pot`) is a table `count`, `tokens`, or absent. `potRules` says
-  what a pot of tokens draws, gains and pays for by colour; `award` and `crewAllIn` are optional (VTTER-281). A value written `"./file.json#path"` is read from the same GameSet folder, so `character.json`
+  in, the pot and its gambles, and the menus of tokens held apart. The pot (`pot`) is a table `count`, `tokens`, or absent. `total` names what every character holds together, shown beside the pot. A `gain` is drawn at random (`id`, `count`) or is one of a `colour`; a `spend` item
+  costs one token of a `colour`, or of one worth more, or tokens worth a `cost` (VTTER-369). `potRules` says
+  what a pot of tokens draws (`each` for every character, or one `per` so many), gains and pays for by colour; `award` and `crewAllIn` are optional (VTTER-281). A value written `"./file.json#path"` is read from the same GameSet folder, so `character.json`
   and `sheet.json` point here. `npm run gameset -- check` checks the file. `api/src/tokens.ts` runs them for the live table and the
   Test roller. What a bet does on the roller's check is `bets` in `roller.json`. A carried value is on the character record
   under `carried`, set only by the write-back.
@@ -84,14 +85,14 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   attack waits for its target's player, which actions are the GM's alone (`gmActions`), what can be used `once` an adventure, what the tracker shows, how a card is said and drawn (`labels.cards`), the names and colours of dice that stand out (`labels.dice`, for a roll step's `look`), and the words for how a roll came out (`labels.degrees`, for a `note` step's `degree`). `shipped.mjs` puts it, with its version's rules, into
   `data/gamesets/fights.json`, which the API imports, and the app only as a lazy chunk for the sheet's practice roll. VTTER-89 added three parts:
   `characters.attacks` (how each attack written on a sheet becomes a weapon row; the sheet's numbers win, with a warning; `linked` finds the row of one made from equipment), `correct` (values
-  the GM may put right) and `practice` (the roll a player tries from the sheet). `npm run gameset -- check` checks it. **`aims`** (VTTER-240) says how
+  the GM may put right) and `practice` (the roll a player tries from the sheet; `game` is what the Game holds for it, such as an empty bag). `npm run gameset -- check` checks it. **`aims`** (VTTER-240) says how
   far each action goes and the area it covers: a `burst` (a circle of a `size`), `around` its user, or a `line` or a `cone` (of an `angle`) from its user (VTTER-372), or a `strip` (a wall: its `size` is its length, and `stays` says what it `does`, to `only` whom and for how many `rounds`). Sizes are in the map's `measure`, never hexes. An action left out is never held to a range. `arrivals` (VTTER-353) says whether
   someone added to a fight acts from the `next-round`, as when it is left out, or in `this-round`. `byItself` (VTTER-360) says what happens with nobody pressing anything: `rounds` end once spent, the fight ends (`end`), and `draws` says for each Side whether
   its hands are drawn `always` or by each player's `choice`; what it leaves out is done by hand. `turns` says what a
   turn has to spend, which ends it once nothing left can be used, the any-time actions it waits for or shows beside a target, and the action a
   token's move or a try at a lock takes (VTTER-310, VTTER-307, VTTER-209); without it a turn is ended by hand. Its `groups` head the list of
   what a turn can do, `needs` words why something can't be done now, and a spend that is `extra` never keeps a turn open (VTTER-354). What fails
-  for a reason not in `needs` isn't listed, so never write one that gives a foe away. `labels.actions` is a line on what an action does. In `show`, `has` names a value of the fighter's own that must hold
+  for a reason not in `needs` isn't listed, so never write one that gives a foe away. `labels.actions` is a line on what an action does, and its `name` where its id says it badly. In `show`, `has` names a value of the fighter's own that must hold
   something for a line to appear, and `once` a yes or no after which a `gmOnly` one is everyone's (VTTER-370). A GameSet without `combat.json` has no fights.
 - **`consistency.json`** (VTTER-39) is what the rules check holds a GameSet's documents to: the numbers that must match the data, and the
   words it has retired ([format](../tools/rules-check/README.md)). It isn't published, so changing it needs no patch.

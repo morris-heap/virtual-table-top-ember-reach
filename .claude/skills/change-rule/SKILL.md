@@ -27,7 +27,7 @@ number change, **show the expected numbers** — CLAUDE.md requires it:
 
 - Hit chance at level 1 against a typical Defense, before and after.
 - Rounds to go Down, for the Calling affected, before and after.
-- Chips gained and spent per round for a party of four, if Heat is in play.
+- Chips drawn and spent per round for a party of four, and Heat against Dread at the start of each round, if chips are in play.
 - How often the die lands in each band, for a Plunder/Peril change.
 
 For an Emberreach combat change, get the numbers from the simulator (`npm run sim -- --help` in `tools/combat-sim/`,
@@ -73,7 +73,7 @@ move to, or say explicitly that the rules stay at their current version when the
 rule.
 
 **b. The rules file.** Update the section, keeping the text short, imperative and addressed to the
-player as "you". Keep the game terms capitalised — Test, Plunder, Peril, Grit, Wound, Ember, Heat,
+player as "you". Keep the game terms capitalised — Test, Plunder, Peril, Grit, Wound, Ember, chip, Heat,
 Dread, Calling, Strong success — and introduce no synonyms.
 
 **c. The version.** Bump the **minor** version in the rules file's title for a batch of rule changes, and

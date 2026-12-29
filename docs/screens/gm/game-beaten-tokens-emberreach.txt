@@ -115,10 +115,10 @@
       - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
   - group "Your sleeve": Empty
   - group "Your Dread":
-    - text: Dread
+    - text: Heat 2 · Dread 2
     - 'button "White: 0"'
     - 'button "Red: 1"'
-    - 'button "Blue: 0"'
+    - 'button "Blue: 1"'
   - group "Your hand":
     - combobox "Whose cards":
       - option "Grubbin 1, Grubbin 2" [selected]

@@ -138,7 +138,7 @@
       - button "Joker on Bloatmice 1"
       - button "Joker on Bloatmice 2"
       - button "Joker on Bloatmice 3"
-    - button "Your hand": "Dread: 1 blue Cards: none yet"
+    - button "Your hand": "Heat 2 Dread: 2 blue Cards: none yet"
   - dialog "Bloatmice 3":
     - heading "Bloatmice 3" [level=2]
     - paragraph: 4 hexes away (Far)
@@ -147,5 +147,3 @@
     - 'button "Study Study a foe: a Notice, Insight, Arcana or Nature Test for a clue to its counter. Action"'
     - 'button "Attack: Sword Far. This attack reaches Reach (5 ft) Action" [disabled]'
     - button "Spark attack Far. This attack reaches Reach (5 ft) Action" [disabled]
-    - button "All in Far. This attack reaches Reach (5 ft) Action" [disabled]
-    - button "Crew all in Far. This attack reaches Reach (5 ft) Action" [disabled]

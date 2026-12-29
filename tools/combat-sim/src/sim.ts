@@ -14,7 +14,7 @@ import {
 import { type Card, Deck, cardValue, handSize, isFace, shuffle, ACE, JOKER, HAND_MAX } from './deck.ts';
 import {
   type Chip, type ChipTally, Bag, newChipTally, sessionDraw, stoke as stokeChip, settleBet, removeChip, canTake,
-  ALL_IN_MIN, CREW_ALL_IN_MIN, HEROES_PER_DREAD_CHIP,
+  drawBlind, parseMix, ALL_IN_MIN, CREW_ALL_IN_MIN, HEROES_PER_DREAD_CHIP,
 } from './chips.ts';
 
 export type Attr = 'might' | 'grace' | 'wits' | 'lore' | 'spirit' | 'presence';
@@ -45,6 +45,8 @@ export interface Hero {
   // v0.31
   level: number; chips: Chip[]; hand: Card[]; sleeve: Card | null; sleeveAge: number;
   dodgeBuff: number; explodeAll: boolean; jokerPlunder: number; deathRolled: boolean;
+  /** The Attribute each Wound fell on, so healing one takes its Peril off. */
+  woundAt: Attr[];
 }
 
 interface Foe {
@@ -71,6 +73,8 @@ export interface Dread {
   chips?: Chip[];
   /** The crew goes all in together once an adventure (§6.7). */
   crewUsed?: boolean;
+  /** VTTER-369: the GM draws blind too, with this. */
+  blind?: Rng;
 }
 
 /** The GM takes a chip into the pot: as chips in v0.35, as its worth before. */
@@ -149,16 +153,26 @@ export function newParty(data: HeroData[]): Hero[] {
     sulfur: false, secondWindUsed: false, openingUsed: false, deadeye: false,
     pocketed: false, aflame: false, frightened: false, nextTestPeril: 0,
     level: HERO_LEVEL, chips: [], hand: [], sleeve: null, sleeveAge: 0, dodgeBuff: 0, explodeAll: false,
-    jokerPlunder: 0, deathRolled: false,
+    jokerPlunder: 0, deathRolled: false, woundAt: [],
   }));
+}
+
+/** A Wound healed by a chip, with its Peril. */
+export function healWounds(h: Hero, count: number) {
+  for (let i = 0; i < count && h.wounds > 0; i++) {
+    h.wounds--;
+    const a = h.woundAt.pop();
+    if (a) h.perils[a]--;
+  }
 }
 
 export const newDread = (players: number): Dread => ({ pool: players, gained: 0, spent: {}, bag: new Bag(), lostChips: [] });
 
 /** v0.35: the GM draws a chip for every two heroes as an adventure starts, and one for each award (§6.8). */
-export function newDreadChips(heroes: number, rng: Rng, awards = 0): Dread {
+export function newDreadChips(heroes: number, rng: Rng, awards = 0, per = HEROES_PER_DREAD_CHIP, mix?: string): Dread {
   const dread: Dread = { ...newDread(heroes), pool: 0, chips: [], crewUsed: false };
-  for (let i = 0; i < Math.ceil(heroes / HEROES_PER_DREAD_CHIP) + awards; i++) {
+  if (mix) dread.bag = new Bag(parseMix(mix));
+  for (let i = 0; i < Math.ceil(heroes / per) + awards; i++) {
     const c = dread.bag.drawRandom(rng);
     if (c !== undefined) takeDread(dread, c);
   }
@@ -167,17 +181,17 @@ export function newDreadChips(heroes: number, rng: Rng, awards = 0): Dread {
 
 /** The pot a session or an adventure starts with, under these rules. */
 export const startDread = (players: number, rules: Rules, rng: Rng, opts: FightOptions): Dread =>
-  (rules.dreadChips ? newDreadChips(players, rng, opts.gmAwards) : newDread(players));
+  (rules.dreadChips ? newDreadChips(players, rng, opts.gmAwards, rules.heroesPerDread, rules.bagMix) : newDread(players));
 
 /** v0.31: at the start of a session each hero below the cap draws 3 chips from the bag (§6.7). */
-export function startSession(heroes: Hero[], dread: Dread, rng: Rng, tally: Tally) {
-  for (const h of heroes) if (!h.dead) sessionDraw(h, dread.bag, rng, tally.chips);
+export function startSession(heroes: Hero[], dread: Dread, rng: Rng, tally: Tally, count?: number) {
+  for (const h of heroes) if (!h.dead) sessionDraw(h, dread.bag, rng, tally.chips, count);
 }
 
 /** A Natural 1 on any hero Test gives the GM 1 Dread (§6.8). */
 export function fumbleDread(dread: Dread, tally: Tally) {
   if (dread.chips) {
-    const c = dread.bag.take(1);
+    const c = dread.blind ? dread.bag.drawRandom(dread.blind) : dread.bag.take(1);
     if (c === undefined) return;
     takeDread(dread, c);
   } else dread.pool++;
@@ -201,6 +215,14 @@ export interface FightOptions {
   gambles?: GamblePolicy;
   /** v0.35: random chips the GM awards themselves in an adventure, on top of the draw (§6.8). */
   gmAwards?: number;
+  /**
+   * What heroes spend chips on besides gambles (default none, as the older reports ran). guard: blues are kept to stand
+   * someone up, cancel a heavy hit or save a miss. attack: blues buy extra Actions first. Both add a weapon die to hits on
+   * a Boss with a white, and under VTTER-369 heal Wounds and Grit.
+   */
+  spends?: 'none' | 'guard' | 'attack';
+  /** Whether a white on a Boss is gambled before the roll (default) or kept to spend on a hit. */
+  whites?: 'gamble' | 'spend';
   /** v0.35: whether the crew goes all in together, on a Boss, as soon as every hero holds enough (§6.7). */
   crewAllIn?: 'never' | 'early';
   /** Foes attack a random standing hero, or focus the one with the least Grit plus Wounds left. */
@@ -217,7 +239,7 @@ export function runFight(
 ): FightResult {
   const party = newParty(heroData);
   const dread = startDread(heroData.length, rules, rng, opts);
-  if (rules.ruleset === 'v0.31') startSession(party, dread, rng, tally);
+  if (rules.ruleset === 'v0.31') startSession(party, dread, rng, tally, rules.sessionDraw);
   return fight(party, foeSpec, bestiary, rules, rng, opts, dread, tally);
 }
 
@@ -228,6 +250,18 @@ export function fight(
   const v31 = rules.ruleset === 'v0.31';
   const bets: BetPolicy = opts.bets ?? 'big';
   const ct = tally.cards;
+  const spends = opts.spends ?? 'none';
+  const blind = rules.blindChips;
+  if (blind) dread.blind = rng;
+  /** Spend one chip: the cheapest of this colour or better, none kept back. */
+  const spendChip = (h: Hero, c: Chip, what: string, exact = false): boolean => {
+    const pick = [...h.chips].sort().find((x) => (exact ? x === c : x >= c));
+    if (pick === undefined) return false;
+    removeChip(h, pick);
+    dread.bag.put(pick);
+    tally.chips.spent[what] = (tally.chips.spent[what] ?? 0) + 1;
+    return true;
+  };
   const has = (h: Hero, f: string) => h.d.features.includes(f);
   const spendDread = (what: string, cost: number, isBoss: boolean) => {
     if (opts.dreadPolicy !== 'spend') return false;
@@ -298,6 +332,7 @@ export function fight(
   let heat = 0; // v0.30: Heat empties at the end of each scene (§6.7), so every fight starts at 0.
   const stoke = (h: Hero, amount: 1 | 2 = 1) => {
     tally.heatStoked += amount;
+    if (blind) { drawBlind(h, dread.bag, amount === 2 ? rules.bigDraw : 1, rng, tally.chips); return; }
     if (v31) {
       const full = !canTake(h);
       stokeChip(h, dread.bag, amount, tally.chips);
@@ -327,8 +362,10 @@ export function fight(
   function addWound(h: Hero, crit = false) {
     h.wounds++;
     tally.wounds++;
-    stoke(h);
-    h.perils[ATTRS[roll(rng, 6) - 1]]++;
+    if (!blind) stoke(h);
+    const where = ATTRS[roll(rng, 6) - 1];
+    h.perils[where]++;
+    h.woundAt.push(where);
     if (h.wounds >= h.d.woundSlots && !h.down) {
       h.down = true;
       h.deathFails = 0;
@@ -447,7 +484,7 @@ export function fight(
     const big = target.boss || target.b.tier === 'elite';
     if (target.boss && target.grit < target.b.grit / 2 && h.chips.length >= Math.max(4, ALL_IN_MIN)) return { allIn: true };
     if (h.chips.includes(2) && (big || (!target.swarm && target.grit > avgHit(h) && target.grit <= 2 * avgHit(h)))) return { chip: 2 };
-    if (target.boss && h.chips.includes(1)) return { chip: 1 };
+    if (target.boss && h.chips.includes(1) && opts.whites !== 'spend') return { chip: 1 };
     return {};
   }
 
@@ -537,7 +574,7 @@ export function fight(
       res = 'glancing'; g.aceUsed = true; g.sleeve = null; ct.aceSteals++;
     }
     // Spend a blue chip to turn a missed attack on a Boss into a hit.
-    if ((res === 'miss' || res === 'fumble') && bets === 'big' && target.boss && !bet.allIn && bet.chip !== 3 && removeChip(h, 3)) {
+    if ((res === 'miss' || res === 'fumble') && !(blind && rules.oneChipARoll && bet.chip) && bets === 'big' && target.boss && !bet.allIn && bet.chip !== 3 && removeChip(h, 3)) {
       if (res === 'fumble') fumbleDread(dread, tally);
       dread.bag.put(3); tally.chips.blueSpent++; tally.heatSpent += 3;
       res = 'hit';
@@ -549,7 +586,7 @@ export function fight(
     const missed = res === 'fumble' || res === 'miss';
     if (bet.chip) {
       tally.heatSpent += bet.chip;
-      const toDread = settleBet(h, dread.bag, bet.chip, !missed, strong, tally.chips);
+      const toDread = settleBet(h, dread.bag, bet.chip, !missed, blind ? res === 'triumph' : strong, tally.chips);
       if (toDread) { takeDread(dread, bet.chip); dread.gained += toDread; tally.dreadGained += toDread; dread.lostChips.push(bet.chip); }
     }
     if (bet.allIn) {
@@ -565,7 +602,11 @@ export function fight(
 
     const explode = bet.chip === 1 || !!ctx.explode || h.explodeAll;
     const shape = heroDamage(res, { dice: a.dice + (h.deadeye ? 1 : 0) + (ctx.extraDice ?? 0), isSpell, redBet: bet.chip === 2 });
-    const dice = shape.dice;
+    let dice = shape.dice + (blind && rules.whiteGambleDie && bet.chip === 1 ? 1 : 0);
+    // Spend a white for a weapon die on a hit: one, or every white in hand when nothing limits it.
+    if (spends !== 'none' && target.boss && !bet.allIn && !(rules.oneChipARoll && bet.chip)) {
+      while (spendChip(h, 1, 'weapon die', true)) { dice++; if (rules.oneChipARoll || !blind) break; }
+    }
     h.deadeye = false;
     const one = () => (has(h, 'twinFang') ? Math.max(rollDie(rng, a.die, explode), rollDie(rng, a.die, explode)) : rollDie(rng, a.die, explode));
     let dmg = a.bonus;
@@ -639,7 +680,38 @@ export function fight(
     return true;
   }
 
+  /** VTTER-369: chips a hero spends on staying up as their turn starts. True if it cost the Action. */
+  function chipCare(h: Hero): boolean {
+    if (!blind || spends === 'none') return false;
+    const fallen = heroes.find((o) => o.down && !o.dead);
+    if (fallen && spendChip(h, 3, 'stand someone up', true)) {
+      healWounds(fallen, 1);
+      fallen.down = false; fallen.deathFails = 0; fallen.grit = Math.max(fallen.grit, Math.floor(fallen.d.grit / 2));
+    }
+    if (h.wounds > 0 && h.wounds >= h.d.woundSlots - 1) {
+      const two = h.wounds >= 2 && spendChip(h, 2, 'heal 2 Wounds', true);
+      if (two || spendChip(h, 1, 'heal 1 Wound', true)) {
+        healWounds(h, two ? 2 : 1);
+        if (rules.healTakesAction) return true;
+      }
+    }
+    if (h.grit <= h.d.grit / 3 && spendChip(h, 2, 'recover Grit', true)) h.grit = Math.min(h.d.grit, h.grit + roll(rng, 8) + h.level);
+    return false;
+  }
+
   function heroTurn(h: Hero) {
+    const upBefore = !h.dead && !h.down && !h.pocketed;
+    heroAction(h);
+    if (spends !== 'attack' || !upBefore) return;
+    // Blue chips buy extra Actions on a Boss.
+    for (let i = 0; i < (blind ? rules.blueActions : 99) && !over() && !h.down && !h.dead && !h.pocketed; i++) {
+      const target = pickTarget(h);
+      if (!target?.boss || !spendChip(h, 3, 'extra Action', true)) return;
+      heroAttack(h, target, false);
+    }
+  }
+
+  function heroAction(h: Hero) {
     if (h.dead) return;
     if (h.down) {
       // v0.31: a Down hero makes one death roll a round, however many cards they hold.
@@ -664,6 +736,7 @@ export function fight(
       if (test(h, bonus, 'grace', 13)) h.pocketed = false;
       return;
     }
+    if (chipCare(h)) return;
     if (h.aflame && h.grit <= 10) { h.aflame = false; return; } // spend the Action putting it out
     if (has(h, 'sulfur') && !h.sulfur && h.ember >= 1) { h.ember--; h.sulfur = true; }
     if (has(h, 'secondWind') && !h.secondWindUsed && h.grit <= h.d.grit / 2 && h.ember >= 1) {
@@ -761,10 +834,15 @@ export function fight(
     if (has(h, 'rollingWithIt') && h.reaction && dmg > 0) { h.reaction = false; dmg = Math.max(0, dmg - h.d.attrs.might); }
     if (gamble) {
       // A Strong success or natural 20 keeps the chip; any other hit sends it back to the bag.
-      if (!pressed && (lastFoeStrong || critical)) { if (back(gamble)) takeDread(dread, gamble); tally.chips.gmGamblesKept++; } else if (!dread.chips) dread.bag.put(gamble);
+      if (!pressed && ((lastFoeStrong && !blind) || critical)) { if (back(gamble)) takeDread(dread, gamble); tally.chips.gmGamblesKept++; } else if (!dread.chips) dread.bag.put(gamble);
     }
     if (dmg >= h.d.grit / 2) ct.bigHits++;
     if (big && dmg > 0) { ct.bigLanded++; ct.bigDamage += dmg; }
+    // VTTER-369: a blue turns the foe's hit into a miss, on you or a teammate, and that settles the attack.
+    if (blind && spends === 'guard' && dmg > h.grit && (h.wounds + 1 >= h.d.woundSlots || dmg >= h.d.grit / 2)) {
+      const saver = [h, ...heroes].find((o) => !o.down && !o.dead && o.chips.includes(3));
+      if (saver && spendChip(saver, 3, 'cancel a hit', true)) return;
+    }
     damageHero(h, dmg, critical);
   }
 
@@ -1081,6 +1159,13 @@ export function fight(
       if (r.round === round) { placeGroup(r.foe); sortOrder(); reinforced = true; }
     }
     for (const h of heroes) { h.reaction = true; h.openingUsed = false; }
+    if (dread.chips) {
+      const held = heroes.reduce((n, h) => n + (h.dead ? 0 : h.chips.length), 0);
+      const c = tally.chips;
+      c.looks++; c.heatSum += held; c.dreadSum += dread.chips.length;
+      if (dread.chips.length > held) c.dreadAhead++;
+      if (Math.abs(dread.chips.length - held) <= 2) c.close++;
+    }
     if (v31) round31();
     else {
       for (const slot of [...order]) {

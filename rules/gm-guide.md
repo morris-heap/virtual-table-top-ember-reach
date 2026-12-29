@@ -1,4 +1,4 @@
-# Emberreach — GM Guide (v0.18)
+# Emberreach — GM Guide (v0.19)
 
 ## 1. The GM's job
 
@@ -14,7 +14,7 @@
 ### 1.1 Complication ideas
 
 Lose time · lose gear · make noise · split the party · reveal the wrong thing ·
-make an enemy · hurt yourself (1d6) · give the GM a white Dread chip · a foe appears · the ground gives way
+make an enemy · hurt yourself (1d6) · the GM draws a Dread chip · a foe appears · the ground gives way
 
 ---
 

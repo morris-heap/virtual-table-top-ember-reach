@@ -11,7 +11,9 @@
     - status: Vesh Quickcinder's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Vesh Quickcinder: now, 7 of Hearts"'
+        - 'button "Vesh Quickcinder: now, 7 of Clubs"'
+      - listitem:
+        - 'button "Vesh Quickcinder: next, 4 of Clubs"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"

@@ -402,13 +402,13 @@ describe('attacks from the sheet in a fight (VTTER-89)', () => {
   it('rolls the weapon in hand, and tells every player the degree and the damage but never the target number', () => {
     let fight = armed()
     fight = applyFight(rules, fight, swap(fightView(rules, fight, ANNA), 'Dagger'), ANNA, seeded(2))
-    // A d20 of 11, then d6s of 4: a Strong success.
-    const dice = [10.5 / 20, 3.5 / 6, 3.5 / 6]
+    // A d20 of 11, then d6s of 4: a Strong success. The last is the chip it draws, the first in the bag.
+    const dice = [10.5 / 20, 3.5 / 6, 3.5 / 6, 0]
     fight = applyFight(rules, fight, { do: 'act', entity: 'bram', action: 'attack', target: 'grubbin-1' }, ANNA, () => dice.shift()!)
     for (const v of [ANNA, BEN]) {
       const view = fightView(rules, fight, v)
       const strong = rules.def.labels.degrees!.find((d) => d.id === 'strong')!
-      expect(view.cards!.at(-1)).toMatchObject({ who: 'Bram Ashguard', results: [{ degree: strong.label, tone: strong.tone, text: `${4 + 4 + 9} damage to Grubbin 1.` }] })
+      expect(view.cards!.at(-1)).toMatchObject({ who: 'Bram Ashguard', results: [{ degree: strong.label, tone: strong.tone, text: `${4 + 4 + 9} damage to Grubbin 1. Drew a white chip.` }] })
       expect(JSON.stringify([view.cards, view.log])).not.toMatch(/against|Defense|Grit|target/)
     }
   })

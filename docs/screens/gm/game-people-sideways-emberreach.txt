@@ -71,4 +71,4 @@
           - listitem:
             - button "Maren"
             - text: Friendly
-  - 'button "Dread: 1 white, 1 red Cards: A♣ Your move"'
+  - 'button "Heat 4 Dread: 1 white, 1 red Cards: A♣ Your move"'

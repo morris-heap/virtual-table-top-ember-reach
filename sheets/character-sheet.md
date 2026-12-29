@@ -35,7 +35,7 @@
 
 ## Chips and cards
 
-**Chips** (cap 5 + level = ___): white (1) ___  red (2) ___  blue (3) ___  **Mythic chip** [ ] *(outside the cap)*
+**Chips** (cap 5 + level = ___): white ___  red ___  blue ___  **Mythic chip** [ ] *(outside the cap)*
 
 **Sleeve:** ________ *(one card; it carries over and wins ties)*  **Hand:** draw 1, Wits Test DC 12 for +1 / +1 more (max 3)
 

@@ -89,8 +89,7 @@ describe('the tables', () => {
   it('has the Difficulties, the chips and what they buy', () => {
     expect(rowsOf(part('## 2. The one roll')).slice(0, core.difficulties.length)).toEqual(core.difficulties.map(d => [d.name, String(d.dc)]))
     const chips = flat(part('## 5. Chips'))
-    const worth = Object.fromEntries(tokens.colours.map(c => [c.label, c.worth]))
-    expect(chips).toContain(`A white chip is worth ${worth.White} Heat, a red ${worth.Red} and a blue ${worth.Blue}.`)
+    expect(chips).toContain(`Each of you holds your own chips, ${tokens.colours.map(c => c.label.toLowerCase()).join(', ').replace(/, (\w+)$/, ' and $1')}.`)
     expect(chips).toContain(`draw ${tokens.sessionDraw} chips`)
     expect(chips).toContain(`You can hold ${tokens.cap.base + tokens.cap.perLevel} chips at level 1`)
   })

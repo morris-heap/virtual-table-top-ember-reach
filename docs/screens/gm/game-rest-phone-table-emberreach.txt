@@ -45,10 +45,10 @@
           - paragraph:
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
             - text: Robin Hart
-          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 6 / 6
-          - text: "White: 5 Red: 1"
+          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 4 / 6
+          - text: "White: 3 Red: 1"
         - listitem "Game Master":
           - paragraph: Game Master
-          - paragraph: Dread 1
-          - text: "Red: 1"
+          - paragraph: Dread 2
+          - text: "White: 1 Red: 1"
       - group: › Settings Session 1

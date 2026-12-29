@@ -1,4 +1,4 @@
-# Emberreach — Quickstart (v0.48)
+# Emberreach — Quickstart (v0.49)
 
 > For someone who has never played. It teaches what a first session needs and leaves the rest to the core rules, which win
 > where the two differ. `app/src/engine/quickstart.test.ts` holds its numbers to the GameSet.
@@ -69,9 +69,9 @@ Presence + Deceive. No rank in the Skill? Roll anyway, with just your Attribute.
 
 | Your total | Result |
 |---|---|
-| Beats the DC by **5 or more** | **Strong success:** it works, and you **Stoke 1 Heat** (take a white chip) |
+| Beats the DC by **5 or more** | **Strong success:** it works, and you **draw a chip** (§5) |
 | Meets or beats the DC | **Success:** it works |
-| Misses by **1–3** | **Success at a cost:** it works, but the GM adds a Complication or takes a white chip |
+| Misses by **1–3** | **Success at a cost:** it works, but the GM adds a Complication or draws a chip |
 | Misses by **4 or more** | **Failure:** it doesn't work, and the situation changes |
 | Natural **20** (the die shows 20) | **Triumph:** a Strong success and something extra, which you describe |
 | Natural **1** (the die shows 1) | **Fumble:** a failure and a Complication |
@@ -287,7 +287,7 @@ What you did before your Ember made you a target.
 Finish the sentence: **I will…** Pick something you could act on tonight. *I will find who burned my village. I will never
 again leave a crewmate behind. I will find whoever built me, and learn why.*
 
-- Once a session, when your Oath drives a choice, **Stoke 1 Heat**.
+- Once a session, when your Oath drives a choice, **draw a chip**.
 - Once a session, when it is directly on the line, call an **Oath Surge:** ignore the Perils from your Wounds until the end
   of the round.
 - The Reach doesn't care what you swear, only that you mean it. Knowingly break your Oath and you carry a lasting Peril on
@@ -375,7 +375,7 @@ Opening or shutting a door is free on your turn. Picking a lock is an Action and
 | Your roll | What happens |
 |---|---|
 | **Hit** | Roll your damage |
-| **Strong success** | Add one more weapon die of damage, and take a white chip |
+| **Strong success** | Add one more weapon die of damage, and draw a chip |
 | **Natural 20** | A **critical:** add that die, then **double** it all |
 | **Miss by 1–3** | A **Glancing hit:** half damage, rounded down, and nothing that happens "on a hit" |
 
@@ -405,7 +405,7 @@ core rules §6.5.*
 - Damage comes off your **Grit**. That is stamina and luck, not blood.
 - If it would go below 0, stop at 0 and take **1 Wound**. At 0 Grit, **every hit that deals damage is a Wound**.
 - **Each Wound:** roll a **d6** for an Attribute (1 Might, 2 Grace, 3 Wits, 4 Lore, 5 Spirit, 6 Presence). Every Test with it
-  takes a Peril. You also take a **white chip**: the beaten-down hero is the dangerous one.
+  takes a Peril.
 - **All your Wound slots full?** You're **Down**. Once a round, at the start of your turn, roll **d20 + Spirit**. A 10 or more
   holds on, a natural 20 gets you up with 1 Grit, and three failures mean your hero dies.
 - **Any healing gets you up.** A friend can also spend their Action on a DC 12 **Wits + Medicine** Test to stop your death
@@ -429,49 +429,61 @@ core rules §6.5.*
 
 ## 5. Chips
 
-Your chips are your **Heat**. Gaining them is **Stoking**, and spending them is a **Flare**. A white chip is worth 1 Heat, a
-red 2 and a blue 3.
+Each of you holds your own chips, white, red and blue. All your crew's chips together are your **Heat**.
 
-- **At the start of every session, draw 3 chips** from the bag.
-- **Take a white chip** for a Strong success, a Triumph or a Wound, and when your Oath drives a choice.
+- **You always draw without looking.** What you roll never picks the colour.
+- **At the start of every session, draw 2 chips** from the bag.
+- **Draw 1 more** for a Strong success or a Triumph, and when your Oath drives a choice.
 - **You can hold 6 chips** at level 1, of any colour. They're yours until you use them, so save up for something big.
+
+There are two ways to use one: **spend** it for something certain, or **gamble** it for something bigger. The crew can put
+only **one chip on each roll**.
 
 ### 5.1 Spend them
 
-Pay with chips worth at least the cost. You get no change.
+One chip buys one line, and the chip goes back in the bag. It takes no Action. A better colour can pay for a lesser one (blue,
+then red, then white), with no change.
 
-| Heat | You get |
+| Chip | What you get |
 |---|---|
-| 1 | A Plunder on any Test, before you roll |
-| 1 | One more weapon die of damage on a hit |
-| 1 | How much Grit a foe has left |
-| 2 | An extra Move |
-| 2 | A Success at a cost becomes a clean Success |
-| 3 | An extra Action |
-| 3 | 1d8 + your level in Grit, right now |
+| White | Heal **1** of your Wounds |
+| White | Add a Plunder to a Test, before you roll |
+| White | Add one more weapon die of damage to a hit |
+| White | Learn how much Grit a foe has left |
+| White | Steady a Wayflame lantern in a storm |
+| Red | Heal **2** of your Wounds |
+| Red | Take an extra Move, on your turn |
+| Red | Turn a Success at a cost into a Success, or a Glancing hit into a clean one |
+| Red | Recover 1d8 + your level in Grit |
+| Blue | **Change what just happened:** your miss becomes a hit, or a foe's hit on you or a friend becomes a miss |
+| Blue | **Get someone back up:** a friend who is Down stands with half their Grit, and 1 Wound healed |
+| Blue | **Act again:** take an extra Action, on your turn and once a turn |
+| Blue | **Refill your Ember** |
 
-### 5.2 Bet them
+### 5.2 Gamble them
 
-Put a chip on any roll before it's made, yours or a friend's. The colour decides what you win.
+Put a white or red chip on a roll before it's made, yours or a friend's. A blue can only be spent.
 
 | Chip | On an attack | On any other Test |
 |---|---|---|
-| **White** | The damage dice **explode:** when one rolls its highest face, roll it again and add it | A Plunder |
-| **Red** | A hit is a critical, and a critical deals triple | A success becomes a Strong success, and a Strong success a Triumph |
-| **Blue** | *Spend it after you miss:* the miss becomes a hit | A failure becomes a Success at a cost |
+| **White** | A hit adds a weapon die, and its damage dice **explode:** when one rolls its highest face, roll it again and add it | Two Plunders |
+| **Red** | A hit is a critical, and a critical deals triple | A Success becomes a Strong success, and a Strong success a Triumph |
 
-- **Win,** and the chip goes back in the bag. Win with a Strong success or a natural 20, and you **keep it**.
+- **Win,** even at a cost, and you get the effect. The chip goes back in the bag. On a **natural 20, you keep it**.
 - **Lose,** and the GM gets it.
 - **All in:** put in every chip you hold, at least 3, on one attack. Hit, and each chip adds a weapon die that explodes. Miss,
   and the GM gets the lot.
 
 ### 5.3 The GM has chips too
 
-The GM's chips are called **Dread**, and they sit where everyone can see them. The GM draws one for every two heroes when an
-adventure starts, and gains more from your Fumbles, from costs, and from every bet you lose. Each one buys something nasty: a
-Peril on your Test, a foe's worst trick, reinforcements.
+The GM's chips are called **Dread**, and they sit where everyone can see them. The GM draws 2 for each hero when an
+adventure starts, and gains more from your Fumbles, from costs, and from every gamble you lose. Each one buys something nasty:
+a Peril on your Test, a foe's worst trick, reinforcements.
 
-The GM can also gamble a white or red chip on a foe's attack. **Dodge it, and that chip is yours.**
+The GM can also gamble a white or red chip on a foe's attack. **Dodge it, or cancel it with a blue, and that chip is yours.**
+
+**Before you gamble, count.** More Heat than Dread, and your crew can afford the risk. More Dread, and losing one more chip
+to the GM could hurt.
 
 ### 5.4 Combos
 
@@ -494,7 +506,7 @@ Higher pairs do more: the whole table is in core rules §6.14. Passing cards is 
 A practice scene with nothing to spoil, so read it out together. Every number is in the open this once. Any number of heroes
 can play, with whoever is GM reading the parts in boxes.
 
-**Before you start:** each player draws 3 chips. The GM draws one for every two heroes, rounded up.
+**Before you start:** each player draws 2 chips. The GM draws 2 for each hero.
 
 ### 6.1 The Patient Goose
 
@@ -533,7 +545,7 @@ player rolls their Wits Test. Then count down from the highest card. On your tur
 - When you hit, roll your damage and take it off the crab's 9 Grit. At 0, it's out.
 - When a crab attacks, it goes for whoever is nearest. That player rolls to dodge (§4.5), and rolls the damage if it lands.
 
-**Round two: chips (§5).** Before someone attacks, bet a chip on it. Before a crab attacks, the GM bets one too.
+**Round two: chips (§5).** Before someone attacks, gamble a chip on it. Before a crab attacks, the GM gambles one too.
 
 **Round three, if you need it: teamwork.** Pass a card to someone who can use it better. Does anyone hold a pair of high cards?
 

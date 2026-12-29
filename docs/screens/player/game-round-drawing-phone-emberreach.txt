@@ -29,7 +29,7 @@
     - button "Chat"
     - button "Table"
     - button "People"
-  - 'button "Chips: 6 Dread: 1 red Cards: none yet Your move"'
+  - 'button "Chips: 4 Heat 4 Dread: 1 white, 1 blue Cards: none yet Your move"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · you":

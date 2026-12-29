@@ -43,7 +43,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 blue. Bram Ashguard drew 1 white, 2 blue"
+            - paragraph: "Session 1 started. The GM draws: 2 blue. Bram Ashguard drew 1 white, 1 blue"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Success

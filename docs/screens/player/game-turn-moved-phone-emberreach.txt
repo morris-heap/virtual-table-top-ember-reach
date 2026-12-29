@@ -11,13 +11,7 @@
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, Ace of Spades"'
-      - listitem:
-        - 'button "Bram Ashguard: next, King of Clubs"'
-      - listitem:
-        - 'button "Bram Ashguard: 2 turns away, 10 of Hearts"'
-      - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: 3 turns away, 2 of Clubs"'
+        - 'button "Bram Ashguard: now, 4 of Clubs"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"

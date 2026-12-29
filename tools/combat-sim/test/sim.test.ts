@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeRng, BASE, VARIANTS, V032, V035, foeDamageDice } from '../src/rules.ts';
+import { makeRng, BASE, VARIANTS, V032, V035, V049, foeDamageDice } from '../src/rules.ts';
 import { chipFor, fight, newDreadChips, newParty, runFight, startSession, takeDread, newTally, type HeroData, type BeastData, type FightOptions } from '../src/sim.ts';
 import { v030Fingerprint } from './fingerprint.ts';
 
@@ -263,5 +263,25 @@ test('v0.35: no chip is made or lost in a fight, and beating the Boss empties th
       crews += tally.chips.crewAllIns;
     }
     assert.equal(crews > 0, crewAllIn === 'early');
+  }
+});
+
+test('v0.49: chips are drawn blind, one works a roll, and none is made or lost (§6.7, §6.8)', () => {
+  assert.equal(V049.sessionDraw, 2);
+  for (const spends of ['guard', 'attack'] as const) {
+    let dread0 = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const rng = makeRng(seed); const tally = newTally();
+      const party = newParty(pick(...PARTY));
+      const dread = newDreadChips(party.length, rng, 0, V049.heroesPerDread, V049.bagMix);
+      dread0 += dread.chips!.length;
+      startSession(party, dread, rng, tally, V049.sessionDraw);
+      assert.deepEqual(party.map((h) => h.chips.length), party.map(() => 2));
+      fight(party, POCKETWARDEN, bestiary, V049, rng, { ...V31_OPTS, bets: 'every', gambles: 'all', spends, whites: 'spend' }, dread, tally);
+      const held = party.reduce((n, h) => n + h.chips.length, 0);
+      assert.equal(dread.bag.size + held + dread.chips!.length, 48, `seed ${seed}`);
+    }
+    // The GM draws 2 for each hero.
+    assert.equal(dread0, 60 * PARTY.length * 2);
   }
 });

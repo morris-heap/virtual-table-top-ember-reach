@@ -2,9 +2,10 @@
 // session (§6.7, §6.8, §8.2). In v0.30 Heat empties each scene; in v0.31 each hero's chips carry over.
 
 import { type Rng, type Rules, roll, rollDice, plunderRoll } from './rules.ts';
+import { removeChip } from './chips.ts';
 import {
   type Attr, type BeastData, type EncounterFoe, type Hero, type HeroData, type Tally, type FightOptions, type Dread,
-  fight, newParty, startDread, newTally, fumbleDread, startSession,
+  fight, newParty, startDread, newTally, fumbleDread, startSession, healWounds,
 } from './sim.ts';
 
 export type Scene =
@@ -44,7 +45,7 @@ function sceneTest(h: Hero, scene: Extract<Scene, { kind: 'test' }>, rng: Rng, d
 }
 
 function hurt(h: Hero, dmg: number, tally: Tally) {
-  if (dmg <= 0 || h.dead) return;
+  if (dmg <= 0 || h.dead) return; // a Wound here takes no Attribute, as before
   if (h.grit === 0) { h.wounds++; tally.wounds++; } else h.grit -= dmg;
   if (h.grit < 0) { h.grit = 0; h.wounds++; tally.wounds++; }
   if (h.wounds >= h.d.woundSlots) h.down = true;
@@ -57,7 +58,7 @@ export function runAdventure(
   const party = newParty(heroData);
   const dread = startDread(heroData.length, rules, rng, opts);
   // v0.31: chips carry from scene to scene, so the party draws once, at the start of the session (§6.7).
-  if (rules.ruleset === 'v0.31') startSession(party, dread, rng, tally);
+  if (rules.ruleset === 'v0.31') startSession(party, dread, rng, tally, rules.sessionDraw);
   const lastFight = adv.scenes.map((s) => s.kind).lastIndexOf('fight');
   let sealed: boolean | null = null;
   let reformed = false;
@@ -116,6 +117,16 @@ export function runAdventure(
       if (healer && healer.ember >= 1) { healer.ember--; h.grit = Math.min(h.d.grit, rollDice(rng, 2, 6) + healer.d.attrs.spirit); }
       else h.grit = Math.max(h.grit, 1);
       h.down = false; h.deathFails = 0;
+    }
+
+    // VTTER-369: between scenes, whites heal Wounds.
+    if (rules.blindChips && (opts.spends ?? 'none') !== 'none') {
+      for (const h of party) {
+        while (!h.dead && h.wounds > 0 && removeChip(h, 1)) {
+          dread.bag.put(1); healWounds(h, 1);
+          tally.chips.spent['heal 1 Wound'] = (tally.chips.spent['heal 1 Wound'] ?? 0) + 1;
+        }
+      }
     }
 
     // A dispersed Reach Leak re-forms unless a Flamekeeper casts Seal the Breach (2 Ember, DC 14) this scene.

@@ -23,9 +23,9 @@
       - text: Before you roll
       - combobox "Before you roll":
         - option "Just roll" [selected]
-        - 'option "Bet white. Attack: the damage dice explode. Other Test: add a Plunder."'
-        - 'option "Bet red. Attack: a hit is a critical, and a critical deals triple. Other Test: up one degree."'
-        - option "Flare 1. Add a Plunder to any Test (declare before rolling)"
+        - 'option "Gamble white. Attack: a hit adds a weapon die, and the damage dice explode. Other Test: two Plunders."'
+        - 'option "Gamble red. Attack: a hit is a critical, and a critical deals triple. Other Test: up one degree."'
+        - option "Spend white. Add a Plunder to a Test, before you roll"
       - button "Roll"
   - group "Panels":
     - button "Sheet"
@@ -33,7 +33,7 @@
     - button "Chat"
     - button "Table"
     - button "People"
-  - 'button "Chips: 6 Dread: 2 white"'
+  - 'button "Chips: 6 Heat 6 Dread: 1 white, 2 red"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · you":

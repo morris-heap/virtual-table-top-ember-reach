@@ -50,6 +50,7 @@ function place(rules: FightRules, { sheet, maxima }: PracticeCharacter) {
   const at = (id: string, table: string, side: string, n: number) => ({ id, table, row: id, side, at: n, facing: 0 })
   const state = newBattle(withRows(rules.engine, rows), [at(YOU, def.characters.table, def.sides[0], 0), at(DUMMY, def.foes.table, def.sides[1], 1)], def.sides)
   state.entities[0]!.conditions = you.conditions.map((name) => ({ name, carried: {} }))
+  Object.assign(state.game, practice.game)
   state.turn.active = YOU
   const lines = takeAttacks(rules, rows, state, YOU, sheet)
   return { practice, state, lines, engine: withRows(rules.engine, rows) }
@@ -83,7 +84,7 @@ export function practise(rules: FightRules, character: PracticeCharacter, line: 
   // The player typed the number to meet, so nothing is kept from them.
   const words = {
     labels: rules.def.labels, name: (id: string) => (id === YOU ? String(character.sheet.name || 'You') : 'the target'),
-    label: (id: string) => id, lineName: () => undefined,
+    label: (id: string) => id, actionName: (id: string) => id, lineName: () => undefined,
   }
   const name = lines.find((l) => l.row === row)!.name
   return {

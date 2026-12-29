@@ -115,7 +115,7 @@
       - 'button "Action: left"': Action
       - 'button "Fast action: left"': Fast action
       - 'button "Move: left"': Move
-    - button "Your hand": "Chips: 3 Dread: 1 blue Cards: 10♠, 9♦"
+    - button "Your hand": "Chips: 2 Heat 2 Dread: 2 blue Cards: 10♠, 9♦"
   - dialog "You":
     - heading "You" [level=2]
     - paragraph: Tap a hex on the map to move
@@ -138,4 +138,4 @@
       - text: In hand
       - button "Sword · d20 + 6 · d8 + 4" [pressed]
     - button "Your chips and cards"
-    - group: Any time (20)
+    - group: Any time (19)

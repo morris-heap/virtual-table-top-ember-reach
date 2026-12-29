@@ -27,7 +27,7 @@
     - status: Bloatmice 1's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 3 of Spades"'
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 9 of Clubs"'
     - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
@@ -100,4 +100,4 @@
       - 'button "Action: left"': Action
       - 'button "Fast action: left"': Fast action
       - 'button "Move: left"': Move
-    - button "Your hand": "Dread: 1 red Cards: none yet"
+    - button "Your hand": "Heat 4 Dread: 2 blue Cards: none yet"

@@ -28,7 +28,7 @@ describe('readRoller', () => {
     ['a face the die lacks', { degrees: [degree({ natural: 13 }), degree({ id: 'y' })] }, /isn't a face of a d12/],
     ['no degree that fits everything', { degrees: [degree({ beatBy: 0 })] }, /must fit every roll/],
     ['a degree no roll could reach', { degrees: [degree({}), degree({ id: 'y' })] }, /only the last/],
-    ['a degree that gives to no pool', { degrees: [degree({ gives: 'brass' })] }, /token it doesn't have/],
+    ['a degree that gives to no pool', { degrees: [degree({ gives: 'brass' })] }, /token nobody can gain/],
   ])('refuses %s', (_, check, message) => {
     expect(read(check)).toThrow(message)
   })

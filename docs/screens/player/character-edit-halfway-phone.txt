@@ -16,7 +16,7 @@
     - link "Friends":
       - /url: /friends
   - button "Robin Hart"
-  - status: "After All done (Emberreach) (1/15/2026): Chips +3."
+  - status: "After All done (Emberreach) (1/15/2026): Chips +2."
   - group "Sheet mode":
     - button "View"
     - button "Edit" [pressed]

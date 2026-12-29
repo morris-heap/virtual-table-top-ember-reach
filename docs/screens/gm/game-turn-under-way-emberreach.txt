@@ -106,4 +106,4 @@
       - 'button "Action: left"': Action
       - 'button "Fast action: left"': Fast action
       - 'button "Move: left"': Move
-    - button "Your hand": "Dread: 1 red Cards: none yet"
+    - button "Your hand": "Heat 2 Dread: 1 white, 1 red Cards: none yet"

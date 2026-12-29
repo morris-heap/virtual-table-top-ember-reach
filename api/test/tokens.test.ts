@@ -55,14 +55,14 @@ describe('Emberreach’s tokens', () => {
     expect(out.held[B]).toEqual(hand(tokens.sessionDraw))
   })
 
-  it('draws the GM one for every two characters, rounded up, once an adventure and from the same bag (VTTER-281)', () => {
-    const { per } = tokens.potRules.draw
+  it('draws the GM its number for each character, once an adventure and from the same bag (VTTER-281)', () => {
+    const { each } = tokens.potRules.draw
     for (const count of [1, 2, 3, 4, 5]) {
       const atTable = Array.from({ length: count }, (_, i) => `c${i}`)
       const held = Object.fromEntries(atTable.map(id => [id, hand()]))
       // Nine players: those without a character don't count.
       const out = run({ action: 'session' }, table({ held, atTable, caps: {}, pot: pile(), players: 9 }))
-      expect(out.pot).toEqual(pile(Math.ceil(count / per)))
+      expect(out.pot).toEqual(pile(count * each))
       expect(out.extra.used).toEqual(['draw'])
       expect(out.what).toContain(tokens.potRules.draw.label)
       // The next session leaves what the GM holds as it is.
@@ -73,7 +73,7 @@ describe('Emberreach’s tokens', () => {
   it('keeps the GM’s draw for later while nobody has brought a character', () => {
     const none = run({ action: 'session' }, table({ held: {}, atTable: [], pot: pile() }))
     expect([none.pot, none.extra.used ?? []]).toEqual([pile(), []])
-    expect(run({ action: 'session' }, table({ pot: none.pot, extra: none.extra })).pot).toEqual(pile(1))
+    expect(run({ action: 'session' }, table({ pot: none.pot, extra: none.extra })).pot).toEqual(pile(2 * tokens.potRules.draw.each))
   })
 
   it('draws the GM what is left when the bag runs short', () => {
@@ -81,15 +81,26 @@ describe('Emberreach’s tokens', () => {
     expect(run({ action: 'session' }, t).pot).toEqual(pile(0, 0, 1))
   })
 
-  it('gains one up to the cap, from the bag', () => {
-    expect(run({ action: 'gain', characterId: A, colour: 'red' }).held[A]).toEqual(hand(2, 2, 1))
-    expect(() => run({ action: 'gain', characterId: A, colour: 'white' }, table({ caps: { [A]: 4 } }))).toThrow(/cap/)
-    expect(() => run({ action: 'gain', characterId: B, colour: 'red' }, table({ held: { [A]: hand(0, 15), [B]: hand() } }))).toThrow(/bag/)
+  it('draws one at random up to the cap, whatever it was drawn for', () => {
+    const gain = (at: number, t = table()) => applyTokens(def, { action: 'gain', characterId: A, id: 'draw' }, t, () => at)
+    expect([0, 0.6, 0.99].map(at => gain(at).held[A])).toEqual([hand(3, 1, 1), hand(2, 2, 1), hand(2, 1, 2)])
+    expect(gain(0).what).toBe(`${def.gain[0].label}: 1 white`)
+    expect(() => gain(0, table({ caps: { [A]: 4 } }))).toThrow(/cap/)
+    expect(() => gain(0, table({ held: { [A]: hand(), [B]: hand(23, 15, 8) } }))).toThrow(/empty/)
+    // Nobody can ask for a colour.
+    expect(() => run({ action: 'gain', characterId: A, id: 'blue' })).toThrow(/No such/)
   })
 
-  it('spends without change', () => {
-    expect(run({ action: 'spend', characterId: A, id: 'recover' }).held[A]).toEqual(hand(2, 1, 0))
-    expect(() => run({ action: 'spend', characterId: B, id: 'plunder' })).toThrow(/Not enough/)
+  it('spends one of the colour asked, or the cheapest better one, without change', () => {
+    const spend = (id: string, held: Counts) => run({ action: 'spend', characterId: A, id }, table({ held: { [A]: held, [B]: hand() } })).held[A]
+    expect(spend('plunder', hand(1, 1, 1))).toEqual(hand(0, 1, 1))
+    expect(spend('plunder', hand(0, 1, 1))).toEqual(hand(0, 0, 1))
+    expect(spend('recover', hand(4, 0, 1))).toEqual(hand(4))
+    expect(spend('action', hand(4, 4, 1))).toEqual(hand(4, 4))
+    expect(() => spend('action', hand(6, 6))).toThrow(/No blue or better/)
+    expect(() => spend('plunder', hand())).toThrow(/No white or better/)
+    // The one held apart is no better colour.
+    expect(() => spend('plunder', hand(0, 0, 0, 1))).toThrow(/No white or better/)
   })
 
   it.each([
@@ -114,9 +125,12 @@ describe('Emberreach’s tokens', () => {
     }
   })
 
-  it('spends a spend-only colour, and never loses it', () => {
-    expect(run({ action: 'bet', characterId: A, colour: 'blue', result: 'won' }).held[A]).toEqual(hand(2, 1, 0))
-    expect(() => run({ action: 'bet', characterId: A, colour: 'blue', result: 'lost' })).toThrow(/spent/)
+  it('never bets a blue, and lets another GameSet spend a spend-only colour', () => {
+    expect(() => run({ action: 'bet', characterId: A, colour: 'blue', result: 'won' })).toThrow(/can't be bet/)
+    const own = { ...def, bet: { ...def.bet, colours: { ...def.bet.colours, blue: { text: 'x', spendOnly: true } } } }
+    const bet = (result: 'won' | 'lost') => applyTokens(own, { action: 'bet', characterId: A, colour: 'blue', result }, table())
+    expect(bet('won').held[A]).toEqual(hand(2, 1, 0))
+    expect(() => bet('lost')).toThrow(/spent/)
     expect(() => run({ action: 'bet', characterId: B, colour: 'white', result: 'won' })).toThrow(/No white/)
   })
 
@@ -180,15 +194,21 @@ describe('Emberreach’s tokens', () => {
     expect(potPays(def.prop, pile(9), 'red')).toBeUndefined()
   })
 
-  it('gains the pot a token of a colour, or the nearest the bag still has', () => {
-    const gain = (colour: string, held: Counts) => run({ action: 'potGain', colour }, table({ held: { [A]: held, [B]: hand() }, pot: pile() })).pot
-    expect(gain('white', hand())).toEqual(pile(1))
+  it('draws the pot one at random', () => {
+    const gain = (at: number, held = hand()) => applyTokens(def, { action: 'potGain', id: 'draw' }, table({ held: { [A]: held, [B]: hand() }, pot: pile() }), () => at).pot
+    expect([0, 0.6, 0.99].map(at => gain(at))).toEqual([pile(1), pile(0, 1), pile(0, 0, 1)])
+    expect(gain(0, hand(25))).toEqual(pile(0, 1))
+    expect(() => gain(0, hand(25, 15, 8))).toThrow(/empty/)
+    expect(() => run({ action: 'potGain', id: 'white' })).toThrow(/No such/)
+  })
+
+  it('gains the pot the nearest colour the bag still has, where a GameSet names the colour', () => {
+    const own = { ...def, potRules: { ...def.potRules, gain: [{ colour: 'white', label: 'x' }, { colour: 'red', label: 'y' }] } }
+    const gain = (id: string, held: Counts) => applyTokens(own, { action: 'potGain', id }, table({ held: { [A]: held, [B]: hand() }, pot: pile() })).pot
     expect(gain('red', hand())).toEqual(pile(0, 1))
     expect(gain('white', hand(25))).toEqual(pile(0, 1))
     // White and blue are as near to red: the cheaper is taken.
     expect(gain('red', hand(0, 15))).toEqual(pile(1))
-    expect(() => gain('white', hand(25, 15, 8))).toThrow(/empty/)
-    expect(() => gain('green', hand())).toThrow(/No such/)
   })
 
   it('awards one drawn at random to a character or to the GM', () => {
@@ -222,9 +242,9 @@ describe('Emberreach’s tokens', () => {
   it('makes and loses no token, whatever is done', () => {
     const start = table({ held: { [A]: hand(2, 1, 1), [B]: hand(3, 1, 0) }, pot: pile(2, 1, 1), caps: { [A]: 9, [B]: 9 } })
     const all: TokenAction[] = [
-      { action: 'session' }, { action: 'gain', characterId: A, colour: 'white' }, { action: 'bet', characterId: A, colour: 'red', result: 'lost' },
+      { action: 'session' }, { action: 'gain', characterId: A, id: 'draw' }, { action: 'bet', characterId: A, colour: 'red', result: 'lost' },
       { action: 'gamble', colour: 'white', result: 'missed', characterId: B }, { action: 'allIn', characterId: A, result: 'lost' },
-      { action: 'award' }, { action: 'award', characterId: A }, { action: 'potGain', colour: 'red' }, { action: 'potSpend', id: tokens.potRules.spend.items[0].id },
+      { action: 'award' }, { action: 'award', characterId: A }, { action: 'potGain', id: 'draw' }, { action: 'potSpend', id: tokens.potRules.spend.items[0].id },
       { action: 'crewAllIn', characterId: A, result: 'lost' }, { action: 'loot' },
     ]
     const sum = (t: Pick<TokenTable, 'held' | 'pot' | 'extra'>) => {
@@ -251,8 +271,10 @@ describe('Emberreach’s tokens', () => {
   })
 
   it('counts the pot when a character’s own change earns a token', () => {
-    const rule = def.onGain![0]
-    const earn = (pot: Counts) => earnedTokens(def, { [rule.property]: [] }, { [rule.property]: ['x'] }, B, { held: { [B]: hand() }, caps: { [B]: 6 }, extra: emptyPot(), pot }).held
+    // Emberreach gives none for a Wound; a GameSet that hands one out for something says so.
+    expect(def.onGain).toBeUndefined()
+    const rule = { property: 'wounds', colour: 'white', label: 'Hurt' }
+    const earn = (pot: Counts) => earnedTokens({ ...def, onGain: [rule] }, { [rule.property]: [] }, { [rule.property]: ['x'] }, B, { held: { [B]: hand() }, caps: { [B]: 6 }, extra: emptyPot(), pot }).held
     expect(earn(pile())[rule.colour]).toBe(1)
     expect(earn({ ...pile(), [rule.colour]: tokens.bag[rule.colour as 'white'] })[rule.colour]).toBe(0)
   })
@@ -268,11 +290,11 @@ describe('Emberreach’s tokens', () => {
     expect(parseLiveChange({ rev: 1, tokens: { action: 'bet', characterId: A, colour: 'red', result: 'lost', pot: 99 } }))
       .toEqual({ rev: 1, kind: 'tokens', tokens: { action: 'bet', characterId: A, colour: 'red', result: 'lost' } })
     for (const tokens of [{ action: 'steal' }, { action: 'bet', characterId: 'x', colour: 'red', result: 'lost' }, { action: 'gamble', colour: 'red', result: 'maybe' }, { action: 'gamble', result: 'hit' },
-      { action: 'award', characterId: 'x' }, { action: 'potGain' }, { action: 'potSpend' }, { action: 'crewAllIn', characterId: A }, { action: 'crewAllIn', result: 'won' }]) {
+      { action: 'award', characterId: 'x' }, { action: 'potGain' }, { action: 'potGain', colour: 'red' }, { action: 'gain', characterId: A, colour: 'red' }, { action: 'potSpend' }, { action: 'crewAllIn', characterId: A }, { action: 'crewAllIn', result: 'won' }]) {
       expect(() => parseLiveChange({ rev: 1, tokens })).toThrow()
     }
     const read = (tokens: object) => parseLiveChange({ rev: 1, tokens: { ...tokens, pot: 99, ownerId: 'x' } })
-    for (const tokens of [{ action: 'award' }, { action: 'award', characterId: A }, { action: 'potGain', colour: 'red' }, { action: 'potSpend', id: 'peril' }, { action: 'crewAllIn', characterId: A, result: 'won' }]) {
+    for (const tokens of [{ action: 'award' }, { action: 'award', characterId: A }, { action: 'potGain', id: 'draw' }, { action: 'potSpend', id: 'peril' }, { action: 'crewAllIn', characterId: A, result: 'won' }]) {
       expect(read(tokens)).toEqual({ rev: 1, kind: 'tokens', tokens })
       expect(GM_ACTIONS).toContain(tokens.action)
     }
@@ -375,7 +397,7 @@ describe('a made-up GameSet', () => {
     const own = made('tokens')
     const first = applyTokens(own, { action: 'session' }, at({ brass: 0, jade: 0 }), () => 0)
     expect(first).toMatchObject({ pot: { brass: 2, jade: 0 }, extra: { used: ['draw'] }, what: 'Muster. Trouble brews: 2 brass' })
-    expect(applyTokens(own, { action: 'potGain', colour: 'jade' }, at({ brass: 0, jade: 0 })).pot).toEqual({ brass: 0, jade: 1 })
+    expect(applyTokens(own, { action: 'potGain', id: 'jade' }, at({ brass: 0, jade: 0 })).pot).toEqual({ brass: 0, jade: 1 })
     expect(applyTokens(own, { action: 'potSpend', id: 'storm' }, at({ brass: 0, jade: 1 }))).toMatchObject({ pot: { brass: 0, jade: 0 }, what: 'Stir (jade): A storm' })
     expect(applyTokens(own, { action: 'crewAllIn', characterId: A, result: 'lost' }, at({ brass: 0, jade: 0 }))).toMatchObject({ pot: { brass: 3, jade: 1 }, extra: { used: ['crewAllIn'] } })
   })
@@ -388,7 +410,7 @@ describe('a made-up GameSet', () => {
     // The losers get their own back.
     expect(applyTokens(own, { action: 'loot' }, at(10, { ...lost, held: { [A]: { brass: 0, jade: 0 }, [B]: { brass: 0, jade: 0 } } })).held).toEqual(both)
     expect(() => applyTokens(own, { action: 'gamble', colour: 'brass', result: 'hit' }, at(1))).toThrow(/too small/)
-    for (const req of [{ action: 'award' }, { action: 'potGain', colour: 'jade' }, { action: 'potSpend', id: 'storm' }] as TokenAction[]) {
+    for (const req of [{ action: 'award' }, { action: 'potGain', id: 'jade' }, { action: 'potSpend', id: 'storm' }] as TokenAction[]) {
       expect(() => applyTokens(own, req, at(9))).toThrow()
     }
   })

@@ -142,6 +142,7 @@ describe('checkCombat', () => {
     ['an action the version hasn\'t got', ({ attacks }) => { attacks.action = 'flee' }, /no action "flee"/],
     ['a value for an unknown attack that its rows haven\'t got', ({ attacks }) => { Object.assign(attacks, { unmatched: { luck: 1 } }) }, /unmatched\.luck/],
     ['a practice target the foe hasn\'t got', ({ practice }) => { practice.target.value = 'luck' }, /practice\.target\.value/],
+    ['a Game value the version hasn\'t got', ({ practice }) => { Object.assign(practice, { game: { luck: 1 } }) }, /practice\.game\.luck/],
     ['a made-up foe with a value it can\'t have', ({ practice }) => { Object.assign(practice.dummy, { luck: 1 }) }, /practice\.dummy\.luck/],
     ['a value to put right that isn\'t there', (_, g) => { Object.assign(g.combat, { correct: { drone: [{ value: 'luck', of: 'hull', label: 'Luck' }] } }) }, /correct/],
   ])('refuses %s', (_name, change, found) => {

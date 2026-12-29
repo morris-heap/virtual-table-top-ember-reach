@@ -65,10 +65,10 @@
           - paragraph:
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
             - text: you
-          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 6 / 6
+          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 4 / 6
         - listitem "Game Master":
           - paragraph: Game Master
-          - paragraph: Dread 1
+          - paragraph: Dread 2
       - group: › This scene Maren and Bloatmice are here
       - group: › Adventure and settings Session 1
   - list "Who is at the table":
@@ -76,13 +76,13 @@
     - listitem "Bram Ashguard · you":
       - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your chips":
-    - text: Chips 6 / 6 · 7 Heat
-    - 'button "White: 5"'
+    - text: Chips 4 / 6
+    - 'button "White: 3"'
     - 'button "Red: 1"'
     - 'button "Blue: 0"'
     - 'button "Mythic: 0"'
   - group "Dread":
-    - text: Dread
-    - 'button "White: 0" [disabled]'
+    - text: Heat 4 · Dread 2
+    - 'button "White: 1" [disabled]'
     - 'button "Red: 1" [disabled]'
     - 'button "Blue: 0" [disabled]'

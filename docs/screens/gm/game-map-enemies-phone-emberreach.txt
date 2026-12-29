@@ -60,7 +60,7 @@
     - button "Table"
     - button "People"
     - button "GM"
-  - 'button "Dread: 1 red Cards: 7♠ Your move"'
+  - 'button "Heat 4 Dread: 2 red Cards: 7♠ Your move"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · Robin Hart":

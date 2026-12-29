@@ -62,28 +62,18 @@
       "in": ["rules/core-rules.md", "rules/quickstart.md", "playtest/v0.32/quickstart.md", "playtest/v0.32/gm-cheat-sheet.md"]
     },
     {
-      "id": "Chip worth",
-      "rows": "./tokens.json#colours",
-      "by": "label",
-      "key": "Chip",
-      "columns": { "Worth": "{worth} Heat" },
-      "skip": ["Mythic"],
-      "in": ["rules/core-rules.md", "playtest/v0.32/quickstart.md"]
-    },
-    {
-      "id": "Chip worth in words",
-      "says": "[Ww]hite (?:\\(|chip is worth )?(?<white>\\d)\\)?(?: Heat|,| ___)[^.\\d]{1,8}red \\(?(?<red>\\d)\\)?[^.\\d]{1,8}blue \\(?(?<blue>\\d)",
-      "is": { "white": "./tokens.json#colours.0.worth", "red": "./tokens.json#colours.1.worth", "blue": "./tokens.json#colours.2.worth" },
-      "in": ["rules/quickstart.md", "sheets/character-sheet.md", "playtest/v0.32/gm-cheat-sheet.md"]
-    },
-    {
-      "id": "Heat costs",
+      "id": "What a chip buys",
       "rows": "./tokens.json#spend.items",
       "by": "effect",
-      "key": "Effect",
-      "columns": { "Cost": "cost" },
-      "skip": ["Steady a Wayflame.*"],
-      "in": ["rules/core-rules.md", "playtest/v0.32/quickstart.md"]
+      "key": "Spend it to",
+      "columns": { "Chip": "{colour}" },
+      "in": ["rules/core-rules.md"]
+    },
+    {
+      "id": "Dread drawn at the start",
+      "says": "\\b(?<each>\\d+) chips(?:\\*\\*)? for each character",
+      "is": { "each": "./tokens.json#potRules.draw.each" },
+      "in": ["rules/core-rules.md", "playtest/v0.32/README.md", "playtest/v0.32/pocketwarden.md", "playtest/v0.32/gm-cheat-sheet.md"]
     },
     {
       "id": "Chip cap",
@@ -237,7 +227,13 @@
       "Foes' Phase": "the Ember deck",
       "Last Resort": "All in",
       "undead": "Soulless",
-      "Soot King": "the Pocketwarden"
+      "Soot King": "the Pocketwarden",
+      "Stoke": "draw a chip",
+      "Stoking": "drawing a chip",
+      "Stoked": "drew a chip",
+      "Flare": "spend a chip",
+      "Flaring": "spending a chip",
+      "Flared": "spent a chip"
     },
     "alsoIn": ["docs/map-model/", "data/", "app/src/", "app/CLAUDE.md", "api/src/", "api/CLAUDE.md"],
     "$skipComment": "Published versions and the generated files are copies. The files that translate old names hold them on purpose, as does the guard's word list. The two map-model pages work through the adventure they were written on.",

@@ -81,27 +81,31 @@
             - columnheader "Your total"
             - columnheader "Result"
         - rowgroup:
-          - 'row "Beats the DC by 5 or more Strong success: it works, and you Stoke 1 Heat (take a white chip)"':
+          - 'row "Beats the DC by 5 or more Strong success: it works, and you draw a chip (5 Chips)"':
             - cell "Beats the DC by 5 or more":
               - text: Beats the DC by
               - strong: 5 or more
-            - 'cell "Strong success: it works, and you Stoke 1 Heat (take a white chip)"':
+            - 'cell "Strong success: it works, and you draw a chip (5 Chips)"':
               - strong: "Strong success:"
               - text: it works, and you
-              - strong: Stoke 1 Heat
-              - text: (take a white chip)
+              - strong: draw a chip
+              - text: (
+              - link "5 Chips":
+                - /url: /library/emberreach/quickstart/chips
+                - text: §5
+              - text: )
           - 'row "Meets or beats the DC Success: it works"':
             - cell "Meets or beats the DC"
             - 'cell "Success: it works"':
               - strong: "Success:"
               - text: it works
-          - 'row "Misses by 1–3 Success at a cost: it works, but the GM adds a Complication or takes a white chip"':
+          - 'row "Misses by 1–3 Success at a cost: it works, but the GM adds a Complication or draws a chip"':
             - cell "Misses by 1–3":
               - text: Misses by
               - strong: 1–3
-            - 'cell "Success at a cost: it works, but the GM adds a Complication or takes a white chip"':
+            - 'cell "Success at a cost: it works, but the GM adds a Complication or draws a chip"':
               - strong: "Success at a cost:"
-              - text: it works, but the GM adds a Complication or takes a white chip
+              - text: it works, but the GM adds a Complication or draws a chip
           - 'row "Misses by 4 or more Failure: it doesn''t work, and the situation changes"':
             - cell "Misses by 4 or more":
               - text: Misses by

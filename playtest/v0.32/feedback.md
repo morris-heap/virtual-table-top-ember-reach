@@ -4,7 +4,7 @@
 scribe) also keeps the [session log](session-log.md) during play; copy its totals into the GM's form.*
 
 **Date:** __________  **Role:** GM / player  **Hero played:** ____________________  **Heroes at the table:** ___
-**Rules:** v0.48 (Storyteller)
+**Rules:** v0.49 (Storyteller)
 
 ## The night
 
@@ -33,15 +33,15 @@ scribe) also keeps the [session log](session-log.md) during play; copy its total
     ______________________________
 12. Did the combo feel **special / about right / too strong / too weak**? Was the suit table easy to read? Yes / No
 
-## Chips (Heat)
+## Chips, Heat and Dread
 
-13. How often did you Flare a chip? Often / Sometimes / Rarely. What did you spend them on most? __________
-14. Did you **bet** a chip? Yes / No. Did a bet **ride** (you kept the chip)? Yes / No. Did losing a bet to the
+13. How often did you spend a chip? Often / Sometimes / Rarely. What did you spend them on most? __________
+14. Did you **gamble** a chip? Yes / No. Did you keep one on a natural 20? Yes / No. Did losing one to the
     GM feel **fair / harsh / didn't happen**?
 15. Did you save chips for the boss? Yes / No. Did anyone go **all in**? Did the whole **crew** go all in?
     What happened? ______________________________
 16. How many chips did you hold at the end? ___ Did the cap of 6 ever stop you? Yes / No
-17. Did anyone want a hero to take a Wound for the chip? Yes / No. What happened? ______________________________
+17. Did you look at Heat against Dread before you gambled? Yes / No. Did it change what you did? ______________________________
 18. Did the GM's Dread spending (and gambles on foe attacks) feel **exciting / fair / unfair / unnoticed**? ________
     Did you watch the GM's chips, and did seeing them change what you did? ______________________________
     *GM only:* did you have too many Dread chips, too few, or about right? How many did you award yourself? __________
@@ -81,8 +81,8 @@ scribe) also keeps the [session log](session-log.md) during play; copy its total
 | Grit and Wounds (the d6 Wound Peril) | | | | | | |
 | Criticals and exploding dice | | | | | | |
 | Going Down and death rolls | | | | | | |
-| Chips: Stoking and Flaring | | | | | | |
-| Betting chips, letting it ride, all in, the crew all in | | | | | | |
+| Chips: drawing and spending | | | | | | |
+| Gambling chips, all in, the crew all in | | | | | | |
 | Dread | | | | | | |
 | Ember and spells | | | | | | |
 | Your Spark and Resonance | | | | | | |

@@ -37,7 +37,7 @@
     - button "Chat"
     - button "Table"
     - button "People"
-  - 'button "A card up your sleeve. Chips: 4 Dread: 1 white, 1 red Cards: 9♥, 8♠"'
+  - 'button "A card up your sleeve. Chips: 4 Heat 4 Dread: 1 white, 1 red Cards: 9♥, 8♠"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · you":
@@ -101,8 +101,12 @@
       - list:
         - listitem:
           - text: Once per session, when your Oath drives a choice,
-          - strong: Stoke 1 Heat
-          - text: (take a white chip).
+          - strong: draw a chip
+          - text: (
+          - link "6.7 Chips and Heat":
+            - /url: /library/emberreach/rulebook/combat/chips-and-heat
+            - text: §6.7
+          - text: ).
         - listitem:
           - strong: Fulfilling
           - text: "an Oath: gain a level-up talent immediately, then swear a new Oath."

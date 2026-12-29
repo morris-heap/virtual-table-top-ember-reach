@@ -147,8 +147,8 @@
         - heading "Live values" [level=2]
         - paragraph:
           - text: White
-          - button "Lower Dread white" [disabled]: −
-          - text: "0"
+          - button "Lower Dread white": −
+          - text: "1"
           - button "Raise Dread white": +
           - text: Red
           - button "Lower Dread red" [disabled]: −
@@ -158,7 +158,7 @@
           - button "Lower Dread blue": −
           - text: "1"
           - button "Raise Dread blue": +
-          - text: 1 dread
+          - text: 2 dread
         - list:
           - listitem:
             - text: Bram Ashguard Grit
@@ -198,21 +198,21 @@
               - option "Lost to chaos"
             - text: White
             - button "Lower Bram Ashguard Chips white": −
-            - text: "4"
-            - button "Raise Bram Ashguard Chips white" [disabled]: +
+            - text: "2"
+            - button "Raise Bram Ashguard Chips white": +
             - text: Red
             - button "Lower Bram Ashguard Chips red": −
             - text: "2"
-            - button "Raise Bram Ashguard Chips red" [disabled]: +
+            - button "Raise Bram Ashguard Chips red": +
             - text: Blue
             - button "Lower Bram Ashguard Chips blue" [disabled]: −
             - text: "0"
-            - button "Raise Bram Ashguard Chips blue" [disabled]: +
+            - button "Raise Bram Ashguard Chips blue": +
             - text: Mythic
             - button "Lower Bram Ashguard Chips mythic" [disabled]: −
             - text: "0"
             - button "Raise Bram Ashguard Chips mythic": +
-            - text: 6 of 6 chips · worth 8 Heat
+            - text: 4 of 6 chips
             - checkbox "Prone"
             - text: Prone
             - checkbox "Grabbed"
@@ -357,7 +357,7 @@
     - listitem "Bram Ashguard · Robin Hart":
       - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
   - group "Your Dread":
-    - text: Dread
-    - 'button "White: 0"'
+    - text: Heat 4 · Dread 2
+    - 'button "White: 1"'
     - 'button "Red: 0"'
     - 'button "Blue: 1"'

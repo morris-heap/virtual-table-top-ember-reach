@@ -1,4 +1,4 @@
-# Emberreach Quickstart (rules v0.48)
+# Emberreach Quickstart (rules v0.49)
 
 *The Reach is pure chaos: islands drift, rivers run through the sky, and sea beasts swallow fleets. A rare few are
 born with an **Ember**, a soul that burns brighter than other people's. You are one of them. When Embers gather, they
@@ -29,9 +29,9 @@ Your hero's page lists every Attribute and Skill. The GM says which pair fits, o
 
 | Your total | Result |
 |---|---|
-| Beat the DC by **5 or more** | **Strong success:** it works, and you **Stoke 1 Heat** (take a white chip) |
+| Beat the DC by **5 or more** | **Strong success:** it works, and you **draw a chip** (page 3) |
 | Meet or beat the DC | **Success** |
-| Miss by **1–3** | **Success at a cost:** it works, but the GM adds a Complication or gains a white Dread chip |
+| Miss by **1–3** | **Success at a cost:** it works, but the GM adds a Complication or draws a Dread chip |
 | Miss by **4 or more** | **Failure:** it doesn't work, and the situation changes |
 | A natural **20** | **Triumph:** a Strong success and something extra, which you describe |
 | A natural **1** | **Fumble:** a failure and a Complication |
@@ -49,7 +49,7 @@ Plunder makes it 1d6, a third 1d8 (the most). Plunders and Perils cancel one for
 
 Your hero has sworn an **Oath** (it's on your page). The Reach doesn't care what you swear, only that you mean it.
 
-- Once per session, when your Oath drives a choice, **Stoke 1 Heat**.
+- Once per session, when your Oath drives a choice, **draw a chip**.
 - Once per session, when your Oath is directly on the line, **Oath Surge:** ignore the Perils from your Wounds until
   the end of the round.
 - **If you knowingly act against it,** you take an **Oathbreak:** a Peril on every Spirit Test that rest can't heal.
@@ -118,7 +118,7 @@ die in the combo explode. Passing cards is how you build a pair.
 |---|---|---|---|---|
 | **Hearts** | Finisher's hit +1 weapon die | +2 weapon dice | +3 weapon dice | +4 weapon dice |
 | **Spades** | One rider: Prone, push 1 zone or disarm | One rider, and the hit can't be Glancing | Two riders, and the hit can't be Glancing | Two riders, and the foe is Stunned until the end of its next turn (a Boss loses only one turn) |
-| **Clubs** | Both combo rolls get a Plunder | Plunder, plus reroll one die | Plunder, reroll, and Stoke 1 Heat | The finisher's roll counts as a natural 20, and Stoke 2 Heat |
+| **Clubs** | Both combo rolls get a Plunder | Plunder, plus reroll one die | Plunder, reroll, and draw 1 chip | The finisher's roll counts as a natural 20, and draw 2 chips |
 | **Diamonds** | Both combo heroes +2 Dodge until their next turn | Every ally in their zone +2 Dodge | Allies in the zone +2 Dodge and recover 1d6 Grit | Until the next round, no hero can take a Wound (damage stops at 0 Grit) |
 
 **Two Jokers** in two heroes' hands are pure chaos: both heroes take an extra Action, and every die they roll explodes
@@ -141,7 +141,7 @@ The GM sketches the fight as **zones**: a room, a bridge, a ledge.
 
 Your page has the total already, as *To hit*. On a hit, roll your weapon's damage.
 
-- **Strong success:** add **+1 weapon die** of damage, and Stoke 1 Heat. Against a swarm, it also drops one more of
+- **Strong success:** add **+1 weapon die** of damage, and draw a chip. Against a swarm, it also drops one more of
   them outright.
 - **Natural 20 (critical):** add the +1 weapon die, then **double** all the damage. A damaging spell doubles too, but never
   adds the die.
@@ -171,7 +171,6 @@ use **d20 + Will** vs the foe's **Will DC** instead.
 - Damage comes off your **Grit**.
 - When damage takes you below 0, your Grit stops at 0 and you take **1 Wound**. At 0 Grit, **every hit that deals
   damage is a Wound**.
-- **Taking a Wound Stokes 1 Heat** (a white chip). The beaten-down hero is the dangerous one.
 - For each Wound, roll a **d6** and write the Attribute on your page: **1** Might, **2** Grace, **3** Wits,
   **4** Lore, **5** Spirit, **6** Presence. Every Test with that Attribute takes a **Peril**.
 - **Every Wound slot full:** you're **Down**. At the start of your turn, but only **once a round**, roll
@@ -186,48 +185,49 @@ use **d20 + Will** vs the foe's **Will DC** instead.
 
 ## Page 3: your chips and your Spark
 
-### Heat: your chips
+### Chips and Heat
 
-Each hero holds their own **Heat** as **chips**. Gaining it is **Stoking**; spending it is a **Flare**.
-
-| Chip | Worth |
-|---|---|
-| White | 1 Heat |
-| Red | 2 Heat |
-| Blue | 3 Heat |
+Each hero holds their own **chips**: white, red and blue. All the crew's chips together are your **Heat**.
 
 - **Your chips are yours.** They carry over from scene to scene and session to session.
-- **You hold at most 6** (5 + your level). At 6 you can't take more.
-- **At the start of every session,** draw **3 chips** from the bag, stopping at 6.
-- **Stoke 1** takes a white chip, **Stoke 2** a red one. You Stoke from Strong successes, Triumphs, Wounds and your Oath.
-- **Awards:** for a moment worth it (a combo, making the table laugh), the GM can have you draw a random chip.
-- Spent chips go back to the bag.
+- **You hold at most 6** (5 + your level). At 6 you can't draw more.
+- **You always draw without looking.** What you roll never picks the colour.
+- **At the start of every session,** draw **2 chips** from the bag, stopping at 6.
+- **Draw 1 chip** for a Strong success, a Triumph, and when your Oath drives a choice.
+- **Awards:** for a moment worth it (a combo, making the table laugh), the GM can have you draw one.
+- **One chip on a roll.** The crew can put only one chip on each roll, gambled or spent.
 
-**Flare:** pay with chips worth at least the cost. You get no change.
+**Spend it.** One chip buys one line, for no Action, and goes back to the bag. A higher colour can pay for a lower one, with no
+change.
 
-| Cost | Effect |
+| Chip | What you get |
 |---|---|
-| 1 | Add a Plunder to any Test (declare before rolling) |
-| 1 | +1 weapon die of damage on a hit |
-| 1 | Learn a foe's remaining Grit |
-| 1 | Steady a Wayflame lantern in a storm |
-| 2 | Take an extra Move |
-| 2 | Turn a Success-at-a-cost into a clean Success |
-| 3 | Take an extra Action |
-| 3 | Instantly recover 1d8 + level Grit |
+| White | Heal **1** of your Wounds |
+| White | Add a Plunder to a Test, before you roll |
+| White | Add one more weapon die of damage to a hit |
+| White | Learn how much Grit a foe has left |
+| White | Steady a Wayflame lantern in a storm |
+| Red | Heal **2** of your Wounds |
+| Red | Take an extra Move, on your turn |
+| Red | Turn a Success at a cost into a Success, or a Glancing hit into a clean one |
+| Red | Recover 1d8 + your level in Grit |
+| Blue | **Change what just happened:** your miss becomes a hit, or a foe's hit on you or a friend becomes a miss |
+| Blue | **Get someone back up:** a friend who is Down stands with half their Grit, and 1 Wound healed |
+| Blue | **Act again:** take an extra Action, on your turn and once a turn |
+| Blue | **Refill your Ember** |
 
-**Bet:** put a chip on any roll before it's made, yours or a teammate's, in a fight or out of one.
+**Gamble it:** put a white or red chip on any roll before it's made, yours or a teammate's, in a fight or out of one. A blue
+can't be gambled.
 
 | Chip | On an attack | On any other Test |
 |---|---|---|
-| White | The hit's damage dice **explode** | Add a Plunder |
-| Red | A hit becomes a critical (double damage), and a critical deals triple | A success becomes a Strong success, and a Strong success a Triumph |
-| Blue | *Spend it, don't bet it:* turn a miss into a hit | A failure becomes a Success at a cost |
+| White | A hit adds **+1 weapon die**, and its damage dice **explode** | Add **two Plunders** |
+| Red | A hit becomes a critical (double damage), and a critical deals triple | A Success becomes a Strong success, and a Strong success a Triumph |
 
 - An **exploding** die that rolls its highest face is rolled again and added, for as long as it keeps rolling highest.
-- **Win the bet** and the chip goes back to the bag, **unless** you rolled a Strong success or a natural 20: then you
-  **let it ride** and keep it.
-- **Lose the bet** and the chip goes to the GM, as **Dread**. Bet every swing and you can arm the villain.
+- **Win,** even at a cost, and you get the effect. The chip goes back to the bag. On a **natural 20 you keep it**.
+- **Lose,** and the chip goes to the GM, as **Dread**. Gamble on every swing and you can arm the villain.
+- **Weigh Heat against Dread** before you gamble. More Heat than Dread, and the crew can afford the risk.
 - **All in:** push in **every chip you hold** (at least 3) on one attack. On a hit, add **+1 exploding damage die per
   chip** (a critical doesn't double them). On a miss, the GM takes them all.
 - **Crew all in:** once per adventure, **every player** pushes in every chip they hold (at least 3 each) on **one attack by
@@ -235,9 +235,9 @@ Each hero holds their own **Heat** as **chips**. Gaining it is **Stoking**; spen
   cancel it.
 
 **Mythic chips.** The GM holds two and awards them for legendary moments. A Mythic chip doesn't count toward your 6.
-Spend it for one of: **Legend's moment** (your roll becomes a Triumph), **Unbreakable** (clear all your Wounds and get
-up if you're Down), or **Everything explodes** (every die in your next action explodes). Bet one and lose, and the
-villain gets to use it.
+Spend it for one of: **Legend's moment** (your roll becomes a Triumph), **Made whole** (heal all your Wounds,
+with your Grit back to full, and get up if you're Down), or **Everything explodes** (every die in your next action explodes). Gamble one and
+lose, and the villain gets to use it.
 
 ### Sparks
 
@@ -259,15 +259,15 @@ Once per scene, name your technique out loud and describe it before you roll. Ga
 
 ### Dread: the GM's chips
 
-The GM holds chips too, from the same bag. They're called **Dread**, and **you can always see them**. The GM draws one for
-every two characters when the adventure starts, and gains more when you fumble, when a spell backfires, instead of a
-Complication when you succeed at a cost, and from **every chip you lose on a bet**.
+The GM holds chips too, from the same bag. They're called **Dread**, and **you can always see them**. The GM draws 2 for
+each character when the adventure starts, and gains more when you fumble, when a spell backfires, instead of a
+Complication when you succeed at a cost, and from **every chip you lose on a gamble**.
 
 One chip buys one nasty thing: **white** for a small one or a Peril on your Test, **red** for a worse one or
 reinforcements, **blue** for an extra turn for a Boss.
 
 The GM can also **gamble** a chip on a foe's attack. White makes its damage dice explode, and red doubles the hit. **If you
-dodge it, you win that chip.** A blue chip turns a foe's miss into a hit. Beat the adventure's villain and you share out
+dodge it, or cancel it with a blue, you win that chip.** A blue chip turns a foe's miss into a hit. Beat the adventure's villain and you share out
 **every chip the GM holds**.
 
 ### Resting
@@ -277,7 +277,7 @@ dodge it, you win that chip.** A blue chip turns a foe's miss into a hit. Beat t
 | Short | about an hour | Half your max Grit and half your Ember |
 | Long | a night | All your Grit and Ember, and 1 Wound heals (2 in a safe town) |
 
-Your chips don't come back with rest: you keep the ones you hold, and draw 3 more at the start of the next session.
+Your chips don't come back with rest: you keep the ones you hold, and draw 2 more at the start of the next session.
 
 ### Clashes
 

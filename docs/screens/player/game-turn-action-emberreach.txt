@@ -100,7 +100,7 @@
       - 'button "Action: left"': Action
       - 'button "Fast action: left"': Fast action
       - 'button "Move: left"': Move
-    - button "Your hand": "Chips: 3 Dread: 1 blue Cards: 10♠, 9♦"
+    - button "Your hand": "Chips: 2 Heat 2 Dread: 2 blue Cards: 10♠, 9♦"
   - dialog "Your Action":
     - heading "Your Action" [level=2]
     - button "Close": ×
@@ -108,9 +108,9 @@
       - heading "Attacks" [level=3]
       - 'button "Attack: Sword Roll d20 + 6, deal d8 + 4"'
       - button "Spark attack An attack with the weapon in your hand, through your Spark."
-      - button "All in Push in every chip you hold, at least 3, on one attack."
-      - group "Bet a chip on it":
-        - text: Bet a chip on it
+      - button "All in It takes at least 3 chips" [disabled]
+      - group "Gamble a chip on it":
+        - text: Gamble a chip on it
         - button "White"
         - button "Red"
       - group "Bram Ashguard's attacks":
@@ -132,6 +132,6 @@
       - button "Put out You aren't Aflame" [disabled]
       - button "Help Nobody else is on your side" [disabled]
       - button "Stabilize Nobody else is on your side" [disabled]
-    - group: Any time (20)
+    - group: Any time (19)
     - button "Your chips and cards"
     - button "Skip your Action"
