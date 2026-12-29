@@ -68,13 +68,14 @@ export class Run {
   private readonly hand?: ByHand
   private throwAt = 0
 
-  constructor(engine: Engine, state: BattleState, space: Space, rng: Rng, answers: Answer[] = [], hand?: ByHand) {
+  /** `reading` is for a run that only reads, so it works on the state itself: a copy for every value read is most of a view's time. */
+  constructor(engine: Engine, state: BattleState, space: Space, rng: Rng, answers: Answer[] = [], hand?: ByHand, reading = false) {
     this.engine = engine
     this.space = space
     this.rng = rng
     this.answers = answers
     this.hand = hand
-    this.state = structuredClone(state)
+    this.state = reading ? state : structuredClone(state)
   }
 
   entity(id: string): Entity {
