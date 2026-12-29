@@ -9,7 +9,7 @@ import { type Extent, covered, type Field, needsHex, type Shape, standing, withi
 import { bandName, hexesIn } from '../pieceRules.ts'
 import type { Wall } from '../walls.ts'
 import { attackRows, type AttackLine, matchRow, textOf, armsTable } from './attacks.ts'
-import { act, correctValue, costs, newBattle, type Offer, offers, read, reckon, type Refusal, refusals, resume, setCondition, setValue, type Placement } from './battle.ts'
+import { act, correctValue, costs, newBattle, type Offer, offers, read, reckon, type Refusal, refusals, refusalsOf, resume, setCondition, setValue, type Placement } from './battle.ts'
 import {
   beginBonus, beginMember, cardView, drawByHand, endMember, endRound, extraTurn, finishCard, holdCard, inARow, isJoker, mayPass, pairs,
   passCard, playable, playCard, playCombo, roundSpent, startCards, toDraw, useJoker as playJoker, type ComboCard,
@@ -108,6 +108,8 @@ export type Pending =
     after?: Extract<Pending, { kind: 'roll' }>
   }
   | { kind: 'roll'; request: ActRequest; by: string; target: string }
+  /** What takes from everyone waits until every other player agrees (VTTER-374): the members asked, and those who have said yes. */
+  | { kind: 'agree'; request: ActRequest; by: string; gm: boolean; asked: string[]; agreed: string[] }
 
 /** Whoever throws their dice by hand in the request under way (VTTER-301), what they have thrown, and what they throw next. */
 export interface Hand {
@@ -303,7 +305,7 @@ export function joinFight(rules: FightRules, fight: Fight, ally: FightAlly, from
 /** Someone who is acting, or whom a question waits on, can't change sides or leave until that is done. */
 function refuseBusy(fight: Fight, id: string) {
   const p = fight.pending
-  const waits = p && (p.kind === 'roll' ? p.target === id || p.request.entity === id : p.question.entity === id || askedOf(p.question) === id || ('entity' in p.request && p.request.entity === id))
+  const waits = p && (p.kind === 'roll' ? p.target === id || p.request.entity === id : p.kind === 'agree' ? p.request.entity === id : p.question.entity === id || askedOf(p.question) === id || ('entity' in p.request && p.request.entity === id))
   if (waits || fight.state.turn.active === id) throw new FightError(409, `Finish ${fight.names[id] ?? 'their'} turn first`)
 }
 
@@ -650,6 +652,8 @@ export type FightRequest =
   | { do: 'endRound' }
   | { do: 'answer'; value: Answer }
   | { do: 'roll'; byHand?: true }
+  /** Says yes or no to what another player asked of everyone (VTTER-374). */
+  | { do: 'agree'; yes: boolean }
   /** The dice waiting to be thrown by hand are thrown (VTTER-301). It never says how they land. */
   | { do: 'throw' }
   | { do: 'cancel' }
@@ -693,8 +697,8 @@ const forbid = (allowed: boolean) => { if (!allowed) throw new FightError(403, '
 /** Whether this member may make the request. Throws a 403 FightError if not. */
 export function checkAllowed(fight: Fight, request: FightRequest, viewer: Viewer): void {
   const pending = fight.pending
-  if (pending && !['answer', 'roll', 'throw', 'cancel', 'share'].includes(request.do)) {
-    throw new FightError(409, `Waiting for ${fight.names[pending.kind === 'roll' ? pending.target : askedOf(pending.question)] ?? 'an answer'}`)
+  if (pending && !['answer', 'roll', 'agree', 'throw', 'cancel', 'share'].includes(request.do)) {
+    throw new FightError(409, `Waiting for ${pending.kind === 'agree' ? 'everyone to agree' : fight.names[pending.kind === 'roll' ? pending.target : askedOf(pending.question)] ?? 'an answer'}`)
   }
   switch (request.do) {
     case 'act': case 'begin': case 'bonus': return forbid(controls(fight, viewer, request.entity))
@@ -718,6 +722,10 @@ export function checkAllowed(fight: Fight, request: FightRequest, viewer: Viewer
     case 'roll':
       if (pending?.kind !== 'roll') throw new FightError(400, 'Nobody is to roll')
       return forbid(controls(fight, viewer, pending.target))
+    case 'agree':
+      if (pending?.kind !== 'agree') throw new FightError(400, 'Nothing is asked')
+      // Nobody says it for a player, the GM included.
+      return forbid(pending.asked.includes(viewer.id) && !pending.agreed.includes(viewer.id))
     case 'throw':
       if (pending?.kind !== 'question' || pending.question.kind !== 'throw') throw new FightError(400, 'There are no dice to throw')
       return forbid(viewer.gm || pending.hand?.id === viewer.id)
@@ -853,6 +861,26 @@ function waitsForTarget(rules: FightRules, fight: Fight, request: ActRequest, vi
   const offer = offers(engine, fight.state, space, request.entity).find((o) => o.action === request.action && o.row === request.row)
   if (!offer?.targets?.includes(request.target)) throw new FightError(400, `${request.action} isn't possible now`)
   return request.target
+}
+
+/**
+ * The other players an action asks first, because it takes from them too, by the GameSet's `agree` (VTTER-374): everyone else with a
+ * character in the fight. None for any other action, and none where nobody else plays.
+ */
+function whoAgrees(rules: FightRules, fight: Fight, request: ActRequest, viewer: Viewer): string[] {
+  if (!rules.def.agree || !Object.hasOwn(rules.def.agree, request.action)) return []
+  const { side } = fight.state.entities.find((e) => e.id === request.entity)?.values ?? {}
+  const others = fight.state.entities.filter((e) => e.values.side === side).flatMap((e) => fight.owners[e.id] ?? []).filter((id) => id !== viewer.id)
+  if (!others.length) return []
+  // Only what the engine would take: what isn't offered is refused before anyone is asked.
+  const offer = offers(fightEngine(rules, fight), fight.state, space, request.entity).find((o) => o.action === request.action && o.row === request.row)
+  if (!offer || (offer.targets && (request.target === undefined || !offer.targets.includes(request.target)))) throw new FightError(400, `${actionName(rules.def, request.action)} isn't possible now`)
+  return [...new Set(others)]
+}
+
+/** The fight with a line to whoever is aimed at. Only what goes somewhere on a map draws one: a chip handed over doesn't. */
+function showsAim(rules: FightRules, fight: Fight, { entity, action, target, targets = target === undefined ? [] : [target] }: ActRequest): Fight {
+  return targets.length && rules.def.aims?.actions[action] ? { ...fight, aimed: { entity, targets } } : fight
 }
 
 /** How far an action goes for whoever takes it, by the GameSet's `aims`, or undefined for one that no distance limits. */
@@ -1137,6 +1165,8 @@ export function requestText(rules: FightRules, fight: Fight, request: FightReque
       const table = fight.state.entities.find((e) => e.id === request.entity)?.table
       return own(`${name(request.entity)}: ${(table && def.correct?.[table]?.find((r) => r.value === request.property)?.label) || label(request.property)} set to ${request.value}`)
     }
+    // The last yes is what sets it off, so it is that action which is taken back.
+    case 'agree': return fight.pending?.kind === 'agree' ? requestText(rules, { ...fight, pending: undefined }, fight.pending.request) : own('The last action')
     default: return own('The last action')
   }
 }
@@ -1160,9 +1190,9 @@ export function applyFight(rules: FightRules, was: Fight, request: FightRequest,
   switch (request.do) {
     case 'act': {
       const sent = takeAim(rules, fight, request, field)
-      const targets = sent.targets ?? (sent.target === undefined ? [] : [sent.target])
-      // Only what goes somewhere on a map draws a line there: a chip handed over doesn't.
-      const shows: Fight = targets.length && rules.def.aims?.actions[sent.action] ? { ...fight, aimed: { entity: sent.entity, targets } } : fight
+      const shows = showsAim(rules, fight, sent)
+      const asked = whoAgrees(rules, fight, sent, viewer)
+      if (asked.length) return { ...fight, pending: { kind: 'agree', request: sent, by: viewer.id, gm: viewer.gm, asked, agreed: [] } }
       const target = waitsForTarget(rules, fight, sent, viewer)
       if (target !== undefined) return { ...shows, pending: { kind: 'roll', request: sent, by: viewer.id, target } }
       return trimLog(afterAct(rules, pausable(engine, shows, sent, viewer.id, rng, [], [], hand, field?.at), sent, rng))
@@ -1195,6 +1225,16 @@ export function applyFight(rules: FightRules, was: Fight, request: FightRequest,
     case 'roll': {
       const p = fight.pending as Extract<Pending, { kind: 'roll' }>
       return trimLog(afterAct(rules, pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, [], [], hand, field?.at), p.request, rng))
+    }
+    case 'agree': {
+      const p = fight.pending as Extract<Pending, { kind: 'agree' }>
+      const { pending: _asked, ...free } = fight
+      if (!request.yes) return free
+      const agreed = [...p.agreed, viewer.id]
+      if (agreed.length < p.asked.length) return { ...fight, pending: { ...p, agreed } }
+      // Whoever asked is the one who does it, and throws their own dice for it if they do that.
+      const thrower: Hand | undefined = p.request.byHand ? { id: p.by, gm: p.gm, thrown: [], rolls: [] } : undefined
+      return trimLog(afterAct(rules, pausable(engine, showsAim(rules, free, p.request), p.request, p.by, rng, [], [], thrower, field?.at), p.request, rng))
     }
     case 'cancel': {
       const { pending: dropped, ...rest } = fight
@@ -1426,6 +1466,8 @@ export interface FightView {
     begin: string[]
     bonus: string[]
     endTurn: boolean
+    /** Whoever acts may end their turn now, whatever it has left (VTTER-374). Absent from an API older than this. */
+    stop?: boolean
     finish: boolean
     extra: { hand: string; text: string }[]
     endRound: boolean
@@ -1440,6 +1482,8 @@ export interface FightView {
   waiting:
     | { kind: 'question'; entity: string; label: string; options?: string[]; min?: number; max?: number; cancel: boolean }
     | { kind: 'roll'; label: string; text: string; cancel: boolean }
+    /** What someone asks of everyone (VTTER-374), with the words of the two answers. */
+    | { kind: 'agree'; text: string; yes: string; no: string; cancel: boolean }
     /** Where a token goes (VTTER-359): `who` is moved to one of `hexes`, or stays. */
     | { kind: 'place'; entity: string; who: string; hexes: number[]; cancel: boolean }
     /** Your dice to throw by hand, with the GameSet's look for them. */
@@ -1579,6 +1623,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
     }
     // Where turns end by themselves, only one with nothing to spend is passed by hand.
     canView.endTurn = s.turn.active !== null && mine(s.turn.active) && !waitsOn(spends ?? [])
+    canView.stop = s.turn.active !== null && mine(s.turn.active)
     for (const e of s.entities) {
       if (!e.inPlay || !mine(e.id)) continue
       for (const o of offers(engine, s, space, e.id)) {
@@ -1649,6 +1694,17 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
       }
     } else if (p.kind === 'roll' && mine(p.target) && fight.owners[p.target] === viewer.id) {
       waiting = { kind: 'roll', label: def.targetRolls?.label ?? 'Roll', text: `${name(p.request.entity)}: ${actionName(def, p.request.action)} → ${name(p.target)}`, cancel }
+    } else if (p.kind === 'agree') {
+      const words = def.agree![p.request.action]!
+      const theirs = (id: string) => s.entities.find((e) => fight.owners[e.id] === id && e.values.leader === '') ?? s.entities.find((e) => fight.owners[e.id] === id)
+      const left = p.asked.filter((id) => !p.agreed.includes(id))
+      waiting = left.includes(viewer.id)
+        ? {
+          kind: 'agree', cancel, yes: words.yes, no: words.no,
+          text: words.ask.replaceAll('{who}', () => name(p.request.entity)).replaceAll('{target}', () => name(p.request.target ?? '')),
+        }
+        // By their characters' names: a member's id is never sent.
+        : { kind: 'other', text: `${actionName(def, p.request.action)}: waiting for ${left.map((id) => name(theirs(id)?.id ?? '')).join(', ')} to agree`, cancel }
     } else {
       const who = p.kind === 'roll' ? p.target : askedOf(p.question)
       waiting = { kind: 'other', text: `Waiting for ${isFoe(who) && !viewer.gm ? 'the GM' : name(who)}`, cancel }
@@ -1759,10 +1815,40 @@ function blockedIn(rules: FightRules, engine: Engine, s: BattleState, entity: st
   return refusals(engine, s, space, entity, rule?.needs ?? []).filter((r) => !spent(r)).flatMap((r) => {
     const view = costView(def, engine, s, e, r)
     if (!view.spends) return []
-    const [short] = r.short
-    const why = r.why[0] ?? (r.used !== undefined ? `Already used this ${r.used}` : `Costs ${short!.needs} ${valueLabel(def, e.table, short!.property)}, you have ${short!.has}`)
-    return [{ entity, action: r.action, label: actionName(def, r.action), ...(r.row !== undefined ? { row: r.row } : {}), ...view, why }]
+    return [{ entity, action: r.action, label: actionName(def, r.action), ...(r.row !== undefined ? { row: r.row } : {}), ...view, why: whyOf(def, e.table, r) }]
   })
+}
+
+/** What to say of an action that can't be taken: the GameSet's reason, or that it is used up, or what it costs. */
+function whyOf(def: CombatDef, table: string, r: Refusal): string {
+  const [short] = r.short
+  if (r.why[0] !== undefined) return r.why[0]
+  if (r.used !== undefined) return `Already used this ${r.used}`
+  const spend = def.turns?.[table]?.spend.find((x) => x.value === short!.property)?.label
+  return spend === undefined ? `Costs ${short!.needs} ${valueLabel(def, table, short!.property)}, you have ${short!.has}` : `You have no ${spend} left`
+}
+
+/**
+ * Why a fighter can't take each of these actions now (VTTER-374), by action, for the ones it can't: whatever their timing, and on
+ * anyone's turn. For whoever controls it alone. An action held back by something the GameSet has no words for only says it can't be done.
+ */
+export function whyNot(rules: FightRules, fight: Fight, entity: string, names: readonly string[]): Record<string, string> {
+  const s = fight.state
+  const e = s.entities.find((x) => x.id === entity)
+  const no = (why: string) => Object.fromEntries(names.map((n) => [n, why]))
+  if (!e || !names.length) return {}
+  if (s.over) return no('The fight is over')
+  if (!e.inPlay) return no('Out of the fight')
+  const engine = fightEngine(rules, fight)
+  const known = new Set(offers(engine, s, space, entity).map((o) => o.action))
+  const mayNow = (name: string) => engine.actions[name]?.timing === 'any-time' || s.turn.active === entity
+  const refused = refusalsOf(engine, s, space, entity, rules.def.turns?.[e.table]?.needs ?? [], names)
+  return Object.fromEntries(names.flatMap((name) => {
+    if (!mayNow(name)) return [[name, 'Only on your turn']]
+    if (known.has(name)) return []
+    const r = refused.find((x) => x.action === name)
+    return [[name, r ? whyOf(rules.def, e.table, r) : 'Not possible now']]
+  }))
 }
 
 /** Who an action may be aimed at from where whoever acts stands, and what the map needs to show it. */

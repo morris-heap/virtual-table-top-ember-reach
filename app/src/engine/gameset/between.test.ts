@@ -7,7 +7,7 @@ import { sheetMaxima } from '../../../../api/src/sheet-maxima.ts'
 import adventure from '../../../../data/gamesets/emberreach/adventure.json'
 import fights from '../../../../data/gamesets/fights.json'
 import pregens from '../../../../data/pregens.json'
-import { actAlone, type AloneCharacter, type AloneOutcome, canAlone } from './between.ts'
+import { actAlone, type AloneCharacter, type AloneOutcome, canAlone, waysAlone, whyAlone } from './between.ts'
 import { loadFightRules, type LiveValue } from './fight.ts'
 import { RuleError } from './run.ts'
 
@@ -73,5 +73,23 @@ describe('a Supply roll', () => {
   })
   it('can\'t be made with none left', () => {
     expect(canAlone(rules, someone({ supplyDie: 'out' }), supply)).toBe(false)
+  })
+})
+
+describe('what the tokens buy between fights (VTTER-374)', () => {
+  const heal = 'heal-wound'
+  const chips = (white: number) => ({ white, red: 0, blue: 0, mythic: 0 })
+
+  it('says why something can\'t be done, in the GameSet\'s words, and nothing of what can', () => {
+    expect(whyAlone(rules, someone({ wounds: ['Might'], chips: chips(1) }), [heal])).toEqual({})
+    expect(whyAlone(rules, someone({ chips: chips(1) }), [heal])).toEqual({ [heal]: 'You have no Wounds' })
+    expect(whyAlone(rules, someone({ wounds: ['Might'], chips: chips(0) }), [heal])).toEqual({ [heal]: 'You have no chips' })
+  })
+
+  it('finds each way it can end, once', () => {
+    const ways = (wounds: string[]) => waysAlone(rules, someone({ wounds, chips: chips(1) }), heal, shapes)
+    expect(ways(['Might'])).toHaveLength(1)
+    expect(ways(['Might', 'Might'])).toHaveLength(1)
+    expect(ways(['Might', 'Lore', 'Might'])).toEqual([['might'], ['lore']])
   })
 })

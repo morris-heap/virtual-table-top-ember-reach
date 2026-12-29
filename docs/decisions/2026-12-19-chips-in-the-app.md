@@ -7,6 +7,7 @@
 1. **Results are entered by hand** until the app rolls in a Game (VTTER-89, VTTER-228) and rolls damage (VTTER-219). A bet
    is marked won, won and kept, or lost; All in hit or miss; a Dread gamble by what the foe's attack did. The API moves the
    chips. What explodes or becomes a critical is played at the table.
+   *Amended 2026-12-29 ([VTTER-374](2026-12-29-one-turn-bar.md)):* no player enters a result. The dice of a fight or a check decide it.
 2. **Chips carry over on the character record** under `carried`, which only the end-of-adventure write-back sets (as
    changes, held to the cap). A sheet save can't set it.
 3. **A session starts when the GM says so:** each character below the cap draws, and Dread goes to the number of players.

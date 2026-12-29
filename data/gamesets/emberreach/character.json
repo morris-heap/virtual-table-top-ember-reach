@@ -1,5 +1,5 @@
 {
-  "$comment": "What Emberreach says about a character record (VTTER-159) and a character's live state in a Game (VTTER-229). leftPlay.causes are the ways a character leaves play: death (core rules §6.6) and being lost to chaos (§8.3). Shared code reads these by GameSet and names none of them.",
+  "$comment": "What Emberreach says about a character record (VTTER-159) and a character's live state in a Game (VTTER-229). leftPlay.causes are the ways a character leaves play: death (core rules §6.6) and being lost to chaos (§8.3). A live property `setBy` the `gm` changes only through the rules or by the GM's own hand: its player reads it and can't set it (VTTER-374). Shared code reads these by GameSet and names none of them.",
   "leftPlay": {
     "causes": [
       { "id": "died", "label": "Died" },
@@ -32,10 +32,10 @@
   "$liveComment": "A character's live state in a Game (decision 2026-12-06, VTTER-229) and the table's own state (Dread, §6.8), as named properties. Shared code (api/src/live.ts, the live table page) reads this list and names none of them, so another GameSet brings its own (GameSet alignment, 2026-12-18). Each property has a type from the fixed set in api/src/live-props.ts. A value written \"file.json#path\" is read from /data, and \"./file.json#path\" from this GameSet folder, so the numbers stay in one place. `max` names one of the sheet's derived maximums (api/src/sheet-maxima.ts), checked when a value is set; `limit` and `length` bound what one request may send. `start` is `max` (the maximum, else the sheet's value), `sheet` (the sheet's value), `carried` (what the last adventure wrote back under `carried` on the record) or, for the table, `perPlayer` (that number per player). `quiet` keeps one for the rules alone: no page lists it. `writeBack` says how the end of an adventure writes the value to the character record: `list` (the items gained and lost), `ladder` (steps along its options), `tokens` (the tokens gained and lost by colour, into `carried`) or `left-play` (the character's left-play mark).",
   "live": {
     "properties": [
-      { "id": "grit", "label": "Grit", "type": "count", "max": "grit", "start": "max" },
-      { "id": "ember", "label": "Ember", "type": "count", "max": "ember", "start": "max" },
+      { "id": "grit", "label": "Grit", "type": "count", "max": "grit", "start": "max", "setBy": "gm" },
+      { "id": "ember", "label": "Ember", "type": "count", "max": "ember", "start": "max", "setBy": "gm" },
       {
-        "id": "wounds", "logGain": "took a Wound", "label": "Wounds", "type": "list", "options": "core.json#attributes", "blank": true,
+        "id": "wounds", "setBy": "gm", "logGain": "took a Wound", "label": "Wounds", "type": "list", "options": "core.json#attributes", "blank": true,
         "length": "character.json#woundSlots.max", "max": "woundSlots", "start": "sheet", "writeBack": "list"
       },
       { "id": "deathFails", "label": "Death roll failures", "type": "count", "limit": "character.json#deathRollFailures" },
@@ -43,7 +43,7 @@
       { "id": "stable", "label": "Stable", "type": "flag" },
       { "id": "supplyDie", "label": "Supply die", "type": "ladder", "options": "character.json#supplyDice", "start": "sheet", "writeBack": "ladder" },
       {
-        "id": "chips", "label": "Chips", "type": "tokens", "colours": "./tokens.json#colours", "max": "chipCap", "start": "carried", "writeBack": "tokens",
+        "id": "chips", "label": "Chips", "type": "tokens", "setBy": "gm", "colours": "./tokens.json#colours", "max": "chipCap", "start": "carried", "writeBack": "tokens",
         "apart": "./tokens.json#apart"
       },
       { "id": "conditions", "label": "Conditions", "type": "set", "options": "core.json#conditions" },

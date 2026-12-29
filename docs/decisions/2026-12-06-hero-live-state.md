@@ -19,7 +19,8 @@ Nothing is built yet: this unblocks VTTER-87's shared state, VTTER-36, VTTER-89 
    and current values above it drop to it. Edits to the live fields on the sheet don't reach the Game.
 3. **Who may change it:**
    - **The hero's owner and the Game's GM** may set a value directly, as a player can on paper. Each direct change goes
-     in the roll log, and everyone at the table can see it.
+     in the roll log, and everyone at the table can see it. *Amended 2026-12-29 ([VTTER-374](2026-12-29-one-turn-bar.md)):* 
+     a GameSet may lock a value to the rules and the GM (`setBy`); Emberreach locks Grit, Ember, Wounds and chips.
    - **The engine** changes it when it resolves an action under the GameSet's rules. That action may be another
      player's (an ally's heal, an area spell, an attack), so a request names an action, never a value for someone else's hero.
    - **Nobody else.** A second player can't change your hero directly. Owning a Game (Host) grants nothing here

@@ -965,26 +965,6 @@ export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid
       else if (a.kind === 'hatch') for (const c of a.centres) drawHatch(ctx, c, deck, ink2, startsOpen(a.o, map.gameSet))
     }
 
-    // The grid: hidden for viewing, faded in for editing or on demand. Hit testing never depends on it. It lies on the ground
-    // and what crosses it, under the walls, doors and tokens. A pale and a dark line together read on any ground.
-    if (gridAlpha > 0.01) {
-      screen()
-      ctx.globalAlpha = gridAlpha
-      const lines = new Path2D()
-      for (const pts of gridLines(grid, view, r)) pts.forEach(([x, y], k) => (k ? lines.lineTo(x, y) : lines.moveTo(x, y)))
-      // Zoomed far out the lines are close together, so they are thinner and have no edge.
-      if (s >= GRID_EDGE_FROM) {
-        ctx.strokeStyle = lineEdge
-        ctx.lineWidth = 2.5
-        ctx.stroke(lines)
-      }
-      ctx.strokeStyle = line
-      ctx.lineWidth = s >= GRID_EDGE_FROM ? 1 : 0.5
-      ctx.stroke(lines)
-      ctx.globalAlpha = 1
-      world()
-    }
-
     // Walls and fences: one continuous stroke per run of edges, along the outline they lie on. A door takes the place of
     // the wall it sits in, so the wall stops at the door's ends and never shows behind it (VTTER-208).
     const cuts = new Path2D()
@@ -1053,8 +1033,27 @@ export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid
       }
     }
 
-    // The selected object's hexes, tinted: painting is still per hex.
+    // The grid: hidden for viewing, faded in for editing or on demand. Hit testing never depends on it. It lies over
+    // everything the map draws, walls and doors too, so a hex can be followed anywhere (VTTER-374), and under the tokens. A pale and a
+    // dark line together read on any ground.
     screen()
+    if (gridAlpha > 0.01) {
+      ctx.globalAlpha = gridAlpha
+      const lines = new Path2D()
+      for (const pts of gridLines(grid, view, r)) pts.forEach(([x, y], k) => (k ? lines.lineTo(x, y) : lines.moveTo(x, y)))
+      // Zoomed far out the lines are close together, so they are thinner and have no edge.
+      if (s >= GRID_EDGE_FROM) {
+        ctx.strokeStyle = lineEdge
+        ctx.lineWidth = 2.5
+        ctx.stroke(lines)
+      }
+      ctx.strokeStyle = line
+      ctx.lineWidth = s >= GRID_EDGE_FROM ? 1 : 0.5
+      ctx.stroke(lines)
+      ctx.globalAlpha = 1
+    }
+
+    // The selected object's hexes, tinted: painting is still per hex.
     const selected = selectedId ? map.objects.find(o => o.id === selectedId) : undefined
     if (selected && !edgeTarget && s >= 5) {
       ctx.fillStyle = 'rgba(217, 83, 30, .22)'

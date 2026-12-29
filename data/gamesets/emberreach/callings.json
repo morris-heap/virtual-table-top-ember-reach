@@ -7,7 +7,7 @@
       "signature": "Bulwark",
       "signatureText": "As a Reaction, when an ally within reach is attacked, you take the hit instead and roll your own dodge with a Plunder.",
       "talents": [
-        { "name": "Taunt", "cost": "Action · 1 Ember", "text": "One foe must target you on its next turn or take a Peril on every attack." },
+        { "name": "Taunt", "cost": "Action · 1 Ember", "text": "Every foe within Near must target you on its next turn or take a Peril on every attack." },
         { "name": "Shield Wall", "text": "Allies adjacent to you get +1 Dodge." },
         { "name": "Unbreakable", "text": "Once per rest, when you'd take a Wound, take it as 5 Grit damage instead." },
         { "name": "Shove", "text": "When you hit, also push the target one zone or knock it prone." },

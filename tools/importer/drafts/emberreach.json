@@ -1,10 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.49",
+  "version": "0.35.50",
   "notes": [
-    {"about":["foe.tough","character.tough","section.library","foe.counterUsed","effect.attack","effect.dodge","effect.foe-turn-start","effect.spell-damage","effect.spark-harm","effect.devour-bite","effect.volley-each","action.suplex","action.heart-strike","action.shake","action.use-counter"],"text":"A Boss with a counter is Tough: it takes half damage, rounded down, until one of you uses that counter. Knowing it isn't enough. From then on it takes full damage for the rest of the fight. Before that, only an all in deals full damage. The roll says so when a hit is halved."},
-    {"about":["foe.pocketwarden","foe.blowDice","foe.blowBonus","section.combat"],"text":"The Pocketwarden lasts longer: more Grit, one harder attack a turn in place of two, and a bigger big attack."},
-    {"about":["foe.builtFor","foe.maxGrit","action.size-up","action.size-down"],"text":"Bosses are written for four characters. Before a Boss is hurt, the GM can size its Grit for one more character, or one fewer."}
+    {"about":["action.taunt", "section.sheet"],"text":"Taunt reaches every foe within Near, for the same cost: an Action and 1 Ember. Each must target you on its next turn, or take a Peril on every attack."},
+    {"about":["section.tokens","section.combat","action.flare-plunder"],"text":"Tapping a chip lists everything that chip can do, and the dice decide a gamble or an all in. Before a crew all in, every other player is asked, and no chips are taken until everyone agrees."},
+    {"about":["section.character.live.chips","section.character.live.grit","section.character.live.ember","section.character.live.wounds"],"text":"Players no longer set their Grit, Ember, Wounds or chips by hand. The rules change them, and the GM can put them right."}
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -2259,7 +2259,7 @@
     "flare-plunder": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'characters' and not ally and chips > 0 and bet == '' and chipOn != 'used' and chipOn == ''",
+      "when": "self.side == 'characters' and not ally and chips > 0 and bet == '' and chipOn == ''",
       "steps": [{"do":"apply","effect":"pay","with":{"price":"'white'"}},{"do":"add","property":"plunders","value":1},{"do":"set","property":"chipOn","value":"'used'"}]
     },
     "flare-die": {
@@ -2695,10 +2695,10 @@
       "grantedBy": {"talent":"Taunt"},
       "when": "self.side == 'characters' and count(talents, 'taunt') > 0 and target.side == 'foes' and canAct",
       "cost": {"pay":{"actions":1,"ember":1}},
+      "many": {},
       "steps": [
         {"do":"set","target":"target","property":"taunter","value":"self"},
-        {"do":"apply","condition":"taunted","target":"target","until":"end-of-turn"},
-        {"do":"note","text":"Taunt: until the end of its next turn, the foe takes a Peril on every attack that isn't against you."}
+        {"do":"apply","condition":"taunted","target":"target","until":"end-of-turn"}
       ]
     },
     "shield-wall": {

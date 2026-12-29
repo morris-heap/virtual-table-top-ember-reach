@@ -1,4 +1,4 @@
-# Emberreach — Ready-to-Play Heroes (rules v0.50)
+# Emberreach — Ready-to-Play Heroes (rules v0.51)
 
 Nine level 1 heroes, one for each Calling, each with a different **Spark**. Print one hero per player. Everything your
 hero can do is on the page; the [quickstart](quickstart.md) explains the rolls.
@@ -50,7 +50,7 @@ Will = Spirit 2 · Stoneborn get a fourth Wound slot.
 
 - **Signature: Bulwark** (Reaction). When an ally within reach is attacked, you take the hit instead and roll your
   own dodge with a Plunder.
-- **Taunt** (Action, 1 Ember). One foe must target you on its next turn or take a Peril on every attack.
+- **Taunt** (Action, 1 Ember). Every foe within Near must target you on its next turn or take a Peril on every attack.
 - **Shield Wall.** Allies adjacent to you get +1 Dodge.
 - **Bedrock** (Stoneborn). Once per scene, ignore being knocked Prone, pushed or Grabbed. You can see in darkness as
   if in dim light.

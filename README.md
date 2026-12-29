@@ -7,7 +7,7 @@ A fantasy tabletop roleplaying game in the classic dungeon-crawl structure:
 a Game Master (GM) runs the world, 3–5 players run heroes,
 and the group explores ruins, fights monsters, and levels up over a campaign.
 
-**Status:** v0.50 rules. The app plays them, apart from Clashes, Resonance and most of what Oaths and Sparks do in a fight, which
+**Status:** v0.51 rules. The app plays them, apart from Clashes, Resonance and most of what Oaths and Sparks do in a fight, which
 the GM applies by hand. No group has playtested them yet; the [v0.32 playtest packet](playtest/v0.32/README.md) is ready.
 
 ## The pitch
@@ -80,6 +80,7 @@ they sail out to see what's there, and bring some of it back.
   damage dice that explode on a gamble, doubled criticals, and two GM styles (rules written, and the
   [combat simulator](tools/combat-sim/README.md) plays them; the [v0.32 playtest packet](playtest/v0.32/README.md) teaches them).
 - **GM guide v0.13:** a foe's attack reaches Reach unless its stat block says otherwise.
+- **v0.51:** *Taunt* reaches every foe within Near, and a crew all in needs every player to agree (VTTER-374).
 - **v0.50:** a Boss is **Tough**: it takes half damage until a hero uses its counter. Boss fights last 4 to 5 rounds: the
   Pocketwarden has 220 Grit and one bigger attack a turn, and the other Bosses are retuned (VTTER-371, GM guide v0.20).
 - **v0.49:** chips are drawn blind, and gambled or spent by colour. Heat is every chip the crew holds, weighed against the GM's

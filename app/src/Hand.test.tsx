@@ -185,7 +185,7 @@ describe('a made-up GameSet\'s deck', () => {
 })
 
 describe('your token stacks', () => {
-  const { prop, bet, gain } = tokensDefinition()!
+  const { prop, gain } = tokensDefinition()!
   const [first, second] = prop.colours
   const game = { gameSet: undefined, members: [{ mine: true, character: { id: 'c1', name: 'Ash' } }] } as unknown as Game
   const live = (canEdit = true) => ({
@@ -203,18 +203,84 @@ describe('your token stacks', () => {
     expect(screen.getByText(`${prop.label}: 3`)).toBeInTheDocument()
   })
 
-  it('opens a colour\'s actions from its stack, with the bet on that colour', () => {
+  // What can't be done, by the API's word: everything else can.
+  const NOTHING_ELSE = 'Not in this test'
+  const only = (...can: string[]): Record<string, string> => {
+    const def = tokensDefinition()!
+    const keys = [
+      ...def.spend.items.map(i => `spend:${i.id}`), ...def.menu.items.map(i => `menu:${i.id}`), 'allIn', 'crewAllIn',
+      ...Object.entries(def.bet.colours).flatMap(([c, r]) => [`bet:${c}`, ...(r.also ?? []).map((_, i) => `bet:${c}:${i}`)]),
+    ]
+    return Object.fromEntries(keys.filter(k => !can.includes(k)).map(k => [k, NOTHING_ELSE]))
+  }
+  const told = (why: Record<string, string>, more: Record<string, unknown> = {}) => {
+    const l = live() as unknown as { tokens: object; characters: object[] }
+    return { ...l, ...more, tokens: { ...l.tokens, menu: { characterId: 'c1', why } }, characters: [{ ...l.characters[0], gmSets: [prop.id] }] } as unknown as LiveView
+  }
+  const def = tokensDefinition()!
+  const spendOf = (c: string) => def.spend.items.filter(i => i.colour === c)
+  const spendOnly = prop.colours.find(c => !def.bet.colours[c.id] || def.bet.colours[c.id]!.spendOnly)!
+  const open = (label: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${label}: `) }))
+
+  it('lists what one colour does, to spend or to gamble, says why not, and does what is chosen (VTTER-374)', () => {
     const change = vi.fn(async () => true)
-    render(<TokenStacks game={game} table={table(change, live())} />)
-    const stack = screen.getByRole('button', { name: `${second!.label}: 1` })
-    fireEvent.click(stack)
-    expect(screen.getByRole('combobox', { name: `Ash ${bet.label}` })).toHaveValue(second!.id)
-    fireEvent.click(screen.getByRole('button', { name: gain[0]!.label }))
-    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'gain', characterId: 'c1', id: gain[0]!.id } })
+    const free = spendOf(first!.id).find(i => i.action)!
+    render(<TokenStacks game={game} table={table(change, told(only(`spend:${free.id}`)))} />)
+    open(first!.label)
+    const pop = screen.getByRole('group', { name: `${first!.label} ${prop.label.toLowerCase()}` })
+    const spends = within(within(pop).getByRole('group', { name: def.spend.heading })).getAllByRole('button')
+    expect(spends).toHaveLength(spendOf(first!.id).length)
+    expect(spends[0]).toHaveTextContent(free.effect)
+    expect(spends[0]).toBeEnabled()
+    for (const no of spends.slice(1)) { expect(no).toBeDisabled(); expect(no).toHaveTextContent(NOTHING_ELSE) }
+    expect(within(within(pop).getByRole('group', { name: def.bet.heading })).getAllByRole('button')[0]).toHaveTextContent(def.bet.label)
+    // Nothing to give yourself one with.
+    expect(within(pop).queryByRole('button', { name: /^(Raise|Lower)/ })).toBeNull()
+    for (const g of gain) expect(screen.queryByRole('button', { name: g.label })).toBeNull()
+    fireEvent.click(spends[0]!)
+    expect(change).toHaveBeenCalledWith({ tokens: { action: 'use', characterId: 'c1', from: 'spend', id: free.id } })
+    expect(screen.queryByRole('group', { name: def.spend.heading })).toBeNull()
+  })
+
+  it('has nothing to gamble a spend-only colour on', () => {
+    render(<TokenStacks game={game} table={table(undefined, told(only()))} />)
+    open(spendOnly.label)
+    expect(screen.getByRole('group', { name: def.spend.heading })).toBeVisible()
+    expect(screen.queryByRole('group', { name: def.bet.heading })).toBeNull()
+    expect(screen.getByText(def.bet.none!)).toBeVisible()
+  })
+
+  it('aims the fight\'s own action in a fight, and leaves the result to the dice', () => {
+    const change = vi.fn(async () => true)
+    const choose = vi.fn()
+    const own = { entity: 'c1', action: def.allIn.action!, label: def.allIn.label, targets: ['w'], many: false, anyTime: false }
+    const fight = { can: { actions: [own] }, turn: null } as unknown as FightView
+    const show = (why: Record<string, string>) => render(<TokenStacks game={game} table={table(change, told(why))} fight={fight} aiming={{ choose } as never} />)
+    show(only('allIn'))
+    fireEvent.click(screen.getByRole('button', { name: def.allIn.label }))
+    const pop = screen.getByRole('group', { name: def.allIn.label })
+    // The one for everybody is there only while it can be done.
+    expect(within(pop).getAllByRole('button').map(b => b.textContent)).toEqual(['×', expect.stringContaining(def.allIn.label)])
+    for (const word of [...Object.values(def.bet.results), ...Object.values(def.allIn.results)]) expect(within(pop).queryByRole('button', { name: word })).toBeNull()
+    fireEvent.click(within(pop).getAllByRole('button')[1]!)
+    expect(choose).toHaveBeenCalledWith(own, undefined)
+    expect(change).not.toHaveBeenCalled()
+    cleanup()
+    show(only('allIn', 'crewAllIn'))
+    fireEvent.click(screen.getByRole('button', { name: def.allIn.label }))
+    expect(screen.getByRole('button', { name: new RegExp(`^${def.crewAllIn!.label}`) })).toBeEnabled()
+  })
+
+  it('gives the GM\'s own character a count to set', () => {
+    const change = vi.fn(async () => true)
+    const l = told(only())
+    delete (l.characters[0] as { gmSets?: unknown }).gmSets
+    render(<TokenStacks game={game} table={table(change, l)} />)
+    open(second!.label)
     fireEvent.click(screen.getByRole('button', { name: `Raise Ash ${prop.label} ${second!.id}` }))
     expect(change).toHaveBeenLastCalledWith({ character: { id: 'c1', set: { [prop.id]: { [first!.id]: 2, [second!.id]: 2 } } } })
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    expect(stack).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: `${second!.label}: 1` })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('only shows them to someone who can\'t change them', () => {

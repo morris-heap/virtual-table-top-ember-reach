@@ -6,7 +6,7 @@ import { liveDefinition, readLiveDefinition, registerLiveDefinition } from '../s
 import { normalizeCharacter, parseLiveChange, startingState, type CharacterLive } from '../src/live.ts'
 import { parseSheet } from '../src/sheet.ts'
 import {
-  applyTokens, bagLeft, checkPot, drawFrom, earnedTokens, emptyPot, GM_ACTIONS, payment, potFromNumber, potHolds, potPays, readTokens, tokensDefinition, type Counts, type TokenAction, type TokenTable,
+  applyTokens, bagLeft, checkPot, drawFrom, earnedTokens, emptyPot, payment, potFromNumber, potHolds, potPays, readTokens, tokensDefinition, type Counts, type TokenAction, type TokenTable,
 } from '../src/tokens.ts'
 import { applyWriteBack, isEmpty, writeBackOf } from '../src/write-back.ts'
 
@@ -296,7 +296,6 @@ describe('Emberreach’s tokens', () => {
     const read = (tokens: object) => parseLiveChange({ rev: 1, tokens: { ...tokens, pot: 99, ownerId: 'x' } })
     for (const tokens of [{ action: 'award' }, { action: 'award', characterId: A }, { action: 'potGain', id: 'draw' }, { action: 'potSpend', id: 'peril' }, { action: 'crewAllIn', characterId: A, result: 'won' }]) {
       expect(read(tokens)).toEqual({ rev: 1, kind: 'tokens', tokens })
-      expect(GM_ACTIONS).toContain(tokens.action)
     }
   })
 })

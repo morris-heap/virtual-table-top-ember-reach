@@ -82,6 +82,43 @@ describe('the Grid button (VTTER-346)', () => {
   })
 })
 
+describe('the grid over what is on the map (VTTER-374)', () => {
+  it('is drawn after the walls and doors, and before the tokens', () => {
+    // The colour of each stroke: jsdom has no canvas, so this one only notes the order.
+    const drawn: string[] = []
+    const own: Record<string, unknown> = {}
+    const none = () => ({ addColorStop: () => {}, width: 0, setTransform: () => {} })
+    const ctx = new Proxy(own, {
+      get: (t, key: string) => t[key] ?? (key === 'stroke' ? () => drawn.push(String(own.strokeStyle)) : none),
+      set: (t, key: string, value) => { t[key] = value; return true },
+    })
+    const was = HTMLCanvasElement.prototype.getContext
+    vi.stubGlobal('Path2D', class { constructor() { return new Proxy(this, { get: () => () => {} }) } })
+    HTMLCanvasElement.prototype.getContext = (() => ctx) as unknown as HTMLCanvasElement['getContext']
+    const strokes = (showGrid: boolean) => {
+      drawn.length = 0
+      const map = newMap('Walled', 'small')
+      map.objects.push({ id: 'w', kind: 'route', type: 'wall', line: 'edge', at: [310, 8] } as never)
+      render(<MapCanvas map={map} mapId="m1" showGrid={showGrid} paint={paintOf(map)} selectedId={null} edgeTarget={false} tool="select"
+        onStroke={() => {}} onStrokeEnd={() => {}} onPick={() => {}} tokens={[{ id: 'a', hex: 0, label: 'AA', colour: '#123', square: true }]} />)
+      cleanup()
+      // The token's rim is the last of it.
+      expect(drawn.at(-1)).toBe('#fff')
+      return drawn.slice(0, -1)
+    }
+    try {
+      const [plain, gridded] = [strokes(false), strokes(true)]
+      expect(gridded.length).toBeGreaterThan(plain.length)
+      // Everything there was without it, the wall among it, and only then the grid.
+      expect(plain.length).toBeGreaterThan(0)
+      expect(gridded.slice(0, plain.length)).toEqual(plain)
+    } finally {
+      HTMLCanvasElement.prototype.getContext = was
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('the arrow to whoever an action was aimed at (VTTER-240)', () => {
   /** The rings drawn: jsdom has no canvas, so this one notes each arc and does nothing else. */
   function arcs(aimed?: string[]) {

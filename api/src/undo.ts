@@ -135,7 +135,7 @@ export function keepUndo(before: LiveState, after: LiveState, what: { n: number;
   }
   if (starts) return withUndo(after, [entry])
   const waits = after.fight?.pending !== undefined
-  if (before.fight?.pending && ['answer', 'roll', 'throw', 'cancel'].includes(what.fight ?? '')) {
+  if (before.fight?.pending && ['answer', 'roll', 'agree', 'throw', 'cancel'].includes(what.fight ?? '')) {
     // Part of the action that waited, so they go back together, with whatever was done meanwhile.
     const at = list.findLastIndex(e => e.open)
     if (at < 0) return forgetUndo(after)

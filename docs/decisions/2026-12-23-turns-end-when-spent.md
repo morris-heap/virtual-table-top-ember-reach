@@ -22,6 +22,7 @@ target. Cameron approved the design on 2026-12-23. Points 3 to 6 are choices mad
 7. **The page works nothing out.** What each option costs, whom it reaches and what is left come from the API's view, for whoever may take
    the turn and nobody else.
 8. **During a turn your cards and tokens are put away**, one press from the strip. The GM style is in the Table panel, not the top row.
+   *Amended 2026-12-29 ([VTTER-374](2026-12-29-one-turn-bar.md)):* they stay in view, in the same bar as the turn, which has an End turn button.
 
 **Why:**
 - With every action listed at once, a player couldn't see what their move was.

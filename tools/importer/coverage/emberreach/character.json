@@ -849,7 +849,7 @@
               "Taunt": {
                 "calling": "Anchor",
                 "cost": "Action · 1 Ember",
-                "text": "One foe must target you on its next turn or take a Peril on every attack."
+                "text": "Every foe within Near must target you on its next turn or take a Peril on every attack."
               },
               "Shield Wall": {
                 "calling": "Anchor",

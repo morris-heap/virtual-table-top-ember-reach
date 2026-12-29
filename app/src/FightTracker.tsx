@@ -100,7 +100,7 @@ function StartFight({ gameSet, setup, send, busy }: { gameSet: string; setup: Fi
 }
 
 /** The round, whose turn it is and who the table is waiting for, then a card for each turn to come (TurnBar.tsx). */
-export function FightBar({ add, ...props }: TurnBarProps & { /** The GM's button that adds fighters (VTTER-353). */ add?: ReactNode }) {
+export function FightBar({ add, pot, ...props }: TurnBarProps & { /** What the table reads beside the turns (VTTER-374). */ pot?: ReactNode; /** The GM's button that adds fighters (VTTER-353). */ add?: ReactNode }) {
   const { view } = props
   const play = view.playing.at(-1)
   return (
@@ -117,6 +117,7 @@ export function FightBar({ add, ...props }: TurnBarProps & { /** The GM's button
         {view.waiting?.kind === 'other' && <span role="status">{view.waiting.text}</span>}
       </div>
       <TurnBar {...props} />
+      {pot}
       {add}
     </div>
   )
@@ -150,6 +151,16 @@ export function Asked({ view, busy, send }: Part) {
           <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'answer', value: STAY })}>Leave {w.entity} there</button>
         </p>
       )}
+      {w.kind === 'agree' && (
+        <>
+          <p>{w.text}</p>
+          <div className="fight-buttons" role="group" aria-label="Answer">
+            <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'agree', yes: true })}>{w.yes}</button>
+            <button type="button" className="btn ghost" disabled={busy} onClick={() => send({ do: 'agree', yes: false })}>{w.no}</button>
+          </div>
+        </>
+      )}
+      {w.kind === 'other' && !w.roll && !view.can.actions.length && <p>{w.text}.</p>}
       {w.kind === 'throw' && <p>Throw your dice on the stage.</p>}
       {w.kind === 'other' && w.roll && (
         <p>{w.text} <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'throw' })}>Roll for them</button></p>
@@ -170,7 +181,10 @@ export function Asked({ view, busy, send }: Part) {
   )
 }
 
-const opens = ({ can }: FightView) => can.begin.length > 0 || can.bonus.length > 0 || can.extra.length > 0 || can.joker.length > 0 || can.finish || can.endRound || can.endTurn
+/** A turn's own strip has the button that ends it (TurnStrip.tsx). */
+const endsHere = ({ can, turn }: FightView) => can.endTurn && !(turn && can.stop)
+
+const opens = ({ can, ...view }: FightView) => can.begin.length > 0 || can.bonus.length > 0 || can.extra.length > 0 || can.joker.length > 0 || can.finish || can.endRound || endsHere({ can, ...view })
 
 /** The buttons that set a turn going, move the round on, or play a card that is nobody's turn. */
 export function Openers({ view, busy, send }: Part) {
@@ -194,7 +208,7 @@ export function Openers({ view, busy, send }: Part) {
         <button key={`extra-${x.hand}`} type="button" className="btn" disabled={busy} onClick={() => send({ do: 'extra', hand: x.hand })}>{x.text}</button>
       ))}
       {can.endRound && <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'endRound' })}>{can.extra.length ? 'Pass, and start the next round' : 'End the round'}</button>}
-      {can.endTurn && <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'endTurn' })}>{view.turn ? 'Done' : 'End the turn'}</button>}
+      {endsHere(view) && <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'endTurn' })}>{view.turn ? 'Done' : 'End the turn'}</button>}
       {can.joker.flatMap(x => x.targets.map(t => (
         <button key={`joker-${x.hand}-${t}`} type="button" className="chip" disabled={busy} onClick={() => send({ do: 'joker', hand: x.hand, target: t })}>
           {view.labels.joker} on {name(t)}
@@ -221,11 +235,14 @@ export function FightMoves({ view, table, byHand = false, aim, listed = true }: 
   const name = nameIn(view)
   const { can, waiting: w } = view
   const asked = listed && asks(view)
+  // Chosen somewhere else, such as from a token, so who it is aimed at is asked here.
+  const elsewhere = aiming.action && !can.actions.includes(aiming.action) ? aiming.action : null
   const offered = !view.over && !w && ((listed && opens(view)) || can.actions.length > 0)
   // With nothing asked or offered it takes no room beside the cards.
-  if (!asked && !offered) return null
+  if (!asked && !offered && !elsewhere) return null
   return (
     <div className="fight">
+      {elsewhere && !w && <AimList action={elsewhere} name={name} busy={busy} aiming={aiming} />}
       {asked && <Asked view={view} busy={busy} send={send} />}
       {offered && (
         <div className="fight-turn">

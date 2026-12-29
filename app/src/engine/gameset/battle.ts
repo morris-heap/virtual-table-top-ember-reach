@@ -387,16 +387,27 @@ function failing(run: Run, tests: Formula[], ctx: Ctx, told: ReadonlyMap<string,
  * when it fails. An action held back by any other test is left out: it isn't theirs, or what it asks isn't theirs to know.
  */
 export function refusals(engine: Engine, state: BattleState, space: Space, entity: string, known: readonly { when: string; why: string }[]): Refusal[] {
+  // A turn held to one kind of action has nothing else to offer, whatever would allow it.
+  if (state.turn.active !== entity || state.turn.only) return []
+  return refused(engine, state, space, entity, known, (action) => action.timing === undefined || action.timing === 'own-turn')
+}
+
+/** Why an Entity can't take these actions now, whatever their timing and whoever's turn it is (VTTER-374). One it can take, or that isn't its own, is left out. */
+export function refusalsOf(engine: Engine, state: BattleState, space: Space, entity: string, known: readonly { when: string; why: string }[], names: readonly string[]): Refusal[] {
+  return refused(engine, state, space, entity, known, (_, name) => names.includes(name))
+}
+
+function refused(engine: Engine, state: BattleState, space: Space, entity: string, known: readonly { when: string; why: string }[],
+  asked: (action: Engine['actions'][string], name: string) => boolean): Refusal[] {
   const run = new Run(engine, state, space, () => { throw new RuleError('Offers roll no dice') })
   const s = run.state
   const self = run.entity(entity)
-  // A turn held to one kind of action has nothing else to offer, whatever would allow it.
-  if (s.over || !self.inPlay || s.turn.active !== entity || s.turn.only) return []
+  if (s.over || !self.inPlay) return []
   const told = new Map(known.map(({ when, why }) => [partKey(engine.formula(when)), why]))
   const offered = new Set(offersIn(run, entity).map((o) => limitKey(entity, o.action, o.row)))
   const out: Refusal[] = []
   for (const [name, action] of Object.entries(engine.actions)) {
-    if (action.timing !== undefined && action.timing !== 'own-turn') continue
+    if (!asked(action, name)) continue
     const parts = action.when === undefined ? [] : partsOf(engine.formula(action.when))
     const aimed = readsTarget(action)
     const ofTarget = (f: Formula) => aimed && namesIn(f).names.some((n) => n.split('.')[0] === 'target')

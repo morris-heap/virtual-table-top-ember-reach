@@ -38,6 +38,34 @@ describe('checkTokens', () => {
     expect(problems(change)).toEqual(expect.arrayContaining([expect.stringMatching(message)]))
   })
 
+  /** What each token's menu does (VTTER-374). */
+  const withMenu = (g: Made) => {
+    const t = g.tokens as unknown as { spend: { heading?: string; items: Record<string, unknown>[] }; bet: Record<string, unknown> & { colours: Record<string, Record<string, unknown>> }; allIn: Record<string, unknown> }
+    Object.assign(g, { actions: { lend: {}, dare: {}, everything: {} } })
+    Object.assign(t.spend, { heading: 'Call it in to' })
+    Object.assign(t.spend.items[0]!, { action: 'lend', away: 'Not out here' })
+    t.spend.items.push({ id: 'later', cost: 1, effect: 'Someone owes you', hint: 'You are asked' })
+    Object.assign(t.bet, { heading: 'Wager it on', none: 'Never', away: 'Not out here' })
+    Object.assign(t.bet.colours.brass!, { action: 'dare', also: [{ action: 'dare', label: 'For a friend' }] })
+    Object.assign(t.allIn, { action: 'everything' })
+    t.spend.items.push({ id: 'shed', cost: 1, effect: 'Use the shed', action: 'lend', byTable: true })
+    return t
+  }
+
+  it('takes the words and actions of what each token does', () => {
+    expect(problems((g) => { withMenu(g) })).toEqual([])
+  })
+
+  it.each<[string, (t: ReturnType<typeof withMenu>) => void, RegExp]>([
+    ['a use whose action isn’t there', (t) => { t.spend.items[0]!.action = 'flee' }, /spend\.items\.0\.action: no action "flee"/],
+    ['a bet whose action isn’t there', (t) => { t.bet.colours.brass!.action = 'flee' }, /bet\.colours\.brass\.action: no action "flee"/],
+    ['a way to bet with no label', (t) => { t.bet.colours.brass!.also = [{ action: 'dare' }] }, /also\.0\.label/],
+    ['a reason for a use with no action', (t) => { t.spend.items[1]!.away = 'No' }, /needs an action/],
+    ['a use both barred and left to the table', (t) => { t.spend.items[2]!.away = 'No' }, /not both/],
+  ])('refuses %s', (_, change, message) => {
+    expect(problems((g) => change(withMenu(g)))).toEqual(expect.arrayContaining([expect.stringMatching(message)]))
+  })
+
   /** The pot as tokens, with rules for what it draws, gains and pays. */
   const potOfTokens = (g: Made) => {
     g.character.table.properties[0] = { id: 'trouble', label: 'Trouble', type: 'tokens', colours: [{ id: 'brass' }, { id: 'jade' }] } as never

@@ -67,7 +67,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   has its rules (three layouts: `wide`, `side`, `phone`), and `PlayView` in `GamePage.tsx` fills it. One panel shows at a time, picked by its tab (VTTER-344, [decision](../docs/decisions/2026-12-25-side-panel-tabs.md)); one put away stays mounted and laid out, so it keeps its place. It fills the window and the
   page never scrolls, only panels do. A piece the Game's GameSet doesn't have isn't rendered. Whatever is staged fills `.stage`; with nothing staged, `EmptyStage.tsx` shows the GameSet's logo (VTTER-260).
   Members, invites and Delete Game are at `/games/<id>/settings`, the same page component, so the live connection carries over.
-  Along the bottom, `Hand.tsx` (sleeve and fanned cards) and `TokenStacks.tsx` (VTTER-263) offer only what the API's view allows. A pot
+  Along the bottom, `Hand.tsx` (sleeve and fanned cards) and `TokenStacks.tsx` (VTTER-263) offer only what the API's view allows. What a token can do
+  is on the token (`engine/tokenMenu.ts`), never in the list of actions, and there is no taking one back (VTTER-374, [decision](../docs/decisions/2026-12-29-one-turn-bar.md)). A pot
   of tokens shows to everyone, and only the GM can open it (VTTER-281). A
   rule about what a card may do goes in the table engine, never there. `Card.tsx` draws any deck from the GameSet's ranks, suits and `labels.cards`.
 - **Enemies on the map** (VTTER-305): `MapEnemies.tsx` in the GM panel picks what to add, and `StageMap.tsx` takes the tap that places it. What can
@@ -86,6 +87,7 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   or match fighters to tokens in the app: `tokens` in the view says which is which, and leaves out what this member may not know.
 - **A turn** (VTTER-311): `TurnStrip.tsx` is what is left to spend and what opens for whoever is tapped, over `engine/turnOptions.ts`, which sorts what
   the view's `turn` and `can` say. It shows when the view has a `turn` for this member; a GameSet whose turns end by hand gets `FightMoves`.
+  The hand and tokens are part of the same bar and are never put away (VTTER-374).
   Tapping something left lists all it can go on (`spendList`, VTTER-354). The headings, the lines and why something can't be done come from the API.
 - **Aiming an action** (VTTER-240): `useAim.ts` holds the one pick that the map and the list share, over `engine/aiming.ts`. Who is in range comes from
   the fight view (`targets`, `far`, `unsure`); only an area is worked out here, as a preview, and the API decides.

@@ -61,7 +61,11 @@ const FAST = { css: '.turn-pip:nth-child(2)', name: 'second thing left to spend'
 const LISTED = { css: '.turn-sheet [role="group"] > .turn-option', name: 'first thing in the list' }
 const OWN_TOKEN = { css: '.piece-key li:nth-child(1) .piece-pick', name: 'first token in the list' }
 const PIP = { css: '.turn-pip:last-child', name: 'last thing left to spend' }
-const HOLDS = { css: '.turn-hand', name: 'what you hold' }
+const TOKEN = { css: '.stacks .stack:first-child', name: 'first stack of tokens' }
+const LAST_TOKEN = { css: '.stacks .stack:nth-child(3)', name: 'third stack of tokens' }
+const APART = { css: '.stacks .stack:nth-child(4)', name: 'fourth stack of tokens' }
+const EVERYTHING = { css: '.stacks .all-in', name: 'staking everything' }
+const POT = { css: '.pot-now .stack', name: 'the first of the table\'s own tokens' }
 const FAR_TOKEN = { css: '.piece-key li:nth-child(4) .piece-pick', name: 'fourth token in the list' }
 const NEAR_TOKEN = { css: '.piece-key li:nth-child(2) .piece-pick', name: 'second token in the list' }
 const IN_FIRST = { css: '.saga-group:first-child .saga-open', name: 'adventures of the first Saga' }
@@ -294,8 +298,18 @@ export function screens(ids) {
     add('game-turn-placing-phone', 'game', s.placing, `/games/${s.placing}`, ['player'], { view: PHONE })
     add('game-turn-answering', 'game', s.answering, `/games/${s.answering}`, BOTH)
     add('game-turn-answering-phone', 'game', s.answering, `/games/${s.answering}`, ['player'], { view: PHONE })
-    add('game-turn-hand', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: ['Your hand'] })
-    add('game-turn-hand-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [ACTION, HOLDS] })
+    // The one bar for a turn, the hand and the tokens (VTTER-374): what each colour does, staking everything, and the GM's.
+    for (const [view, on] of [[undefined, ''], [PHONE, '-phone'], [SIDEWAYS, '-sideways']]) {
+      const at = (name, who, click) => add(`game-tokens${name}${on}`, 'game', s.holding, `/games/${s.holding}`, who, { ...(view && { view }), ...(click && { click }) })
+      at('', BOTH)
+      if (on === '-sideways') continue
+      at('-first', ['player'], [TOKEN])
+      at('-last', ['player'], [LAST_TOKEN])
+      at('-apart', ['player'], [APART])
+      at('-everything', ['player'], [EVERYTHING])
+      at('-pot', ['gm'], [POT])
+      add(`game-together${on}`, 'game', s.together, `/games/${s.together}`, BOTH, { ...(view && { view }) })
+    }
     // Each shape that is set down on the map, as it first shows (VTTER-372).
     for (const [shape, name] of Object.entries(s.shapes ?? {})) {
       const click = [ACTION, { css: `.turn-option:has-text("${name}")`, name: `what makes a ${shape}` }]

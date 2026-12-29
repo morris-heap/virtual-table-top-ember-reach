@@ -156,6 +156,9 @@ export function socketAction(data: unknown, rev: number | null): SocketAction {
   return 'none'
 }
 
+/** Whether this member sets the value by hand: what the GameSet leaves to the rules is the GM's alone (VTTER-374). */
+export const maySet = (c: { canEdit: boolean; gmSets?: string[] }, property: string) => c.canEdit && !c.gmSets?.includes(property)
+
 /** How long to wait before reconnecting: 1 s, 2 s, 4 s … up to 30 s. */
 export const reconnectDelay = (attempt: number) => Math.min(1000 * 2 ** attempt, 30_000)
 

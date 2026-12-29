@@ -94,7 +94,7 @@ describe('sessions', () => {
   it('keeps the whole table through a pause, a fight included, and only deals again on resume', async () => {
     const w = world({ status: 'new' })
     await step(w, 'start', 0)
-    await change(w, ANA, 1, { character: { id: ANA_CHARACTER, set: { grit: 2, chips: { white: 0, red: 0, blue: 0 } } } })
+    await change(w, GM, 1, { character: { id: ANA_CHARACTER, set: { grit: 2, chips: { white: 0, red: 0, blue: 0 } } } })
     const cast = (await see(w, GM)).body.fightSetup
     const started = await change(w, GM, 2, { fight: { do: 'start', foes: [{ id: cast.foes[0].id, count: 1 }], setup: Object.fromEntries(cast.setup.map((s: { game: string; options: { id: string }[] }) => [s.game, s.options[0]!.id])) } })
     expect(started.status, started.text).toBe(200)
@@ -147,14 +147,14 @@ describe('sessions', () => {
   it('writes back both stays of a player who leaves and joins again', async () => {
     const w = world()
     const wounds = () => (w.characters.get(`${ANA}/${ANA_CHARACTER}`) as unknown as { wounds: string[] }).wounds
-    await change(w, ANA, 0, { character: { id: ANA_CHARACTER, set: { wounds: ['Might'] } } })
+    await change(w, GM, 0, { character: { id: ANA_CHARACTER, set: { wounds: ['Might'] } } })
     await w.call('DELETE', `/games/${G1}/members/EMBER-BAAA2`, ANA)
     expect(wounds()).toEqual(['Might'])
     w.pointers.set(`${ANA}/${G1}`, GM)
     w.chosen.set(`${ANA}/${G1}`, ANA_CHARACTER)
     w.games.set(G1, { ...w.games.get(G1)!, memberIds: [GM, BEN, ANA] })
     const rev = (await see(w)).body.rev
-    expect((await change(w, ANA, rev, { character: { id: ANA_CHARACTER, set: { wounds: ['Might', 'Grace'] } } })).status).toBe(200)
+    expect((await change(w, GM, rev, { character: { id: ANA_CHARACTER, set: { wounds: ['Might', 'Grace'] } } })).status).toBe(200)
     await step(w, 'end', rev + 1)
     expect(wounds()).toEqual(['Might', 'Grace'])
   })

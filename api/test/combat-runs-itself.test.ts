@@ -137,7 +137,7 @@ describe('the GM ends a fight whenever they like', () => {
     const t = table()
     await t.fight(START)
     const { n } = (await t.fight(END)).ended
-    expect((await t.send({ character: { id: ANA_CHARACTER, set: { grit: 2 } } }, ANA)).ended.n).toBe(n)
+    expect((await t.send({ character: { id: ANA_CHARACTER, set: { grit: 2 } } }, GM)).ended.n).toBe(n)
     expect(await t.send({ dice: { throw: { d6: 1 } } })).toHaveProperty('ended')
     expect(await t.send({ scene: { do: 'open', title: 'Down the well', end: false } })).not.toHaveProperty('ended')
     await t.fight(START)

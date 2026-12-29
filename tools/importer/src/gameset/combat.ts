@@ -218,6 +218,11 @@ export interface CombatDef {
   /** Actions only whoever runs the table may set off, for anyone. */
   gmActions?: string[]
   /**
+   * Actions that take from everyone on a Side (VTTER-374): every other player with a character in the fight is asked first, in these
+   * words, with {who} and {target} in them. Nothing happens until all of them agree.
+   */
+  agree?: Record<string, { ask: string; yes: string; no: string }>
+  /**
    * Any-time actions that can be taken once an attack is made and before its target rolls, for that target (VTTER-359): each with
    * the actions it answers. Only counts while `targetRolls` has the target roll.
    */
@@ -275,7 +280,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   const list = (v: unknown, at: string): unknown[] => (Array.isArray(v) ? v : (say(at, 'is a list'), []))
   const text = (v: unknown, at: string) => { if (typeof v !== 'string' || !v) say(at, 'is text') }
 
-  keys('', file, ['sides', 'characters', 'foes', 'allies', 'aims', 'turns', 'arrivals', 'byItself', 'mirror', 'table', 'bag', 'pot', 'apart', 'once', 'gmActions', 'answers', 'setup', 'byHand', 'correct', 'practice', 'targetRolls', 'show', 'labels'])
+  keys('', file, ['sides', 'characters', 'foes', 'allies', 'aims', 'turns', 'arrivals', 'byItself', 'mirror', 'table', 'bag', 'pot', 'apart', 'once', 'gmActions', 'agree', 'answers', 'setup', 'byHand', 'correct', 'practice', 'targetRolls', 'show', 'labels'])
   const version = isObject(context.version) ? context.version : {}
   const tables = (isObject(version.tables) ? version.tables : {}) as Record<string, Obj>
   const gameProps = (isObject(version.properties) ? version.properties : {}) as Obj
@@ -432,6 +437,14 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   }
   if (file.gmActions !== undefined) {
     for (const name of list(file.gmActions, 'gmActions')) action(name, 'gmActions')
+  }
+  if (file.agree !== undefined) {
+    for (const [name, raw] of Object.entries(object(file.agree, 'agree'))) {
+      action(name, `agree.${name}`)
+      const words = object(raw, `agree.${name}`, ['ask', 'yes', 'no'])
+      for (const k of ['ask', 'yes', 'no']) text(words[k], `agree.${name}.${k}`)
+      if (Array.isArray(file.gmActions) && file.gmActions.includes(name)) say(`agree.${name}`, 'is only the GM\'s, so nobody else can ask for it')
+    }
   }
   if (file.answers !== undefined) {
     for (const [name, answered] of Object.entries(object(file.answers, 'answers'))) {

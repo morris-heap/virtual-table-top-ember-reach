@@ -139,6 +139,28 @@ describe('undoing a fight, action by action', () => {
     await t.until(v => v.fight === null)
   }, 60_000)
 
+  it('gives everyone their chips back from a crew all in, and drops one nobody has agreed to (VTTER-374)', async () => {
+    const t = table()
+    for (const id of [ANA_CHARACTER, BEN_CHARACTER]) await t.send({ character: { id, set: { chips: { ...pile(3, 0), mythic: 0 } } } })
+    await t.fight(START)
+    await t.until(v => [ANA_CHARACTER, BEN_CHARACTER].includes(v.fight.active) && !v.fight.waiting)
+    const before = t.state()
+    const own = before.fight!.state.turn.active!
+    const [who, other] = own === ANA_CHARACTER ? [ANA, BEN] : [BEN, ANA]
+    const crew = { do: 'act', entity: own, action: 'crew-all-in', target: 'pocketwarden' }
+    for (const id of [ANA_CHARACTER, BEN_CHARACTER]) await t.send({ character: { id, set: { chips: { ...pile(3, 0), mythic: 0 } } } })
+    const ready = t.state()
+    await t.fight(crew, who)
+    await t.fight({ do: 'agree', yes: false }, other)
+    expect(played(t.state())).toEqual(played(ready))
+    expect(t.state().undo).toEqual(ready.undo)
+    await t.fight(crew, who)
+    await t.fight({ do: 'agree', yes: true }, other)
+    expect(played(t.state()).characters).not.toEqual(played(ready).characters)
+    await t.undo()
+    expect(played(t.state())).toEqual(played(ready))
+  })
+
   it('takes back a whole action with its answer, and one that still waits', async () => {
     const t = table()
     await t.fight(START)

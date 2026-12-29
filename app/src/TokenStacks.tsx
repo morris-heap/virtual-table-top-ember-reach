@@ -1,13 +1,15 @@
-// The tokens your character holds, as a stack for each colour beside your hand (VTTER-263), and the pot beside them
-// (VTTER-280), a stack for each colour that everyone sees where the pot holds tokens (VTTER-281), where the Game's GameSet has token rules. Colours, words, the most you may hold and the actions all come from those rules (tokens.json).
-import { useId, useRef, useState } from 'react'
+// The tokens your character holds, as a stack for each colour beside your hand (VTTER-263), and the pot (VTTER-280), a stack for each
+// colour that everyone sees where the pot holds tokens (VTTER-281), where the Game's GameSet has token rules. Colours, words, the most you may hold and the actions all come from those rules (tokens.json).
+import { Fragment, useId, useRef, useState } from 'react'
 import { tokensDefinition } from '../../api/src/tokens.ts'
-import type { Game } from './api/types.ts'
-import { canTakeToken, myLiveCharacter, stepTokens, tokenCount, tokensOf, tokenWorth } from './engine/live.ts'
+import type { FightView, Game } from './api/types.ts'
+import { canTakeToken, maySet, myLiveCharacter, stepTokens, tokenCount, tokensOf, tokenWorth } from './engine/live.ts'
 import { heldTogether, potOf } from './engine/others.ts'
+import { allInOptions, tokenOptions, type TokenOption } from './engine/tokenMenu.ts'
 import { Step } from './LiveTable.tsx'
 import { tint } from './tint.ts'
-import { ActionList, PotActions } from './TokenActions.tsx'
+import { PotActions } from './TokenActions.tsx'
+import type { Aiming } from './useAim.ts'
 import { holdsFocus, useDismiss } from './useDismiss.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
@@ -31,6 +33,10 @@ const Discs = ({ n }: { n: number }) => (
   </span>
 )
 
+/**
+ * What everyone holds together and the pot, on the bar across the top where the whole table reads them (VTTER-374). The GM taps a
+ * stack to do something with it.
+ */
 export function PotStack({ game, table }: { game: Game; table: Live }) {
   const pot = potOf(table.live)
   const [picked, setPicked] = useState<string | null>(null)
@@ -49,20 +55,22 @@ export function PotStack({ game, table }: { game: Game; table: Live }) {
   const open = edit ? stacks.find(s => s.id === picked) : undefined
   const names = new Map(game.members.filter(m => m.character).map(m => [m.character!.id, m.character!.name]))
   const step = (s: (typeof stacks)[number], n: number) => (held ? stepTokens(held, s.id, n > s.n ? 1 : -1) : n)
+  const face = (s: (typeof stacks)[number]) => <><Discs n={s.n} />{edit && <b aria-hidden="true">{s.n}</b>}</>
   return (
-    <div ref={area} className="stacks pot" role="group" aria-label={edit ? `Your ${label}` : label} onKeyDown={onKeyDown}>
-      <span className="tray-label">{all && <>{all.label} <b>{all.n}</b> · </>}{label}{all && <> <b>{pot.total}</b></>}</span>
+    <div ref={area} className="pot pot-now" role="group" aria-label={edit ? `Your ${label}` : label} onKeyDown={onKeyDown}>
+      <span className="tray-label">{all && <>{all.label} <b>{all.n}</b> · </>}{label} <b>{pot.total}</b></span>
       <div className="stack-row">
-        {stacks.map(s => (
-          <button
-            key={s.id} ref={el => { buttons.current[s.id] = el }} type="button" className="stack" style={held && tint(s)} disabled={!edit}
-            aria-label={`${s.label}: ${s.n}`} aria-expanded={open?.id === s.id} aria-controls={open?.id === s.id ? `${id}-pop` : undefined}
-            onClick={() => setPicked(picked === s.id ? null : s.id)}
-          >
-            <Discs n={s.n} />
-            <span aria-hidden="true"><b>{s.n}</b>{held && ` ${s.label}`}</span>
-          </button>
-        ))}
+        {stacks.map(s => (edit
+          ? (
+            <button
+              key={s.id} ref={el => { buttons.current[s.id] = el }} type="button" className="stack" style={held && tint(s)}
+              aria-label={`${s.label}: ${s.n}`} aria-expanded={open?.id === s.id} aria-controls={open?.id === s.id ? `${id}-pop` : undefined}
+              onClick={() => setPicked(picked === s.id ? null : s.id)}
+            >
+              {face(s)}
+            </button>
+          )
+          : held && s.n > 0 && <span key={s.id} className="stack" style={tint(s)} role="img" aria-label={`${s.label}: ${s.n}`}>{face(s)}</span>))}
       </div>
       {open && (
         <div id={`${id}-pop`} className="tray-pop token-actions" role="group" aria-label={`${label} actions`}>
@@ -82,21 +90,69 @@ export function PotStack({ game, table }: { game: Game; table: Live }) {
   )
 }
 
-export function TokenStacks({ game, table }: { game: Game; table: Live }) {
+/** What is open: one colour's uses, or the ways to stake everything. */
+const EVERYTHING = '*'
+
+/**
+ * Your tokens (VTTER-374): tap a stack for everything that colour does, now or not and why. Choosing one does it: in a fight it is
+ * aimed and the dice decide, and anywhere else its effect is applied at once. Only the GM, playing a character too, may set a count.
+ */
+export function TokenStacks({ game, table, fight = null, aiming }: { game: Game; table: Live; fight?: FightView | null; aiming?: Aiming }) {
   const mine = useMine(game, table)
   const [picked, setPicked] = useState<string | null>(null)
+  /** The use that asks something first, by its key. */
+  const [asking, setAsking] = useState<string | null>(null)
   const area = useRef<HTMLDivElement>(null)
   const buttons = useRef<Record<string, HTMLButtonElement | null>>({})
   const id = useId()
   const close = () => {
+    setAsking(null)
     if (picked && holdsFocus(area.current)) buttons.current[picked]?.focus({ preventScroll: true })
     setPicked(null)
   }
   const onKeyDown = useDismiss(area, picked !== null, close)
   if (!mine) return null
   const { def, prop, live, row, name, held, max, colours } = mine
-  const open = row.canEdit ? colours.find(c => c.id === picked) : undefined
-  const count = (colour: string) => held[colour] ?? 0
+  const colour = row.canEdit ? colours.find(c => c.id === picked) : undefined
+  const everything = row.canEdit && picked === EVERYTHING
+  const count = (c: string) => held[c] ?? 0
+  const { menu } = live.tokens ?? {}
+  const why = menu?.characterId === row.characterId ? menu.why : undefined
+  const ways = menu?.characterId === row.characterId ? menu.ways : undefined
+  const uses = colour && tokenOptions(def, colour.id, held, why)
+  const canSet = maySet(row, prop.id)
+  // The one on the next roll is out of the hand, so its stack says where it went.
+  const staked = fight?.turn?.entity === row.characterId ? fight.turn.beside?.options.find(o => o.on)?.is : undefined
+  const actionOf = (action: string | undefined) => fight?.can.actions.find(a => a.entity === row.characterId && a.action === action)
+  const take = (o: Pick<TokenOption, 'action' | 'use'>, answers?: string[]) => {
+    close()
+    const a = actionOf(o.action)
+    if (a && aiming) aiming.choose(a, !a.area && !a.far?.length && a.targets?.length === 1 && a.targets[0] === row.characterId ? row.characterId : undefined)
+    else if (o.use) void table.change({ tokens: { action: 'use', characterId: row.characterId, ...o.use, ...(answers ? { answers } : {}) } })
+  }
+  const line = (o: TokenOption) => {
+    const asks = o.why === undefined && !actionOf(o.action) ? ways?.[o.key] : undefined
+    return (
+      <Fragment key={o.key}>
+        <button type="button" className="turn-option" aria-expanded={asks && asking === o.key} disabled={table.busy || o.why !== undefined} onClick={() => (asks ? setAsking(asking === o.key ? null : o.key) : take(o))}>
+          <span><b>{o.label}</b>{(o.why ?? o.about) && <small>{o.why ?? o.about}</small>}</span>
+        </button>
+        {asks && asking === o.key && (
+          <div className="fight-buttons token-ways" role="group" aria-label={`${o.label}: which`}>
+            {asks.map(a => <button key={a.join()} type="button" className="chip" disabled={table.busy} onClick={() => take(o, a)}>{a.join(', ')}</button>)}
+          </div>
+        )}
+      </Fragment>
+    )
+  }
+  const list = (title: string, options: TokenOption[]) => options.length > 0 && (
+    <div role="group" aria-label={title}><h3 className="turn-group">{title}</h3>{options.map(line)}</div>
+  )
+  const toggle = (what: string) => ({
+    ref: (el: HTMLButtonElement | null) => { buttons.current[what] = el }, type: 'button' as const, disabled: !row.canEdit,
+    'aria-expanded': picked === what && row.canEdit, 'aria-controls': picked === what && row.canEdit ? `${id}-pop` : undefined,
+    onClick: () => setPicked(picked === what ? null : what),
+  })
   return (
     <div ref={area} className="stacks" role="group" aria-label={`Your ${prop.label.toLowerCase()}`} onKeyDown={onKeyDown}>
       <span className="tray-label">
@@ -105,28 +161,31 @@ export function TokenStacks({ game, table }: { game: Game; table: Live }) {
       </span>
       <div className="stack-row">
         {colours.map(c => (
-          <button
-            key={c.id} ref={el => { buttons.current[c.id] = el }} type="button" className="stack" style={tint(c)} disabled={!row.canEdit}
-            aria-label={`${c.label}: ${count(c.id)}`} aria-expanded={open?.id === c.id} aria-controls={open?.id === c.id ? `${id}-pop` : undefined}
-            onClick={() => setPicked(picked === c.id ? null : c.id)}
-          >
+          <button key={c.id} {...toggle(c.id)} className={`stack${staked === c.id ? ' staked' : ''}`} style={tint(c)} aria-label={`${c.label}: ${count(c.id)}${staked === c.id ? ', and one on your roll' : ''}`}>
             <Discs n={count(c.id)} />
             <span aria-hidden="true"><b>{count(c.id)}</b> {c.label}</span>
           </button>
         ))}
+        <button {...toggle(EVERYTHING)} className="btn all-in">{def.allIn.label}</button>
       </div>
-      {open && (
-        <div id={`${id}-pop`} className="tray-pop token-actions" role="group" aria-label={`${open.label} ${prop.label.toLowerCase()}`}>
+      {(uses || everything) && (
+        <div id={`${id}-pop`} className="tray-pop token-menu" role="group" aria-label={colour ? `${colour.label} ${prop.label.toLowerCase()}` : def.allIn.label}>
           <p className="pop-head">
-            <b>{open.label}</b>
-            <Step
-              label={`${name} ${prop.label} ${open.id}`} value={count(open.id)} canLower={count(open.id) > 0} editable
-              canRaise={canTakeToken(prop, row, open.id, live.characters, live.tokens?.apart)}
-              onChange={n => void table.change({ character: { id: row.characterId, set: { [prop.id]: stepTokens(held, open.id, n > count(open.id) ? 1 : -1) } } })}
-            />
+            <b>{colour?.label ?? def.allIn.label}</b>
+            {colour && canSet && (
+              <Step
+                label={`${name} ${prop.label} ${colour.id}`} value={count(colour.id)} canLower={count(colour.id) > 0} editable
+                canRaise={canTakeToken(prop, row, colour.id, live.characters, live.tokens?.apart)}
+                onChange={n => void table.change({ character: { id: row.characterId, set: { [prop.id]: stepTokens(held, colour.id, n > count(colour.id) ? 1 : -1) } } })}
+              />
+            )}
             <button type="button" className="pop-close" aria-label="Close" onClick={close}>×</button>
           </p>
-          <ActionList key={open.id} from={open.id} def={def} character={row} name={name} busy={table.busy} act={a => void table.change({ tokens: a })} />
+          {uses?.pays && <p className="muted">You have none, so {uses.pays.toLowerCase()} pays for it.</p>}
+          {uses && colour && list(colour.id === prop.apart?.id ? def.menu.heading ?? def.menu.label : def.spend.heading ?? def.spend.label, uses.spend)}
+          {uses && list(def.bet.heading ?? def.bet.label, uses.gamble)}
+          {uses?.never && <p className="muted">{uses.never}</p>}
+          {everything && allInOptions(def, why).map(line)}
         </div>
       )}
     </div>
@@ -144,24 +203,6 @@ export function TokenPeek({ game, table }: { game: Game; table: Live }) {
       <span className="sr-only">{prop.label}: {tokenCount(prop, held)}</span>
       <span className="discs" aria-hidden="true">{some.length ? some.map(c => <i key={c.id} style={tint(c)} />) : <i className="none" />}</span>
       <b aria-hidden="true">{tokenCount(prop, held)}</b>
-    </span>
-  )
-}
-
-/** The pot, small, for the closed hand on a small screen. Beside what everyone holds together, both are named, so neither is taken for the other. */
-export function PotPeek({ table }: { table: Live }) {
-  const pot = potOf(table.live)
-  if (!pot) return null
-  const some = pot.stacks.filter(s => s.n > 0)
-  const all = heldTogether(table.live)
-  return (
-    <span className="peek-tokens pot">
-      {all && <span className="peek-total">{all.label} <b>{all.n}</b><span aria-hidden="true"> · {pot.prop.label} <b>{pot.total}</b></span></span>}
-      <span className="sr-only">
-        {pot.prop.label}: {pot.held ? some.map(s => `${s.n} ${s.label.toLowerCase()}`).join(', ') || 'none' : pot.total}
-      </span>
-      {!all && <span className="discs" aria-hidden="true">{some.length ? some.map(s => <i key={s.id} style={pot.held && tint(s)} />) : <i className="none" />}</span>}
-      {!all && <b aria-hidden="true">{pot.total}</b>}
     </span>
   )
 }

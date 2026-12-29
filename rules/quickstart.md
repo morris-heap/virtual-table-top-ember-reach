@@ -1,4 +1,4 @@
-# Emberreach — Quickstart (v0.50)
+# Emberreach — Quickstart (v0.51)
 
 > For someone who has never played. It teaches what a first session needs and leaves the rest to the core rules, which win
 > where the two differ. `app/src/engine/quickstart.test.ts` holds its numbers to the GameSet.
@@ -160,7 +160,7 @@ burns. The two talents are a good first pair. The other choices are in core rule
 - **Kit:** sword, shield, plate armor (a Peril on Stealth, climbing and swimming)
 - **Bulwark** (Reaction): when an ally within reach is attacked, you take the hit instead. Roll your own dodge with a
   Plunder.
-- **Taunt** (Action, 1 Ember): one foe must target you on its next turn, or take a Peril on every attack.
+- **Taunt** (Action, 1 Ember): every foe within Near must target you on its next turn, or take a Peril on every attack.
 - **Shield Wall:** allies adjacent to you get +1 Dodge.
 
 #### Reachblade

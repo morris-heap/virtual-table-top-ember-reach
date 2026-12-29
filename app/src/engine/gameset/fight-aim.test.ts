@@ -136,6 +136,20 @@ describe('areas in a fight', () => {
     expect(offered(fight, stood, 'cinderfan')).toMatchObject({ rangeName: 'Near (10 ft)', area: { kind: 'cone', angle: 60, reach: 'near' } })
   })
 
+  it('taunts every foe out to Near at once, for one cost and with nobody picked (VTTER-374)', () => {
+    const fight = fightOf('Bram Ashguard')
+    const near = band('near').max
+    const stood = field({ 'raider-1': north(1), 'raider-2': at(10, 15 + near), 'raider-3': north(near + 1) })
+    const offer = offered(fight, stood, 'taunt')
+    expect(offer).toMatchObject({ area: { kind: 'around', reach: 'near' } })
+    const taunt = go(fight, { do: 'act', entity: 'me', action: 'taunt' }, stood)
+    const had = (f: Fight, value: string) => Number(read(fightEngine(rules, f), f.state, openSpace, 'me', value))
+    for (const value of ['actions', 'ember']) expect(had(taunt, value), value).toBe(had(fight, value) - 1)
+    const taunted = taunt.state.entities.filter((e) => e.conditions.some((c) => c.name === 'taunted')).map((e) => e.id)
+    expect(taunted).toEqual(['raider-1', 'raider-2'])
+    expect(() => go(fight, { do: 'act', entity: 'me', action: 'taunt' } as FightRequest, field({ 'raider-1': north(near + 1), 'raider-2': north(5), 'raider-3': north(6) }))).toThrow()
+  })
+
   it('raises a wall from the hex picked, in the way picked, whatever cells a request says', () => {
     const fight = caster()
     fight.state.entities[0]!.values.spells = ['reachglass', 'hearthline']
