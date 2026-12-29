@@ -179,7 +179,7 @@ describe('Threadweave', () => {
     expect(has(emit(state, 'end-of-turn', 'foe1'), 'foe1', 'rooted')).toBe(false)
   })
 
-  it('Snare Net: a Strong success Stokes one chip, and a Natural 1 feeds Dread one', () => {
+  it('Snare Net: a Strong success draws one chip, and a Natural 1 feeds Dread one', () => {
     const net = (dice: Dice) => take(fight({}, [{}, {}]), 'snare-net', { targets: ['foe1', 'foe2'], dice })
     expect(value(net([d20(DEFENSE, 5)]), 'hero', 'white')).toBe(1)
     const flop = net([[1, 20]])

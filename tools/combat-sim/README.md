@@ -6,7 +6,7 @@ and reports hit rates, fight length, damage taken, Wounds, cards, combos, chips 
 adventures with one party, so damage, Ember, chips and Dread carry from scene to scene. Use it to check a balance
 change before a playtest.
 
-It models core rules **v0.35** and GM guide v0.12 (the default), and keeps **v0.32**, **v0.31**'s foe groups and **v0.30**
+It models the chips of core rules **v0.49** and GM guide v0.19 (the default), and keeps **v0.35**, **v0.32**, **v0.31**'s foe groups and **v0.30**
 as variants to compare against. A test checks that the v0.30 path still plays exactly as it did
 ([test/fingerprint.ts](test/fingerprint.ts)).
 
@@ -17,6 +17,7 @@ that touch it, `data/bestiary.json` or `playtest/v0.32/` ([combat-sim.yml](../..
 cd tools/combat-sim
 npm test
 npm run sim
+npm run sim -- --spends guard --whites spend --gambles all
 npm run sim -- --party lark,odda,mako,nim --bets every --runs 5000 --out results/my-run.md
 npm run sim -- --custom "gmStyle=dice,combos=false"
 npm run sim -- --variants v0.32 --foes "pocketwarden.grit=120,pocketwarden.damage=2d8+3" --encounters boss
@@ -33,7 +34,7 @@ npm run sim -- --help
 | [encounters.json](encounters.json) | Fights by foe id, with each group's Wits: *The Pocketwarden*'s four fights ([GM guide §5](../../rules/gm-guide.md)) and a Standard raider fight. Adventures: *The Pocketwarden* talking the Grubbins round, and fighting them |
 | [src/rules.ts](src/rules.ts) | Dice, rule variants, attack and dodge results, both GM styles, foe damage dice, the die ladder (core rules §2.1, §6.4, §6.5; GM guide §2.2) |
 | [src/deck.ts](src/deck.ts) | The Ember deck and hand sizes (§6.1) |
-| [src/chips.ts](src/chips.ts) | Chips: the bag, the cap, Stoke, Flare, bets and let it ride (§6.7) |
+| [src/chips.ts](src/chips.ts) | Chips: the bag, the cap, drawing, spending, gambling and all in (§6.7) |
 | [src/sim.ts](src/sim.ts) | One fight, turn by turn, with the GM's Dread |
 | [src/adventure.ts](src/adventure.ts) | A run of scenes (Tests, fights, short rests) with the same party |
 | [src/cli.ts](src/cli.ts) | The report |
@@ -43,6 +44,8 @@ npm run sim -- --help
 
 | Variant | What it plays |
 |---|---|
+| `v0.49` | v0.35 with the chips of VTTER-369: drawn blind, 2 a session, 2 for the GM for each hero, one chip a roll, gambled or spent by colour, kept only on a natural 20 ([report](results/2026-12-29-v0.49-chips.md)) |
+| `v0.49-dice` | The same with the Dice-rolling GM style |
 | `v0.35` | v0.32 with Dread as chips: the GM draws one for every two heroes, and one chip pays for one thing ([report](results/2026-12-22-v0.35-dread-chips.md)) |
 | `v0.35-dice` | The same with the Dice-rolling GM style |
 | `v0.32` | Core rules v0.32 and GM guide v0.9 (with `--gambles all`, v0.34), Storyteller style: the Ember deck, combos, sleeves, the Ace steal, chips, dice damage, every foe acting once a round with bonus attacks, the Pocketwarden's counters and *Inside Out* |
@@ -55,7 +58,8 @@ npm run sim -- --help
 | `v0.30` | Core rules v0.30: initiative, party Heat capped at 6, flat foe damage, Glancing hits |
 | `no-glancing`, `no-glancing-def2`, `no-glancing-def2-grit80`, `def3` | v0.30 without Glancing hits, with foe Defense up, or Grit down |
 
-`--custom` changes any field of `Rules` in [src/rules.ts](src/rules.ts), on top of `--ruleset` (v0.35 by default):
+`--custom` changes any field of `Rules` in [src/rules.ts](src/rules.ts), on top of `--ruleset` (v0.49 by default):
+`blindChips`, `blueActions`, `oneChipARoll`, `whiteGambleDie`, `bigDraw`, `bagMix`, `sessionDraw`, `heroesPerDread`, `healTakesAction`,
 `dreadChips`, `gmStyle`, `foeCardActs`, `groupsDrawOne`, `combos`, `sleeves`, `aceSteal`, `bossCounters`, `insideOut`,
 `insideOutDamage`, `insideOutUpendDc`, `insideOutExtra`, `insideOutAt`, `insideOutBar`, `glancingAttacks`, `spellsSucceedAtCost`, `glancingDodges`,
 `strongMargin`, `defenseBonus`, `resolveBonus`, `attackDcBonus`, `dodgeBonus`, `foeGritScale`.
@@ -104,6 +108,14 @@ number), so a rebalance can be tried before it goes into `/data`.
   starts), `insideOutBar` (a second bar of Grit instead), `insideOutUpendDc`.
 - `--targeting focus` has foes attack the hero with the least Grit plus Wounds left.
 
+**v0.49** changes, on top of v0.35 (§6.7, §6.8):
+
+- **Every chip is drawn blind,** for the heroes and the GM. A Wound earns none. A session starts with 2 chips each, and the GM draws 2 for each hero.
+- **Gambles:** a white adds a weapon die and explodes, a red is a critical. The chip comes back only on a natural 20 (a natural 1 against the GM's).
+- **Spends** (`--spends`): whites add a weapon die (`--whites spend`) or heal a Wound, reds heal two, and blues either cancel a heavy hit and
+  stand a Down hero up (`guard`) or buy an extra Action, one a turn (`attack`). One chip works on each attack.
+- The report's *Heat against Dread* table says how many chips each side holds at the start of a round.
+
 **v0.35** adds, on top of v0.32 (§6.7, §6.8):
 
 - **Dread is chips** from the heroes' bag: one for every two heroes to start, and `--awards N` more for the GM. A price takes
@@ -135,8 +147,8 @@ Treat the results as a floor for how hard a fight is. The simulator plays a plai
 - **A simple GM.** The GM uses each foe's Dread ability once a turn when it can pay, gambles on Boss and Elite attacks,
   and never buys reinforcements or adds a Peril to a Test. Dread abilities of foes not in these fights aren't modeled.
   Foe Ace steals and sleeves follow one fixed policy.
-- **Simple heroes.** Heroes hit the foe with the least Grit (Corrin hits his Quarry), bet by a fixed policy, and never
-  Flare chips except a blue chip on a Boss. They don't pass cards except to make a combo. Shield Wall, Taunt, Mockery,
+- **Simple heroes.** Heroes hit the foe with the least Grit (Corrin hits his Quarry), bet by a fixed policy, and
+  spend chips by `--spends` alone. Nobody gambles a white on a Test, where it is two Plunders, or refills Ember with a blue. They don't pass cards except to make a combo. Shield Wall, Taunt, Mockery,
   Pinning Shot, Called Shot, Inspire, Spark Tricks, card-quality talents and Mythic chips aren't modeled. Spades riders
   are always Prone.
 - **Nobody studies a foe,** and nobody uses its counter (core rules §6.2, VTTER-370).

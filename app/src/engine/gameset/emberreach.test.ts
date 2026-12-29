@@ -430,7 +430,7 @@ describe('dice damage (core rules §6.4 and §7.1, VTTER-219)', () => {
     expect(swing(armed({ weapon: 'unarmed' }), faces([12, 20], [1, 1]))).toBe(3)
   })
 
-  it('Stokes a chip on a Strong success, up to the cap', () => {
+  it('draws a chip on a Strong success, up to the cap', () => {
     const chips = (d20: number, have: number, ...dice: [number, number][]) =>
       of(attack(faces([d20, 20], ...dice), { hero: { white: have }, foe: tough }), 'hero').values.white ?? 0
     expect(chips(19, 0, [1, 8], [1, 8])).toBe(1)

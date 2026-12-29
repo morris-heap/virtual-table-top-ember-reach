@@ -775,6 +775,7 @@ wild lie, a leap across a sky current). Any result but a Failure or a Fumble win
 - **Win,** and you get the effect. The chip goes back to the bag. On a **natural 20 you keep it**.
 - **Lose,** and the GM takes that very chip, as Dread (§6.8).
 - A **blue** chip can't be gambled, only spent.
+- A **spell** counts as any other Test, so a white gives it two Plunders and no weapon die.
 - What you rolled decides whether you draw a chip, not what a red raised it to.
 
 **Weigh Heat against Dread.** Every gamble you win takes 1 off Heat, unless you roll a natural 20. Every gamble you lose

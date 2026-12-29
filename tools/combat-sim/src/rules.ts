@@ -34,19 +34,19 @@ export interface Rules {
   /** v0.35: Dread is chips from the bag, one chip pays for one thing, and the pot isn't a number (§6.8). */
   dreadChips: boolean;
   /**
-   * VTTER-369 (proposed): every chip is drawn blind, a colour is what you gamble or spend and never a price, a Wound
+   * v0.49 (VTTER-369): every chip is drawn blind, a colour is what you gamble or spend and never a price, a Wound
    * earns nothing, and a won gamble keeps its chip only on a natural 20, for the GM too.
    */
   blindChips: boolean;
-  /** Proposed: extra Actions blue chips can buy on one turn. 0 is none. */
+  /** v0.49: extra Actions blue chips can buy on one turn. 0 is none. */
   blueActions: number;
-  /** Proposed: one chip, gambled or spent, on each attack. Without it a hero can pour every white into one hit. */
+  /** v0.49: one chip, gambled or spent, on each attack. Without it a hero can pour every white into one hit. */
   oneChipARoll: boolean;
-  /** Proposed: healing a Wound with a chip takes the hero's Action in a fight. */
+  /** Not a rule: healing a Wound with a chip takes the hero's Action in a fight. */
   healTakesAction: boolean;
-  /** Proposed: a white gambled on an attack also adds a weapon die on a hit, on top of exploding. */
+  /** v0.49: a white gambled on an attack also adds a weapon die on a hit, on top of exploding. */
   whiteGambleDie: boolean;
-  /** Proposed: chips drawn where the rules used to say Stoke 2. */
+  /** v0.49: chips drawn where the rules used to say Stoke 2: the Aces of Clubs combo. */
   bigDraw: number;
   /** The bag, white/red/blue, the chips each hero draws a session, and the heroes for each chip the GM draws. */
   bagMix: string;
@@ -150,11 +150,14 @@ export const V031: Rules = { ...V032, name: 'v0.31', foeCardActs: 'group' };
 /** Core rules v0.35: v0.32's fights, with Dread as real chips (§6.8). */
 export const V035: Rules = { ...V032, name: 'v0.35', dreadChips: true };
 
-/** VTTER-369, proposed: v0.35's fights with the chips overhauled. */
-export const PROPOSED: Rules = { ...V035, name: 'proposed', blindChips: true, blueActions: 1, oneChipARoll: true };
+/** v0.49: v0.35's fights with chips drawn blind, and gambled or spent by colour (§6.7, §6.8). */
+export const V049: Rules = {
+  ...V035, name: 'v0.49', blindChips: true, blueActions: 1, oneChipARoll: true, whiteGambleDie: true, bigDraw: 2, sessionDraw: 2, heroesPerDread: 0.5,
+};
 
 export const VARIANTS: Record<string, Rules> = {
-  proposed: PROPOSED,
+  'v0.49': V049,
+  'v0.49-dice': { ...V049, name: 'v0.49-dice', gmStyle: 'dice' },
   'v0.35': V035,
   'v0.35-dice': { ...V035, name: 'v0.35-dice', gmStyle: 'dice' },
   'v0.32': V032,

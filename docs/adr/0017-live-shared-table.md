@@ -116,7 +116,7 @@ Picking the next adventure, sessions and history came with VTTER-230 (amendment 
 `tokens.json`, which also holds their numbers, words and tints (`data/core.json` no longer does). Unlike other changes,
 the server works out the result, since a draw is random; the request still names only the action and what happened at the
 table. The item gains `pot` (tokens lost into it by character, and those held apart), and views send only the bag's and
-pot's counts. Its `onGain` hands out a token when a live property goes up in a `character` change (VTTER-185: a new Wound earns one), up to the cap and while the bag has one; going down takes nothing back. A GameSet with no `tokens.json` offers none of this. Results are entered by hand until rolls happen in a Game
+pot's counts. Its `onGain` hands out a token when a live property goes up in a `character` change (VTTER-185: a new Wound earned one in Emberreach until VTTER-369), up to the cap and while the bag has one; going down takes nothing back. A GameSet with no `tokens.json` offers none of this. Results are entered by hand until rolls happen in a Game
 ([decision](../decisions/2026-12-19-chips-in-the-app.md)).
 
 ## Amendment 2026-12-22: a pot of tokens (VTTER-281)
@@ -125,6 +125,12 @@ The table's pot may be a `tokens` property as well as a `count`, or there may be
 `tokens.json` decide. A pot of tokens is the table's own value (`table`), so **every member is sent it, and only the GM may
 change it**. The item's `pot` then keeps only the tokens held apart and `used`: what can be done once an adventure (`draw`,
 `crewAllIn`) and has been. Ending the adventure clears both.
+
+## Amendment 2026-12-29: tokens drawn blind and priced by colour (VTTER-369)
+
+A request to gain a token names the gain by `id`, never a colour, and the API draws it. What a token buys may cost one of a
+`colour` instead of a worth, and `total` names what all the characters hold together, which the app works out from the
+`tokens` every member is already sent.
 
 - New actions, all the GM's: `award` (a random token to a character or to the pot), `potGain`, `potSpend` and `crewAllIn`.
   As before, a request names the action, never the tokens that result. `potSpend` pays with one token of the price's colour

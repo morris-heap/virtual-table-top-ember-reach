@@ -1592,6 +1592,7 @@ main.table .account { flex-wrap: nowrap; }
 .peek-cards.ready { translate: 0 0; }
 .peek-cards.ready .card { box-shadow: 0 0 0 2px var(--accent); }
 .peek-tokens .discs { flex-direction: row; }
+.peek-total { margin-right: 6px; white-space: nowrap; }
 .peek-tokens .discs i { width: 20px; height: 20px; }
 .peek-tokens .discs i + i { margin: 0 0 0 -10px; }
 
