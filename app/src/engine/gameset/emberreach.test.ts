@@ -2,7 +2,7 @@
 // (tools/importer/drafts/emberreach.json) takes its turn order from turns.json, its numbers are held to /data, and its
 // results to today's Test (dice.ts) and to the combat simulator, the independent reference.
 
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { checkDefinition } from '../../../../tools/importer/src/gameset/schema.ts'
 import * as sim from '../../../../tools/combat-sim/src/rules.ts'
 import draft from '../../../../tools/importer/drafts/emberreach.json'
@@ -25,6 +25,9 @@ import { loadGameSet } from './load.ts'
 import { Run } from './run.ts'
 import { openSpace } from './space.ts'
 import type { BattleState, LogEntry, Rng, Value } from './types.ts'
+import { drawFirst } from './draws.fixture.ts'
+
+beforeEach(() => { drawFirst() })
 
 type Obj = Record<string, unknown>
 
@@ -333,7 +336,7 @@ describe('Heat from Wounds and legendary moments (core rules §6.6 and §6.11, V
     act(engine, state, openSpace, { entity: 'foe', action: 'foe-attack', target: 'hero' }, rng).state
   const wounded = [{ attribute: 'grace' }]
 
-  it('takes a chip for a Wound, up to the cap in tokens.json', () => {
+  it('holds chips up to the cap in tokens.json, and draws none for a Wound', () => {
     const tokens = shipped.gameSets.emberreach.tokens
     for (let level = 1; level <= 10; level++) {
       const cap = tokens.cap.base + level * tokens.cap.perLevel
@@ -341,9 +344,7 @@ describe('Heat from Wounds and legendary moments (core rules §6.6 and §6.11, V
     }
     const hit = (white: number) => hero(foeHits(fight('foe', { hero: { grit: 0, white }, foeRow: 'drift-raider' }),
       faces([2, 20], [1, 4], [1, 4], [1, 6]))).values.white ?? 0
-    expect(hit(0)).toBe(1)
-    expect(hit(5)).toBe(6)
-    expect(hit(6)).toBe(6)
+    expect([hit(0), hit(5)]).toEqual([0, 5])
   })
 
   it('gives the called shot a Plunder, once per scene, on the next Test only', () => {

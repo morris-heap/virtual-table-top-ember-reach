@@ -1,6 +1,6 @@
 // VTTER-186: a character's Spark in a fight, and Threadweave's effects as rules/sparks.md writes them. Each runs on the draft
 // GameSet with chosen dice; stage and Ember numbers come from the GameSet's sparks.json. VTTER-359 adds the other Sparks' Tricks.
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { parseSheet } from '../../../../api/src/sheet.ts'
 import combat from '../../../../data/gamesets/emberreach/combat.json'
 import fights from '../../../../data/gamesets/fights.json'
@@ -13,6 +13,9 @@ import { loadGameSet } from './load.ts'
 import { Run } from './run.ts'
 import { tableSpace } from './space.ts'
 import type { Answer, BattleState, LogEntry, Rng, Value } from './types.ts'
+import { drawFirst } from './draws.fixture.ts'
+
+beforeEach(() => { drawFirst() })
 
 type Obj = Record<string, unknown>
 type Values = Record<string, Value>
@@ -190,13 +193,14 @@ describe('Threadweave', () => {
   })
 
   it('a Feat costs 3 chips, and only one works each scene', () => {
-    const state = take(fight({ sparkStage: IGNITED, white: 1, red: 1, blue: 1, actions: 2 }), 'mend', { answers: ['blue'] })
-    expect([value(state, 'hero', 'white'), value(state, 'hero', 'red'), value(state, 'hero', 'blue')]).toEqual([1, 1, 0])
+    const state = take(fight({ sparkStage: IGNITED, white: 2, red: 1, blue: 1, actions: 2 }), 'mend')
+    // Any three, the cheapest first.
+    expect([value(state, 'hero', 'white'), value(state, 'hero', 'red'), value(state, 'hero', 'blue')]).toEqual([0, 0, 1])
     expect(mine(state).filter(a => feats.includes(a))).toEqual([])
   })
 
   it('Bind the Ember: a miss Roots the foe, a hit doesn’t', () => {
-    const bind = (over: number) => take(fight({ sparkStage: IGNITED, blue: 1 }), 'bind-the-ember', { target: 'foe1', dice: [d20(DEFENSE, over, IGNITED), [1, 4]], answers: ['blue'] })
+    const bind = (over: number) => take(fight({ sparkStage: IGNITED, white: 3 }), 'bind-the-ember', { target: 'foe1', dice: [d20(DEFENSE, over, IGNITED), [1, 4]] })
     expect(has(bind(1), 'foe1', 'rooted')).toBe(false)
     expect(has(bind(-4), 'foe1', 'rooted')).toBe(true)
   })
@@ -215,7 +219,7 @@ describe('Threadweave', () => {
     })
 
     it('lasts the scene after a Feat, and no Trick causes it', () => {
-      let state = take(fight({ sparkStage: IGNITED, blue: 1 }), 'seam', { answers: ['blue'] })
+      let state = take(fight({ sparkStage: IGNITED, white: 3 }), 'seam')
       for (let i = 0; i < 3; i++) state = emit(state, 'end-of-turn', 'hero')
       expect(numb(state)).toBe(1)
       expect(numb(take(fight(), 'tug'))).toBe(0)
@@ -519,19 +523,21 @@ describe('the other Sparks\' Techniques (VTTER-359)', () => {
       targets: foes.map((_, i) => `foe${i + 1}`), dice: [[20, 20], ...Array.from({ length: dice * 7 }, (): [number, number] => [3, 6]), ...after],
     })
     expect(grit(state, 'foe7')).toBe(40 - dice * 3 * 2)
-    // A Strong success Stokes one chip, however many it catches.
+    // A Strong success draws one chip, however many it catches.
     expect(Number(value(state, 'hero', 'heat'))).toBeGreaterThan(3)
   })
 
-  // Every one of them made a clean hit: the most any level can hold the Heat for.
-  const CLEAN = 7
-  it.each(zones)('%s: %s asks about each near miss of seven foes, and still fits in one go', (spark, action, against, dice, _condition, after) => {
-    const foes = Array.from({ length: 7 }, () => ({ [against]: DEFENSE + 1 }))
-    const state = take(withSpark(spark, { white: CLEAN * 2, bet: 'white', bettor: 'hero' }, foes), action, {
-      targets: foes.map((_, i) => `foe${i + 1}`), dice: [at(-1), [1, 4], ...Array.from({ length: dice * CLEAN }, (): [number, number] => [3, 6]), ...after], answers: Array.from({ length: CLEAN }, () => 'clean'),
+  // One chip works on a roll, so one near miss becomes a clean hit, however many there are and however many chips are held.
+  const CROWD = 7
+  it.each(zones)('%s: %s cleans one near miss of seven foes, and still fits in one go', (spark, action, against, dice, condition, after) => {
+    const foes = Array.from({ length: CROWD }, () => ({ [against]: DEFENSE + 1 }))
+    const crowd = foes.map((_, i) => `foe${i + 1}`)
+    const state = take(withSpark(spark, { red: 3 }, foes), action, {
+      targets: crowd, dice: [at(-1), ...Array.from({ length: dice }, (): [number, number] => [3, 6]), ...after], answers: ['keep', 'clean'],
     })
-    expect([grit(state, 'foe1'), grit(state, 'foe7')]).toEqual([40 - dice * 3, 40 - dice * 3])
-    expect(value(state, 'hero', 'white')).toBe(0)
+    expect(crowd.map(id => grit(state, id))).toEqual(crowd.map(id => (id === 'foe2' ? 40 - dice * 3 : 40)))
+    if (condition) expect(crowd.filter(id => has(state, id, condition))).toEqual(['foe2'])
+    expect(value(state, 'hero', 'red')).toBe(2)
   })
 
   it('drops Minions from a swarm: one a hit, two on a Strong success, and all of them from an area', () => {
@@ -795,11 +801,10 @@ describe('the other Sparks\' Ignited Feats (VTTER-359)', () => {
   type Said = { grantedBy: { spark?: string }; points?: { budget: string; pieces: Record<string, number> }; cost?: { pay: Record<string, number> } }
   const actions = draft.actions as unknown as Record<string, Said>
   const feats = (name: string) => Object.keys(actions).filter(id => actions[id]!.grantedBy.spark === name && actions[id]!.points?.budget === 'feat')
-  const CHIPS = draft.effects.feat.find(step => step.effect === 'pay')!.with!.owed
+  const CHIPS = draft.effects.feat.filter(step => step.do === 'apply').length
   /** An Ignited character with this Spark and the chips for one Feat, every Attribute the same so one roll fits any Spark. */
   const ignited = (spark: string, more: Values = {}, foes?: Values[], ally?: Values) =>
     fight({ spark, sparkStage: IGNITED, white: CHIPS, lore: GRACE, spirit: GRACE, presence: GRACE, might: GRACE, wits: GRACE, actions: 1, fast: 1, ...more }, foes, { grit: 10, ...ally })
-  // The three white chips a Feat takes are asked for one at a time only where there is a choice: with white alone there is none.
   const at = (over: number, dc = DEFENSE) => d20(dc, over, IGNITED)
   const grit = (state: BattleState, id: string) => Number(value(state, id, 'grit'))
   const wounds = (state: BattleState, id: string) => (value(state, id, 'wounds') as unknown as { attribute: string }[]).map(w => w.attribute)
@@ -876,13 +881,11 @@ describe('the other Sparks\' Ignited Feats (VTTER-359)', () => {
     expect([has(countered, 'foe1', condition), value(countered, 'hero', 'perils')]).toEqual([false, 0])
   })
 
-  it.each(zones)('%s: %s asks about each near miss, for as many foes as there are', (spark, action, against, dice, condition, after) => {
+  it.each(zones)('%s: %s cleans one near miss, for as many foes as there are', (spark, action, against, dice, condition, after) => {
     const { foes, targets } = many(12, { [against]: DEFENSE + 1 })
-    const state = take(ignited(spark, { white: CHIPS + 24, bet: 'white', bettor: 'hero' }, foes), action, {
-      targets, dice: [at(-1), [1, 4], ...targets.flatMap(() => dice), ...after], answers: targets.map(() => 'clean'),
-    })
-    expect(targets.every(id => has(state, id, condition))).toBe(true)
-    expect(value(state, 'hero', 'white')).toBe(0)
+    const state = take(ignited(spark, { red: 2 }, foes), action, { targets, dice: [at(-1), ...dice, ...after], answers: ['clean'] })
+    expect(targets.filter(id => has(state, id, condition))).toEqual(['foe1'])
+    expect(value(state, 'hero', 'red')).toBe(1)
   })
 
   it('Cauldron and Thunderclap end with the foe\'s next turn, and Rout with the scene', () => {
@@ -925,8 +928,8 @@ describe('the other Sparks\' Ignited Feats (VTTER-359)', () => {
 
     it('Erasure takes a full zone of seven', () => {
       const { foes, targets } = many(7, { defense: DEFENSE + 1 })
-      const state = take(ignited('null', { white: CHIPS + 14 }, [...foes, {}]), 'erasure', { targets, dice: [at(0)], answers: targets.map(() => 'clean') })
-      expect(targets.some(id => of(state, id).inPlay)).toBe(false)
+      const state = take(ignited('null', { red: 1 }, [...foes, {}]), 'erasure', { targets, dice: [at(0)], answers: ['clean'] })
+      expect(targets.filter(id => !of(state, id).inPlay)).toEqual(['foe1'])
     })
 
     it('Silence: every foe is cut off to the end of its next turn, with no Test', () => {

@@ -27984,6 +27984,11 @@
         "grit": 1000,
         "maxGrit": 0
       },
+      "game": {
+        "bagWhite": 0,
+        "bagRed": 0,
+        "bagBlue": 0
+      },
       "target": {
         "value": "defense",
         "label": "Defense",

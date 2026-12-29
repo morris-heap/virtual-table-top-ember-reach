@@ -1,7 +1,7 @@
 // VTTER-308: the talents of the pre-made characters, and every talent that costs something, change the fight as core rules
 // §4 says. Each runs on the draft GameSet with chosen dice, and its Ember comes from the GameSet's Callings.
 
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import draft from '../../../../tools/importer/drafts/emberreach.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
 import turns from '../../../../data/gamesets/emberreach/turns.json'
@@ -10,6 +10,9 @@ import { loadGameSet } from './load.ts'
 import { Run } from './run.ts'
 import { openSpace } from './space.ts'
 import type { Answer, BattleState, LogEntry, Rng, Value } from './types.ts'
+import { drawFirst } from './draws.fixture.ts'
+
+beforeEach(() => { drawFirst() })
 
 type Obj = Record<string, unknown>
 type Values = Record<string, Value>
@@ -248,7 +251,7 @@ describe('Volley', () => {
   })
 
   it('settles a bet once', () => {
-    const state = take(archer({ bet: 'white', bettor: 'hero' }, [{}, {}]), 'hero', 'volley', { targets: all(2), dice: [[8, 20], [1, 8], [2, 8]] })
+    const state = take(archer({ bet: 'white', bettor: 'hero' }, [{}, {}]), 'hero', 'volley', { targets: all(2), dice: [[8, 20], [1, 8], [1, 8], [2, 8], [1, 8]] })
     expect([value(state, 'hero', 'bet'), state.game.bagWhite]).toEqual(['', draft.properties.bagWhite.default + 1])
   })
 
@@ -260,14 +263,14 @@ describe('Volley', () => {
 })
 
 describe('Volley and Heat', () => {
-  it('Flares each Glancing hit into a clean one, even with several in the zone', () => {
-    // 5 + 5 is 2 short of each Defense. A red chip pays for one and two whites for the other.
-    const state = take(fight({ talents: ['volley'], weapon: 'bow', white: 2, red: 1 }, { foes: Array.from({ length: 5 }, () => ({})) }), 'hero', 'volley', {
+  it('makes one Glancing hit clean, for one chip a roll', () => {
+    // 5 + 5 is 2 short of each Defense. The first is left as it is, and the red chip cleans the second.
+    const state = take(fight({ talents: ['volley'], weapon: 'bow', white: 2, red: 1, blue: 1 }, { foes: Array.from({ length: 5 }, () => ({})) }), 'hero', 'volley', {
       targets: ['foe1', 'foe2', 'foe3', 'foe4', 'foe5'], dice: [[5, 20], ...Array.from({ length: 5 }, (): [number, number] => [5, 8])],
-      answers: ['clean', 'red', 'clean'],
+      answers: ['keep', 'clean'],
     })
-    expect(['foe1', 'foe2', 'foe3', 'foe4', 'foe5'].map((id) => lost(state, id))).toEqual([8, 8, 4, 4, 4])
-    expect([value(state, 'hero', 'heat'), state.game.bagRed]).toEqual([0, draft.properties.bagRed.default + 1])
+    expect(['foe1', 'foe2', 'foe3', 'foe4', 'foe5'].map((id) => lost(state, id))).toEqual([4, 8, 4, 4, 4])
+    expect([value(state, 'hero', 'heat'), state.game.bagRed]).toEqual([3, draft.properties.bagRed.default + 1])
   })
 })
 

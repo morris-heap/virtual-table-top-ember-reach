@@ -2,6 +2,7 @@
 // names Emberreach; the engine in engine/gameset/ reads the file and knows no game.
 
 import bestiary from '../../../data/bestiary.json'
+import { potDraws } from '../../../api/src/tokens.ts'
 import fights from '../../../data/gamesets/fights.json'
 import tokens from '../../../data/gamesets/emberreach/tokens.json'
 import { act, newBattle, setValue, type Placement } from '../engine/gameset/battle.ts'

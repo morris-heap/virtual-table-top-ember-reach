@@ -32,7 +32,7 @@ describe('checkTokens', () => {
     ['a pot that isn’t there', (g) => { g.tokens.pot = 'doom' }, /no table count or tokens/],
     ['a property with other colours', (g) => { g.character.live.properties[0].colours.pop() }, /colours aren't these/],
     ['a cap the sheet lacks', (g) => { g.sheet.maxima = {} as never }, /no maximum "favourCap"/],
-    ['a roller that gives what isn’t there', (g) => { g.roller.check.degrees[0].gives = 'iron' }, /gives: no colour/],
+    ['a roller that gives what isn’t there', (g) => { g.roller.check.degrees[0].gives = 'iron' }, /gives: no gain/],
     ['a roller bet on what can’t be bet', (g) => { Object.assign(g.roller.bets.colours, { jade: {} }) }, /can't be bet/],
   ])('refuses %s', (_, change, message) => {
     expect(problems(change)).toEqual(expect.arrayContaining([expect.stringMatching(message)]))

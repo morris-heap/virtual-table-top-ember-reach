@@ -177,7 +177,11 @@ describe('the printed packet', () => {
     for (const { name, dc } of core.difficulties) expect(quickstart).toContain(`| ${name} | ${dc} |`)
     expect(cheatSheet).toContain(`| ${core.difficulties.map(d => d.dc).join(' | ')} |`)
     expect(quickstart).toContain(`draw **${tokens.sessionDraw} chips** from the bag, stopping at ${tokens.cap.base + tokens.cap.perLevel}.`)
-    for (const { label, worth } of tokens.colours) expect(quickstart).toContain(`| ${label} | ${worth} Heat |`)
+    // A line of the spend table for each thing a chip of that colour buys.
+    const bought = quickstart.split('| Chip | What you get |')[1]!.split('**Gamble it:**')[0]!
+    for (const { id, label } of tokens.colours) {
+      expect(bought.split(`| ${label} |`).length - 1, label).toBe(tokens.spend.items.filter(i => i.colour === id).length)
+    }
   })
 
   it('names one character for each Calling in heroes.md', () => {

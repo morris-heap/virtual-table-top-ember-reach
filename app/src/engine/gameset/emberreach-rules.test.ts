@@ -2,7 +2,7 @@
 // its turn order folded in. Each rule is checked with chosen dice, numbers held to /data, and the two GM styles and the
 // chips to the combat simulator, the independent reference.
 
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import * as sim from '../../../../tools/combat-sim/src/rules.ts'
 import draft from '../../../../tools/importer/drafts/emberreach.json'
 import turns from '../../../../data/gamesets/emberreach/turns.json'
@@ -10,7 +10,7 @@ import tokens from '../../../../data/gamesets/emberreach/tokens.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
 import creation from '../../../../data/creation.json'
 import pregens from '../../../../data/pregens.json'
-import published from '../../../../data/gamesets/emberreach/versions/0.35.47.json'
+import published from '../../../../data/gamesets/emberreach/versions/0.35.48.json'
 import bestiary from '../../../../data/bestiary.json'
 import { act, newBattle, offers, read, setCondition, setValue } from './battle.ts'
 import { publishVersion } from '../../../../tools/importer/src/gameset/publish.ts'
@@ -21,6 +21,11 @@ import { loadGameSet } from './load.ts'
 import { Run } from './run.ts'
 import { openSpace } from './space.ts'
 import type { Answer, BattleState, LogEntry, Rng, Value } from './types.ts'
+import { drawFirst } from './draws.fixture.ts'
+
+/** From here on, a draw uses the test's own dice too. */
+let dieAsRolled: () => void
+beforeEach(() => { dieAsRolled = drawFirst() })
 
 type Obj = Record<string, unknown>
 
@@ -179,7 +184,7 @@ describe('the two GM styles (§6.5) have the same odds, as the combat simulator 
     }
   })
 
-  it('agree on a foe\'s Strong success, which wins its gambled chip back', () => {
+  it('agree on a foe\'s Strong success, whose natural 1 on the dodge keeps the gambled chip', () => {
     for (let d20 = 1; d20 <= 20; d20++) {
       for (const net of [-1, 0, 1]) {
         const die = net === 0 ? 0 : 2
@@ -191,8 +196,7 @@ describe('the two GM styles (§6.5) have the same odds, as the combat simulator 
         }
         const [story, dice] = [run('storyteller'), run('dice')]
         expect([d20, net, value(dice, 'hero', 'grit'), pot(dice)]).toEqual([d20, net, value(story, 'hero', 'grit'), pot(story)])
-        const strong = sim.storytellerAttack(d20, d20 + dodge + net * die, dc, sim.V032).foeStrong
-        expect([d20, net, pot(story)[0]]).toEqual([d20, net, strong ? 1 : 0])
+        expect([d20, net, pot(story)[0]]).toEqual([d20, net, d20 === 1 ? 1 : 0])
       }
     }
   })
@@ -251,7 +255,7 @@ describe('a turn (§6.2)', () => {
     expect([value(stunned, 'hero', 'actions'), value(stunned, 'hero', 'fast')]).toEqual([0, 0])
     // A Stunned character dodges with a Peril.
     stunned.turn.active = 'foe'
-    expect(rolls(take(stunned, 'foe', 'foe-attack', { target: 'hero', rng: faces([20, 20], [1, 4]) })).map((r) => r.dice)).toEqual([[20], [1]])
+    expect(rolls(take(stunned, 'foe', 'foe-attack', { target: 'hero', rng: faces([14, 20], [1, 4]) })).map((r) => r.dice)).toEqual([[14], [1]])
   })
 
   it('gives the Boss two attacks on each turn', () => {
@@ -272,7 +276,8 @@ describe('a turn (§6.2)', () => {
   it('gives melee a Plunder against a Prone foe and a ranged weapon a Peril', () => {
     const prone = (weapon: string) => setCondition(engine, fight('hero', { hero: { weapon } }), openSpace, 'foe', 'prone', true, faces()).state
     const melee = take(prone('versatile'), 'hero', 'attack', { target: 'foe', rng: faces([1, 20], [2, 4]) })
-    expect(rolls(melee)).toHaveLength(2)
+    // The third is the GM's chip for the Fumble.
+    expect(rolls(melee).map((r) => r.dice)).toEqual([[1], [2], [1]])
     expect(melee.log.length).toBeGreaterThan(0)
     const bow = take(prone('bow'), 'hero', 'attack', { target: 'foe', rng: faces([11, 20], [4, 4]) })
     // 11 − 4 against Defense 12 misses by 5.
@@ -341,25 +346,66 @@ describe('death and the Last Stand (§6.6)', () => {
 describe('chips (§6.7)', () => {
   const chips = (state: BattleState, id = 'hero') => tokens.colours.map((c) => value(state, id, c.id))
 
-  it('draws 3 from the bag at a session, stopping at the cap', () => {
-    const state = take(fight('hero'), 'hero', 'session-draw', { rng: faces([1, 48], [30, 47], [46, 46]) })
-    expect(chips(state)).toEqual([1, 1, 1])
-    expect([state.game.bagWhite, state.game.bagRed, state.game.bagBlue]).toEqual([24, 14, 7])
-    const near = take(fight('hero', { hero: { white: 5 } }), 'hero', 'session-draw', { rng: faces([1, 48]) })
-    expect(chips(near)).toEqual([6, 0, 0])
+  it('draws 2 from the bag at a session, at random, stopping at the cap', () => {
+    dieAsRolled()
+    const state = take(fight('hero'), 'hero', 'session-draw', { rng: faces([1, 48], [30, 47]) })
+    expect(chips(state)).toEqual([1, 1, 0])
+    expect(bag(state)).toEqual([24, 14, 8])
+    const near = take(fight('hero', { hero: { white: 5 } }), 'hero', 'session-draw', { rng: faces([48, 48]) })
+    expect(chips(near)).toEqual([5, 0, 1])
   })
 
-  it('Flares by worth, a chip at a time, with no change', () => {
-    const only = take(fight('hero', { hero: { blue: 1 } }), 'hero', 'flare-plunder')
-    expect([value(only, 'hero', 'plunders'), ...chips(only)]).toEqual([1, 0, 0, 0])
-    const state = fight('hero', { hero: { white: 2, red: 1 } })
-    expect(asks(state, 'hero', 'flare-action')).toMatchObject({ options: ['white', 'red'] })
-    const paid = take(state, 'hero', 'flare-action', { answers: ['red'] })
-    expect([value(paid, 'hero', 'actions'), ...chips(paid)]).toEqual([2, 1, 0, 0])
-    expect(offered(fight('hero', { hero: { white: 2 } }), 'hero')).not.toContain('flare-action')
+  it('pays for a spend with its own colour, or the cheapest better one, with no change', () => {
+    const plunder = (hero: Record<string, Value>) => {
+      const state = take(fight('hero', { hero }), 'hero', 'flare-plunder')
+      return [value(state, 'hero', 'plunders'), ...chips(state)]
+    }
+    expect(plunder({ white: 1, red: 1, blue: 1 })).toEqual([1, 0, 1, 1])
+    expect(plunder({ red: 1, blue: 1 })).toEqual([1, 0, 0, 1])
+    expect(plunder({ blue: 1 })).toEqual([1, 0, 0, 0])
+    // Lower colours never add up to a higher one.
+    const poor = offered(emit(fight('hero', { hero: { white: 5, red: 1 } }), 'start-of-turn', 'hero'), 'hero')
+    expect([poor.includes('flare-move'), poor.includes('flare-action')]).toEqual([true, false])
   })
 
-  it('turns a Glancing hit clean for 2 Heat', () => {
+  it('buys one more Action a turn with a blue chip, and only on your own turn', () => {
+    const mine = emit(fight('hero', { hero: { blue: 3 } }), 'start-of-turn', 'hero')
+    const more = take(mine, 'hero', 'flare-action')
+    expect([value(more, 'hero', 'actions'), value(more, 'hero', 'blue')]).toEqual([2, 2])
+    expect(offered(more, 'hero')).not.toContain('flare-action')
+    const over = { ...emit(more, 'end-of-turn', 'hero'), uses: {} }
+    expect(offered(over, 'hero')).not.toContain('flare-action')
+    expect(offered(emit(over, 'start-of-turn', 'hero'), 'hero')).toContain('flare-action')
+  })
+
+  it('heals a Wound for a white chip and two for a red one, for no Action', () => {
+    const hurt = { wounds: [{ attribute: 'wits' }, { attribute: 'might' }, { attribute: 'lore' }] as unknown as Value }
+    const left = (action: string, hero: Record<string, Value>) => {
+      const state = take(fight('hero', { hero: { ...hurt, ...hero } }), 'hero', action, { answers: ['might', 'wits'] })
+      return [(value(state, 'hero', 'wounds') as unknown[]).length, value(state, 'hero', 'actions'), ...chips(state)]
+    }
+    expect(left('heal-wound', { white: 1 })).toEqual([2, 1, 0, 0, 0])
+    expect(left('heal-two-wounds', { red: 1 })).toEqual([1, 1, 0, 0, 0])
+    expect(offered(fight('hero', { hero: { white: 1 } }), 'hero')).not.toContain('heal-wound')
+  })
+
+  it('gets a Down teammate back up, and refills Ember, for a blue chip', () => {
+    const down = setCondition(engine, fight('ally', { ally: { blue: 1 }, hero: { grit: 0, wounds: [{ attribute: 'wits' }] as unknown as Value } }), openSpace, 'hero', 'down', true, faces()).state
+    const up = take(down, 'ally', 'back-on-your-feet', { target: 'hero' })
+    expect([has(up, 'hero', 'down'), value(up, 'hero', 'grit'), value(up, 'hero', 'wounds'), value(up, 'ally', 'blue')]).toEqual([false, 10, [], 0])
+    const lit = take(fight('hero', { hero: { ember: 0, maxEmber: 4, blue: 1 } }), 'hero', 'refill-ember')
+    expect([value(lit, 'hero', 'ember'), value(lit, 'hero', 'blue')]).toEqual([4, 0])
+  })
+
+  it('takes one chip from the crew on a roll, gambled or spent', () => {
+    const state = take(fight('hero', { hero: { white: 2, red: 2 } }), 'hero', 'bet-white')
+    expect(offered(state, 'hero').filter((a) => /^(bet|flare-plunder|flare-die)/.test(a))).toEqual([])
+    // A Glancing hit with a chip already on it isn't offered a red to clean it.
+    state.turn.active = 'hero'
+    expect(asks(state, 'hero', 'attack', { target: 'foe', rng: faces([10, 20], [5, 8], [5, 8]) })).toBeUndefined()
+  })
+
+  it('turns a Glancing hit clean for a red chip', () => {
     const state = fight('hero', { hero: { red: 1 }, foe: { grit: 100 } })
     const answers = (a: string) => take(state, 'hero', 'attack', { target: 'foe', rng: faces([10, 20], [5, 8]), answers: [a] })
     expect([100 - Number(value(answers('keep'), 'foe', 'grit')), 100 - Number(value(answers('clean'), 'foe', 'grit'))]).toEqual([2, 5])
@@ -371,15 +417,15 @@ describe('chips (§6.7)', () => {
     return take(staked, 'hero', 'attack', { target: 'foe', rng: faces([d20, 20], ...dice) })
   }
 
-  it('wins a white bet: the dice explode and the chip goes back to the bag', () => {
-    const state = bet('white', 12, [8, 8], [3, 8])
-    expect([value(state, 'foe', 'grit'), value(state, 'hero', 'white'), state.game.bagWhite]).toEqual([89, 0, 26])
+  it('wins a gambled white: one more weapon die, they explode, and the chip goes back to the bag', () => {
+    const state = bet('white', 12, [8, 8], [3, 8], [2, 8])
+    expect([value(state, 'foe', 'grit'), value(state, 'hero', 'white'), state.game.bagWhite]).toEqual([100 - 8 - 3 - 2, 0, 26])
   })
 
-  it('lets it ride on a Strong success', () => {
-    const state = bet('white', 17, [3, 8], [3, 8])
-    // The staked chip comes back, and the Strong success Stokes another.
-    expect(value(state, 'hero', 'white')).toBe(2)
+  it('keeps a gambled chip on a natural 20 only, and not on another Strong success', () => {
+    // A Strong success draws a chip of its own, so one white is the draw and two are the draw and the gambled one.
+    expect(value(bet('white', 17, [3, 8], [3, 8], [3, 8]), 'hero', 'white')).toBe(1)
+    expect(value(bet('white', 20, [3, 8], [3, 8], [3, 8]), 'hero', 'white')).toBe(2)
   })
 
   it('makes a red bet\'s hit a critical, and a critical triple', () => {
@@ -396,7 +442,7 @@ describe('chips (§6.7)', () => {
     let state = fight('ally', { ally: { white: 1 }, foe: { grit: 100 } })
     state = take(state, 'ally', 'back-white', { target: 'hero' })
     state.turn.active = 'hero'
-    state = take(state, 'hero', 'attack', { target: 'foe', rng: faces([17, 20], [3, 8], [3, 8]) })
+    state = take(state, 'hero', 'attack', { target: 'foe', rng: faces([20, 20], [3, 8], [3, 8], [3, 8]) })
     expect([value(state, 'ally', 'white'), value(state, 'hero', 'white')]).toEqual([1, 1])
   })
 
@@ -480,10 +526,11 @@ describe('Dread (§6.8)', () => {
     return take(state, 'foe', 'foe-attack', { target: 'hero', rng: faces([d20, 20], ...dice) })
   }
 
-  it('keeps a gambled chip on a Strong hit, returns it on a hit, and gives it up on a miss', () => {
-    expect(pot(gambled(2, [1, 4], [1, 4]))).toEqual([3, 0, 0])
+  it('keeps a gambled chip on a natural 1 against it, returns it on any other hit, and gives it up on a miss', () => {
+    expect(pot(gambled(1, [1, 4], [1, 4]))).toEqual([3, 0, 0])
+    expect(pot(gambled(2, [1, 4], [1, 4]))).toEqual([2, 0, 0])
     expect(pot(gambled(10, [1, 4], [1, 4]))).toEqual([2, 0, 0])
-    // A natural 20 on the dodge takes the chip, and Stokes one of its own as a Strong success.
+    // A natural 20 on the dodge takes the chip, and draws one of its own as a Strong success.
     const missed = gambled(20)
     expect([pot(missed), value(missed, 'hero', 'white')]).toEqual([[2, 0, 0], 2])
   })
@@ -496,7 +543,8 @@ describe('Dread (§6.8)', () => {
     expect(value(reds(2, [], [4, 4], [4, 4]), 'hero', 'grit')).toBe(100 - 16)
     expect(value(reds(1, [], [4, 4], [4, 4]), 'hero', 'grit')).toBe(100 - 24)
     expect(value(reds(10, [], [4, 4], [4, 4]), 'hero', 'grit')).toBe(100 - 4)
-    expect(pot(reds(2, [], [4, 4], [4, 4]))).toEqual([0, 1, 1])
+    expect(pot(reds(1, [], [4, 4], [4, 4]))).toEqual([0, 1, 1])
+    expect(pot(reds(2, [], [4, 4], [4, 4]))).toEqual([0, 0, 1])
     const missed = reds(20, ['keep'])
     expect([pot(missed), value(missed, 'hero', 'red'), value(missed, 'foe', 'redGambled')]).toEqual([[0, 0, 1], 1, false])
   })
@@ -526,22 +574,21 @@ describe('Dread (§6.8)', () => {
     expect(asks(withPot(fight('foe', strong), 9, 9), 'foe', 'foe-attack', { target: 'hero', rng: faces([19, 20]) })).toBeUndefined()
   })
 
-  it('gains a white chip from a fumble, or the nearest the bag has', () => {
+  it('draws a chip at random from a fumble, and none from an empty bag', () => {
     const fumble = (state: BattleState) => take(state, 'hero', 'attack', { target: 'foe', rng: faces([1, 20]) })
     const after = fumble(fight('hero'))
     expect([pot(after), bag(after)]).toEqual([[1, 0, 0], [24, 15, 8]])
-    const noWhite = fight('hero')
-    noWhite.game.bagWhite = 0
-    expect(pot(fumble(noWhite))).toEqual([0, 1, 0])
+    dieAsRolled()
+    expect(pot(take(fight('hero'), 'hero', 'attack', { target: 'foe', rng: faces([1, 20], [48, 48]) }))).toEqual([0, 0, 1])
     const empty = fight('hero')
     Object.assign(empty.game, { bagWhite: 0, bagRed: 0, bagBlue: 0 })
     expect(pot(fumble(empty))).toEqual([0, 0, 0])
   })
 
-  it('gives a Wound with a rolled Attribute, which is a Peril after, and a white chip for a hit at 0 Grit', () => {
+  it('gives a Wound with a rolled Attribute, which is a Peril after, for a hit at 0 Grit, and no chip', () => {
     // A 2 on the dodge is a hit for 1 + 1, and a d6 of 3 is Wits (VTTER-89).
     const after = take(fight('foe', { hero: { grit: 0 } }), 'foe', 'foe-attack', { target: 'hero', rng: faces([2, 20], [1, 4], [1, 4], [3, 6]) })
-    expect([value(after, 'hero', 'wounds'), value(after, 'hero', 'white')]).toEqual([[{ attribute: 'wits' }], 1])
+    expect([value(after, 'hero', 'wounds'), value(after, 'hero', 'white')]).toEqual([[{ attribute: 'wits' }], 0])
   })
 
   it('adds poison and Searing Faith to a hit, and not to a Glancing one (§6.4)', () => {
@@ -769,18 +816,32 @@ describe('chips on a dodge, and the villain\'s Mythic chip (§6.7)', () => {
     take(fight('foe', { hero }), 'foe', 'foe-attack', { target: 'hero', rng: faces([d20, 20], ...dice), answers })
   const lost = (state: BattleState) => 20 - Number(value(state, 'hero', 'grit'))
 
-  it('adds a Plunder for a white chip', () => {
+  it('adds two Plunders for a gambled white chip', () => {
     let state = take(fight('hero', { hero: { white: 1 } }), 'hero', 'bet-white')
     state.turn.active = 'foe'
-    state = take(state, 'foe', 'foe-attack', { target: 'hero', rng: faces([12, 20], [2, 4]) })
+    state = take(state, 'foe', 'foe-attack', { target: 'hero', rng: faces([12, 20], [2, 6]) })
     expect(rolls(state).map((r) => r.dice)).toEqual([[12], [2]])
   })
 
-  it('turns a failed dodge into a Glancing hit for a blue chip', () => {
-    expect(lost(dodged({ blue: 1 }, 2, [[3, 4], [4, 4]], ['blue']))).toBe(3)
+  it('cancels a hit for a blue chip, a critical too, and leaves it be when kept', () => {
+    expect(lost(dodged({ blue: 1 }, 2, [], ['blue']))).toBe(0)
+    expect(lost(dodged({ blue: 1 }, 1, [], ['blue']))).toBe(0)
+    expect(lost(dodged({ blue: 1 }, 2, [[3, 4], [4, 4]], ['keep']))).toBe(7)
   })
 
-  it('turns a Glancing hit into none for 2 Heat', () => {
+  it('cancels a teammate\'s hit for a blue chip set aside for it, which costs nothing if it isn\'t needed', () => {
+    const armed = () => {
+      const state = take(fight('ally', { ally: { blue: 1 } }), 'ally', 'guard-a-teammate', { target: 'hero' })
+      state.turn.active = 'foe'
+      return state
+    }
+    const saved = take(armed(), 'foe', 'foe-attack', { target: 'hero', rng: faces([2, 20]), answers: ['blue'] })
+    expect([lost(saved), value(saved, 'ally', 'blue')]).toEqual([0, 0])
+    const missed = take(armed(), 'foe', 'foe-attack', { target: 'hero', rng: faces([19, 20]) })
+    expect([lost(missed), value(missed, 'ally', 'blue')]).toEqual([0, 1])
+  })
+
+  it('turns a Glancing hit into none for a red chip', () => {
     expect(lost(dodged({ red: 1 }, 10, [[3, 4], [4, 4]], ['clean']))).toBe(0)
   })
 
@@ -812,7 +873,7 @@ describe('what the table says of each action (VTTER-354)', () => {
   const ember = (steps: Step[], seen: string[] = []): number => steps.reduce((sum, s) => sum + (s.do !== 'apply' || s.when || !s.effect || seen.includes(s.effect) ? 0
     : s.effect === 'spend-ember' ? Number(s.with?.cost ?? 0) : ember(effects[s.effect] ?? [], [...seen, s.effect])), 0)
 
-  const { owed } = effects.feat!.find(s => s.effect === 'pay')!.with as { owed: number }
+  const owed = effects.feat!.filter(s => s.do === 'apply').length
 
   it('has a cost that agrees with the Ember, or the chips, the rules take', () => {
     for (const [name, { cost }] of Object.entries(said)) {

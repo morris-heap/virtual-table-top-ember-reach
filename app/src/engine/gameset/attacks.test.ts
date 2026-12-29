@@ -1,7 +1,7 @@
 // The attacks written on a sheet (VTTER-89): what a player wrote is read, held to the rules, and rolled. The practice roll
 // takes a level 1 attack through every degree of result, critical and bet, with the dice set and the numbers worked out here
 // from the sheet and the GameSet's files.
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { parseSheet } from '../../../../api/src/sheet.ts'
 import { sheetMaxima } from '../../../../api/src/sheet-maxima.ts'
 import fights from '../../../../data/gamesets/fights.json'
@@ -11,6 +11,9 @@ import { readWritten, sayWritten } from './attacks.ts'
 import { loadFightRules } from './fight.ts'
 import { canPractise, practiceLine, practise, type PracticeSetup } from './practice.ts'
 import type { Answer, Rng } from './types.ts'
+import { drawFirst } from './draws.fixture.ts'
+
+beforeEach(() => { drawFirst() })
 
 const rules = loadFightRules(fights.gameSets.emberreach)
 const practice = rules.def.practice!
@@ -141,8 +144,8 @@ describe('a practice roll at level 1', () => {
     ['a natural 1', faces([1, 20]), 'Fumble: The attack misses the target.'],
   ])('%s', (_name, rng, result) => expect(says(rng)).toEqual([result]))
 
-  it('explodes on a white bet', () => {
-    expect(says(faces([6, 20], [8, 8], [3, 8]), { choices: [option(/white chip$/)] })).toEqual([`Success: ${8 + 3 + 4} damage to the target.`])
+  it('adds a weapon die on a white gamble, and the dice explode', () => {
+    expect(says(faces([6, 20], [8, 8], [3, 8], [2, 8]), { choices: [option(/white chip$/)] })).toEqual([`Success: ${8 + 3 + 2 + 4} damage to the target.`])
   })
 
   it('makes a hit a critical on a red bet, triples a critical, and leaves a Glancing hit at half', () => {

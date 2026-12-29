@@ -64,8 +64,8 @@ const TABLE: Record<string, [finisher: RegExp, partner: RegExp | null, each: str
   clubs: [
     [/gets a Plunder/, /gets a Plunder/, ['combo-plunder']],
     [/gets a Plunder.*reroll one die/, /gets a Plunder/, ['combo-plunder']],
-    [/gets a Plunder.*reroll one die\. Stoke 1 Heat/, /gets a Plunder/, ['combo-plunder']],
-    [/counts as a natural 20\. Stoke 2 Heat/, null, []],
+    [/gets a Plunder.*reroll one die\. Draw a chip/, /gets a Plunder/, ['combo-plunder']],
+    [/counts as a natural 20\. Draw 2 chips/, null, []],
   ],
   diamonds: [
     [/\+2 Dodge until your next turn/, /\+2 Dodge until your next turn/, ['combo-guard']],

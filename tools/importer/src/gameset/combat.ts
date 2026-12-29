@@ -113,6 +113,8 @@ export interface PracticeRule {
   action: string
   /** The values of the made-up target. */
   dummy: Record<string, unknown>
+  /** What the Game itself holds for the roll, such as an empty bag, so nothing is drawn. */
+  game?: Record<string, unknown>
   target: { value: string; label: string; default: number; min: number; max: number }
   amounts: { value: string; label: string; max: number }[]
   choices: { label: string; options: { label: string; set: Record<string, unknown> }[] }[]
@@ -534,9 +536,10 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
     }
   }
   if (file.practice !== undefined) {
-    const p = object(file.practice, 'practice', ['action', 'dummy', 'target', 'amounts', 'choices'])
+    const p = object(file.practice, 'practice', ['action', 'dummy', 'game', 'target', 'amounts', 'choices'])
     action(p.action, 'practice.action')
     for (const name of Object.keys(object(p.dummy, 'practice.dummy'))) prop(String(foes.table), name, `practice.dummy.${name}`)
+    if (p.game !== undefined) for (const name of Object.keys(object(p.game, 'practice.game'))) game(name, `practice.game.${name}`)
     const t = object(p.target, 'practice.target', ['value', 'label', 'default', 'min', 'max'])
     prop(String(foes.table), t.value, 'practice.target.value')
     text(t.label, 'practice.target.label')

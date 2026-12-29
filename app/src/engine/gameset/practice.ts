@@ -50,6 +50,7 @@ function place(rules: FightRules, { sheet, maxima }: PracticeCharacter) {
   const at = (id: string, table: string, side: string, n: number) => ({ id, table, row: id, side, at: n, facing: 0 })
   const state = newBattle(withRows(rules.engine, rows), [at(YOU, def.characters.table, def.sides[0], 0), at(DUMMY, def.foes.table, def.sides[1], 1)], def.sides)
   state.entities[0]!.conditions = you.conditions.map((name) => ({ name, carried: {} }))
+  Object.assign(state.game, practice.game)
   state.turn.active = YOU
   const lines = takeAttacks(rules, rows, state, YOU, sheet)
   return { practice, state, lines, engine: withRows(rules.engine, rows) }
