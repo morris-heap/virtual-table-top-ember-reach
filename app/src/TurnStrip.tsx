@@ -12,7 +12,7 @@ import { fighterLook } from './engine/turnBar.ts'
 import { canStrike, endsTurn, nameIn, type Option, ownOptions, spendList, targetOptions, unseen } from './engine/turnOptions.ts'
 import { AimList, Asked, Attacks, Openers } from './FightTracker.tsx'
 import { tint } from './tint.ts'
-import type { Aiming } from './useAim.ts'
+import type { Aiming, MapAim } from './useAim.ts'
 import { NO_PORTRAITS, type Portraits } from './usePortraits.ts'
 
 /** What is open over the map: the options against a fighter (yourself among them), or what something left can be spent on. */
@@ -25,14 +25,16 @@ interface StripProps {
   /** The character this member brought. */
   own?: string
   aiming: Aiming
-  /** Is the map finishing the aim, so nobody needs to be listed here? */
-  aimsOnMap: boolean
+  /** While the map finishes the aim, who has no token there to tap. Only they are listed here (VTTER-375). */
+  offMap?: string[]
+  /** An aim the map finishes but this says, with its buttons, so nothing lies over a small screen's map. It takes the place of what is left to spend. */
+  aim?: MapAim
   /** Is there a map to tap? */
   onMap: boolean
   onOpen: (sheet: TurnSheetFor) => void
 }
 
-export default function TurnStrip({ view, busy, send, own, aiming, aimsOnMap, onMap, onOpen }: StripProps) {
+export default function TurnStrip({ view, busy, send, own, aiming, offMap, aim, onMap, onOpen }: StripProps) {
   const { turn, can } = view
   const name = nameIn(view)
   const asked = view.waiting !== null
@@ -44,11 +46,15 @@ export default function TurnStrip({ view, busy, send, own, aiming, aimsOnMap, on
       <Asked view={view} busy={busy} send={send} />
       {turn && !asked && (
         <>
-          <p className="turn-hint">
+          {aim ? <p className="turn-hint" role="status">{aim.says}</p> : <p className="turn-hint">
             <b>{mine ? 'Your turn' : `${name(turn.entity)}'s turn`}</b>
             {onMap && !can.endTurn && <span className="muted"> · tap {mine ? 'a foe, yourself or a hex' : 'a token or a hex'}</span>}
-          </p>
-          <div className="turn-pips" role="group" aria-label="Left this turn">
+          </p>}
+          {aim ? <div className="turn-aim">
+            {aim.go && <button type="button" className="btn" disabled={busy} onClick={aim.go}>Go</button>}
+            {aim.turn && <button type="button" className="btn ghost" disabled={busy} onClick={aim.turn}>Turn it</button>}
+            <button type="button" className="btn ghost" onClick={aim.cancel}>Cancel</button>
+          </div> : <div className="turn-pips" role="group" aria-label="Left this turn">
             {turn.spends.map(s => {
               const many = s.left > 1 ? ` ×${s.left}` : ''
               return (
@@ -58,13 +64,13 @@ export default function TurnStrip({ view, busy, send, own, aiming, aimsOnMap, on
                 </button>
               )
             })}
-          </div>
+          </div>}
           {last.map(a => <button key={`${a.action} ${a.row ?? ''}`} type="button" className="btn" disabled={busy} onClick={() => aiming.choose(a)}>{a.label}</button>)}
           {can.stop && <button type="button" className="btn turn-end" disabled={busy} onClick={() => send({ do: 'endTurn' })}>End turn</button>}
         </>
       )}
       {!asked && <Openers view={view} busy={busy} send={send} />}
-      {turn && aiming.action && !aimsOnMap && <AimList action={aiming.action} name={name} busy={busy} aiming={aiming} />}
+      {turn && aiming.action && <AimList action={aiming.action} name={name} busy={busy} aiming={aiming} offMap={offMap} />}
     </div>
   )
 }

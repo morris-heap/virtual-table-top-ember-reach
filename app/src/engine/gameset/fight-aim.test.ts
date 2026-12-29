@@ -6,9 +6,11 @@ import { sheetMaxima } from '../../../../api/src/sheet-maxima.ts'
 import fights from '../../../../data/gamesets/fights.json'
 import bestiary from '../../../../data/bestiary.json'
 import pocketwarden from '../../../../data/adventures/pocketwarden.json'
+import equipment from '../../../../data/gamesets/emberreach/equipment.json'
 import pregens from '../../../../data/pregens.json'
 import type { Field } from '../reach.ts'
 import { aimedTokens, against, fieldOf, marks, placed, reached } from '../aiming.ts'
+import { bandName } from '../pieceRules.ts'
 import { pieceRulesOf } from '../pieces.ts'
 import { applyFight, buildFight, type Fight, fightEngine, type FightRequest, type FightRules, fightView, loadFightRules, raisedBy, type Viewer } from './fight.ts'
 import { read } from './battle.ts'
@@ -76,6 +78,17 @@ describe('reach in Emberreach', () => {
     const far = field({ 'raider-1': north(9) })
     expect(offered(fight, far, 'attack')).toMatchObject({ rangeName: null, targets: expect.arrayContaining(['raider-1']) })
     expect(() => go(fight, attack('raider-1'), far)).not.toThrow()
+  })
+
+  it('knows a weapon by the name a player gives it, with no other word to go by', () => {
+    const weapons = equipment.weapons as { id: string; examples?: string; range: string }[]
+    const like = (example: string) => band(weapons.find((w) => w.examples?.split(', ').includes(example))!.range)
+    for (const [name, example] of [['Sword', 'sword'], ['Longsword', 'sword'], ['Bram\'s broadsword', 'sword'], ['Short sword', 'short sword'], ['Shortsword', 'short sword'], ['Greatsword', 'greatsword']]) {
+      const fight = fightOf('Bram Ashguard', { attacks: [{ name: name!, toHit: '+6', damage: 'd8 + 4' }] })
+      const a = offered(fight, field({ 'raider-1': north(1), 'raider-2': north(9) }), 'attack')
+      expect(a?.rangeName, name).toBe(bandName(like(example!)))
+      expect(a?.targets, name).not.toContain('raider-2')
+    }
   })
 
   it('does not block, and says it can\'t tell, when either has no token', () => {

@@ -282,8 +282,8 @@ function Board({ doc, paint, gm, pieces = [], doors, walls, change, busy, portra
     send({ pieces: { do: 'remove', piece: p.id } })
   }
   const nameOf = (id: string) => pieces.find(p => p.id === id)?.name ?? ''
-  // Placing something on the map brings everywhere it can go close (VTTER-372).
-  const spotted = aim?.placing && aim.reach.length ? { hexes: [...aim.reach, ...(from === null ? [] : [from])], lid: null, close: true, cap: strip } : taking?.spot && { hexes: taking.spot.tokens.flatMap(id => pieces.find(p => p.id === id)?.at ?? []), lid: taking.spot.lid, onAt: taking.spot.onAt }
+  // Placing something on the map brings everywhere it can go close (VTTER-372), and picking someone brings those who can be tapped (VTTER-375).
+  const spotted = aim?.placing && aim.reach.length ? { hexes: [...aim.reach, ...(from === null ? [] : [from])], lid: null, close: true, cap: strip } : aim?.near ? { hexes: aim.near, lid: null, close: true, cap: strip } : taking?.spot && { hexes: taking.spot.tokens.flatMap(id => pieces.find(p => p.id === id)?.at ?? []), lid: taking.spot.lid, onAt: taking.spot.onAt }
   const rangeText = (to: number) => {
     const band = rules && from !== null ? rangeBetween(rules, doc, from, to) : null
     const more = [band?.size, band?.note].filter(Boolean).join(', ')

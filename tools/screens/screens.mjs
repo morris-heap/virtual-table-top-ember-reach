@@ -274,7 +274,7 @@ export function screens(ids) {
     add('game-turn-action-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [ACTION] })
     add('game-turn-action-sideways', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: SIDEWAYS, click: [ACTION] })
     add('game-turn-aim', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: [ACTION, LISTED] })
-    add('game-turn-aim-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [ACTION, LISTED] })
+    add('game-turn-aim-phone', 'game', s.aiming, `/games/${s.aiming}`, BOTH, { view: PHONE, click: [ACTION, LISTED] })
     add('game-turn-fast-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [FAST] })
     add('game-turn-move', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: [PIP] })
     add('game-turn-move-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [PIP] })

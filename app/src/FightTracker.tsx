@@ -219,12 +219,14 @@ export function Openers({ view, busy, send }: Part) {
 }
 
 /** What the fight asks of you and offers you now, besides what your cards do. */
-export function FightMoves({ view, table, byHand = false, aim, listed = true }: {
+export function FightMoves({ view, table, byHand = false, aim, offMap, listed = true }: {
   view: FightView; table: Live
   /** You throw your own dice, so what you do waits for them (VTTER-301). */
   byHand?: boolean
   /** The aim shared with the map (VTTER-240). */
   aim?: Aiming
+  /** While the map finishes that aim, who has no token there to tap (VTTER-375). */
+  offMap?: string[]
   /** False where what is asked of you and the buttons that move the fight on are in the strip already (TurnStrip.tsx). */
   listed?: boolean
 }) {
@@ -242,19 +244,19 @@ export function FightMoves({ view, table, byHand = false, aim, listed = true }: 
   if (!asked && !offered && !elsewhere) return null
   return (
     <div className="fight">
-      {elsewhere && !w && <AimList action={elsewhere} name={name} busy={busy} aiming={aiming} />}
+      {elsewhere && !w && <AimList action={elsewhere} name={name} busy={busy} aiming={aiming} offMap={offMap} />}
       {asked && <Asked view={view} busy={busy} send={send} />}
       {offered && (
         <div className="fight-turn">
           {listed && <Openers view={view} busy={busy} send={send} />}
           {view.active && (
             <Actions
-              label={`${name(view.active)}'s actions`} name={name} busy={busy} aiming={aiming}
+              label={`${name(view.active)}'s actions`} name={name} busy={busy} aiming={aiming} offMap={offMap}
               actions={can.actions.filter(a => a.entity === view.active && !a.anyTime)}
             />
           )}
           <Attacks view={view} name={name} busy={busy} send={send} />
-          <AnyTime view={view} name={name} busy={busy} aiming={aiming} />
+          <AnyTime view={view} name={name} busy={busy} aiming={aiming} offMap={offMap} />
         </div>
       )}
     </div>
@@ -305,9 +307,25 @@ function Fighters({ label, entities, view, portraits, busy, onLeave }: {
   )
 }
 
-/** Who the action being aimed can be aimed at: the same pick the map makes. */
-export function AimList({ action: current, name, busy, aiming }: { action: Action; name: (id: string) => string; busy: boolean; aiming: Aiming }) {
+/**
+ * Who the action being aimed can be aimed at: the same pick the map makes. With a map up you tap a token there, and only those with
+ * none are named here (VTTER-375), folded away while someone can be tapped.
+ */
+export function AimList({ action: current, name, busy, aiming, offMap }: {
+  action: Action; name: (id: string) => string; busy: boolean; aiming: Aiming; offMap?: string[]
+}) {
   const { picked, area, at } = aiming
+  if (offMap) {
+    if (!offMap.length) return null
+    return (
+      <details className="fight-off-map" open={offMap.length === current.targets?.length || undefined}>
+        <summary>Not on the map ({offMap.length})</summary>
+        <div className="fight-buttons" role="group" aria-label={`Aim ${current.label}`}>
+          {offMap.map(t => <button key={t} type="button" className={`chip${picked.includes(t) ? ' active' : ''}`} aria-pressed={picked.includes(t)} disabled={busy} onClick={() => aiming.pick(t)}>{name(t)}</button>)}
+        </div>
+      </details>
+    )
+  }
   const isWall = current.area?.kind === 'strip'
   if (!current.targets && !isWall) return null
   // An area is centred on, or runs through, whoever is picked here.
@@ -342,8 +360,8 @@ export function AimList({ action: current, name, busy, aiming }: { action: Actio
 }
 
 /** The actions on offer, then who each is aimed at: the same pick the map makes (VTTER-240), for anyone who can't use it or has none up. */
-function Actions({ label, actions, name, busy, aiming }: {
-  label: string; actions: Action[]; name: (id: string) => string; busy: boolean; aiming: Aiming
+function Actions({ label, actions, name, busy, aiming, offMap }: {
+  label: string; actions: Action[]; name: (id: string) => string; busy: boolean; aiming: Aiming; offMap?: string[]
 }) {
   if (!actions.length) return null
   const { action } = aiming
@@ -351,7 +369,7 @@ function Actions({ label, actions, name, busy, aiming }: {
   return (
     <>
       {/* First, so choosing one never leaves who to aim it at out of sight below. */}
-      {current && <AimList action={current} name={name} busy={busy} aiming={aiming} />}
+      {current && <AimList action={current} name={name} busy={busy} aiming={aiming} offMap={offMap} />}
       <div className="fight-buttons" role="group" aria-label={label}>
         {actions.map(a => (
           <button key={`${a.entity}-${a.action}-${a.row ?? ''}`} type="button" className={`chip${current === a ? ' active' : ''}`} disabled={busy} onClick={() => aiming.choose(a)}>
@@ -364,7 +382,7 @@ function Actions({ label, actions, name, busy, aiming }: {
 }
 
 /** What can be done at any time, on anyone's turn: for each of your fighters in turn. */
-function AnyTime({ view, name, busy, aiming }: { view: FightView; name: (id: string) => string; busy: boolean; aiming: Aiming }) {
+function AnyTime({ view, name, busy, aiming, offMap }: { view: FightView; name: (id: string) => string; busy: boolean; aiming: Aiming; offMap?: string[] }) {
   const mine = [...new Set(view.can.actions.filter(a => a.anyTime).map(a => a.entity))]
   const [who, setWho] = useState('')
   if (!mine.length) return null
@@ -380,7 +398,7 @@ function AnyTime({ view, name, busy, aiming }: { view: FightView; name: (id: str
           </select>
         </label>
       )}
-      <Actions label={`${name(chosen)}: any time`} name={name} busy={busy} aiming={aiming}
+      <Actions label={`${name(chosen)}: any time`} name={name} busy={busy} aiming={aiming} offMap={offMap}
         actions={view.can.actions.filter(a => a.anyTime && a.entity === chosen)} />
     </details>
   )

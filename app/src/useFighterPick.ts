@@ -56,7 +56,7 @@ export function useFighterPick<More extends object>({ on, here, onMap, button, s
   }
   const aim: MapAim | undefined = held && onMap
     ? {
-        says: null, reach: [], cells: [], placing: false, whole: true, onHex: () => {},
+        says: null, reach: [], cells: [], placing: false, onMap: true, offMap: [], onHex: () => {},
         marks: Object.fromEntries(here.map(t => [t.id, tokens.includes(t.id) ? 'picked' : canPick(t) ? 'in' : 'far'])),
         why: Object.fromEntries(here.filter(t => !tokens.includes(t.id)).map(t => [t.id, canPick(t) ? 'Can be picked' : t.skip === 'ally' ? 'Ally' : 'Stays out'])),
         onToken: id => (id === null ? say('Tap an enemy\'s token.') : toggle(id)),

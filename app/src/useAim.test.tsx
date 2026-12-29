@@ -33,7 +33,7 @@ const view = {
 const piece = (id: string, at: number) => ({ id, kind: 'entity' as const, name: id, at, mine: false, canMove: false, flags: [], links: {} })
 const pieces = [piece('c:ana', hex(5, 6)), piece('e:1', hex(5, 5)), piece('e:2', hex(5, 3))]
 
-function Table({ change, picked = null }: { change: Live['change']; picked?: string | null }) {
+function Table({ change, picked = null, listed }: { change: Live['change']; picked?: string | null; listed: boolean }) {
   const live = { gameSet: 'emberreach', pieces, fight: view } as unknown as LiveView
   const table = { live, busy: false, change } as unknown as Live
   const aiming = useAim(view, table, sender(table, false))
@@ -41,9 +41,9 @@ function Table({ change, picked = null }: { change: Live['change']; picked?: str
   const facing = mapAgainst(view, aiming, picked)
   return (
     <>
-      <FightMoves view={view} table={table} aim={aiming} />
+      <FightMoves view={view} table={table} aim={aiming} offMap={listed ? undefined : map?.offMap} />
       {facing && <div role="group" aria-label={`Against ${facing.name}`}>{facing.options.map(o => <button key={o.key} type="button" disabled={o.why !== undefined} onClick={o.choose}>{o.label}{o.why}</button>)}</div>}
-      <output aria-label="map">{map ? JSON.stringify({ says: map.says, marks: map.marks, cells: map.cells.length, on: map.cells }) : 'none'}</output>
+      <output aria-label="map">{map ? JSON.stringify({ says: map.says, marks: map.marks, cells: map.cells.length, on: map.cells, onMap: map.onMap, offMap: map.offMap, near: map.near }) : 'none'}</output>
       {map && ['e:1', 'e:2'].map(t => <button key={t} type="button" onClick={() => map.onToken(t)}>tap {t}</button>)}
       {map && <button type="button" onClick={() => map.onHex(hex(5, 4))}>tap between</button>}
       {map && <button type="button" onClick={() => map.onHex(hex(0, 0))}>tap the corner</button>}
@@ -56,9 +56,10 @@ function Table({ change, picked = null }: { change: Live['change']; picked?: str
     </>
   )
 }
-const setUp = (picked?: string) => {
+/** `listed`: with no map to tap, so everyone is in the list. */
+const setUp = (picked?: string, listed = true) => {
   const change = vi.fn(async () => true)
-  render(<Table change={change} picked={picked} />)
+  render(<Table change={change} picked={picked} listed={listed} />)
   return change
 }
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
@@ -75,6 +76,17 @@ describe('aiming an action', () => {
     click('tap e:1')
     expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'ana', action: 'Strike', target: 'rat-1' } })
     expect(screen.getByLabelText('map')).toHaveTextContent('none')
+  })
+
+  it('names only those with no token while the map is up, folded away, and comes close on who can be tapped (VTTER-375)', () => {
+    const change = setUp(undefined, false)
+    click('Strike')
+    expect(map()).toMatchObject({ onMap: true, offMap: ['rat-3'], near: [hex(5, 5), hex(5, 6)] })
+    const fold = screen.getByText('Not on the map (1)').closest('details')!
+    expect(fold).not.toHaveAttribute('open')
+    expect(screen.queryByRole('button', { name: /Rat [12]/ })).toBeNull()
+    fireEvent.click(within(fold).getByText('Rat 3'))
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'ana', action: 'Strike', target: 'rat-3' } })
   })
 
   it('is finished from the list just the same, with why another can\'t be picked', () => {
