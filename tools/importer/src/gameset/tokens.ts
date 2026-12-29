@@ -42,7 +42,7 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
   const unique = (ids: unknown[], at: string) => { if (new Set(ids).size !== ids.length) say(at, 'an id is listed twice') }
 
   keys('', file, ['property', 'pot', 'colours', 'apart', 'bag', 'sessionDraw', 'cap', 'gain', 'onGain', 'spend', 'bet', 'allIn', 'gamble', 'menu', 'villainMenu', 'loot', 'session',
-    'potRules', 'award', 'crewAllIn'])
+    'potRules', 'award', 'crewAllIn', 'total'])
 
   const colours = list(file.colours, 'colours').map((v, n) => {
     const c = object(v, `colours.${n}`, ['id', 'label', 'worth', 'tint'])
@@ -76,11 +76,24 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
   whole(levels.min, 'cap.levels.min')
   whole(levels.max, 'cap.levels.max', Number(levels.min) || 0)
 
-  list(file.gain, 'gain').forEach((v, n) => {
-    const g = object(v, `gain.${n}`, ['colour', 'label'])
-    colour(g.colour, `gain.${n}.colour`)
-    text(g.label, `gain.${n}.label`)
-  })
+  // A gain is one token of a colour, or, with no colour, `count` tokens drawn at random. Its id is its colour's where it has none.
+  const gains = (v: unknown, at: string): string[] => {
+    const ids = list(v, at).map((x, n) => {
+      const g = object(x, `${at}.${n}`, ['id', 'colour', 'count', 'label'])
+      if (g.id !== undefined || g.colour === undefined) text(g.id, `${at}.${n}.id`)
+      if (g.colour !== undefined) colour(g.colour, `${at}.${n}.colour`)
+      if (g.count !== undefined) {
+        whole(g.count, `${at}.${n}.count`, 1)
+        if (g.colour !== undefined) say(`${at}.${n}.count`, 'is for tokens drawn at random: leave out the colour')
+      }
+      text(g.label, `${at}.${n}.label`)
+      return String(g.id ?? g.colour)
+    })
+    unique(ids, at)
+    return ids
+  }
+  const gained = gains(file.gain, 'gain')
+  if (file.total !== undefined) words(file.total, 'total', ['label'])
   const onGain = file.onGain === undefined ? [] : list(file.onGain, 'onGain').map((v, n) => {
     const g = object(v, `onGain.${n}`, ['property', 'colour', 'label'])
     text(g.property, `onGain.${n}.property`)
@@ -92,9 +105,12 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
   const spend = object(file.spend, 'spend', ['label', 'items'])
   text(spend.label, 'spend.label')
   unique(list(spend.items, 'spend.items').map((v, n) => {
-    const s = object(v, `spend.items.${n}`, ['id', 'cost', 'effect'])
+    const s = object(v, `spend.items.${n}`, ['id', 'cost', 'colour', 'effect'])
     text(s.id, `spend.items.${n}.id`)
-    whole(s.cost, `spend.items.${n}.cost`, 1)
+    // A price is a worth to add up, or one token of a colour or a dearer one.
+    if ((s.cost === undefined) === (s.colour === undefined)) say(`spend.items.${n}`, 'has a cost or a colour, not both')
+    if (s.cost !== undefined) whole(s.cost, `spend.items.${n}.cost`, 1)
+    if (s.colour !== undefined) colour(s.colour, `spend.items.${n}.colour`)
     text(s.effect, `spend.items.${n}.effect`)
     return s.id
   }), 'spend.items')
@@ -145,18 +161,14 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
   // What a pot of tokens draws, gains and pays with. One token pays for one thing: its colour's, or a dearer one.
   const potRules = file.potRules === undefined ? undefined : object(file.potRules, 'potRules', ['draw', 'gain', 'spend'])
   if (potRules?.draw !== undefined) {
-    const d = object(potRules.draw, 'potRules.draw', ['of', 'per', 'label'])
+    const d = object(potRules.draw, 'potRules.draw', ['of', 'per', 'each', 'label'])
     if (d.of !== 'characters' && d.of !== 'players') say('potRules.draw.of', 'is characters or players')
-    whole(d.per, 'potRules.draw.per', 1)
+    if ((d.per === undefined) === (d.each === undefined)) say('potRules.draw', 'has a "per" (one for so many of them) or an "each" (so many for one of them)')
+    if (d.per !== undefined) whole(d.per, 'potRules.draw.per', 1)
+    if (d.each !== undefined) whole(d.each, 'potRules.draw.each', 1)
     text(d.label, 'potRules.draw.label')
   }
-  if (potRules?.gain !== undefined) {
-    list(potRules.gain, 'potRules.gain').forEach((v, n) => {
-      const g = object(v, `potRules.gain.${n}`, ['colour', 'label'])
-      colour(g.colour, `potRules.gain.${n}.colour`)
-      text(g.label, `potRules.gain.${n}.label`)
-    })
-  }
+  if (potRules?.gain !== undefined) gains(potRules.gain, 'potRules.gain')
   if (potRules?.spend !== undefined) {
     const s = object(potRules.spend, 'potRules.spend', ['label', 'items'])
     text(s.label, 'potRules.spend.label')
@@ -216,7 +228,9 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
 
   const roller = isObject(context.roller) ? context.roller : {}
   const degrees = isObject(roller.check) && Array.isArray(roller.check.degrees) ? roller.check.degrees.filter(isObject) : []
-  for (const d of degrees) if (d.gives !== undefined) colour(d.gives, `roller.json degree "${String(d.id)}" gives`)
+  for (const d of degrees) {
+    if (d.gives !== undefined && !gained.includes(d.gives as string)) say(`roller.json degree "${String(d.id)}" gives`, `no gain "${String(d.gives)}"`)
+  }
   if (isObject(roller.bets) && isObject(roller.bets.colours)) {
     for (const c of Object.keys(roller.bets.colours)) {
       if (!Object.hasOwn(bettable, c)) say('roller.json bets', `"${c}" can't be bet`)

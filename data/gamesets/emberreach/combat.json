@@ -114,7 +114,7 @@
       "also": [{ "value": "reactions", "label": "Reaction" }],
       "waitFor": ["twinned", "ricochet", "all-at-once-strike"],
       "beside": {
-        "label": "Bet a chip on it",
+        "label": "Gamble a chip on it",
         "value": "bet",
         "options": [
           { "action": "bet-white", "label": "White", "is": "white" },
@@ -147,9 +147,8 @@
         { "when": "count(minerals) > 0", "why": "You carry no minerals" },
         { "when": "chips >= 3", "why": "It takes at least 3 chips" },
         { "when": "lowest(if(ally, 3, chips)) >= 3", "why": "Everyone needs at least 3 chips" },
-        { "when": "bet == ''", "why": "You have a chip bet already" },
+        { "when": "bet == ''", "why": "You have a chip on this roll already" },
         { "when": "not game.crewUsed", "why": "Already used this adventure" },
-        { "when": "heat >= 3", "why": "It takes 3 Heat" },
         { "when": "not featUsed", "why": "Already used this scene" },
         { "when": "not threadsCut", "why": "Your threads are cut" },
         { "when": "not has(countered)", "why": "Your Spark is countered" },
@@ -337,8 +336,8 @@
         "label": "Chip",
         "options": [
           { "label": "No chip", "set": {} },
-          { "label": "Bet a white chip", "set": { "bet": "white" } },
-          { "label": "Bet a red chip", "set": { "bet": "red" } },
+          { "label": "Gamble a white chip", "set": { "bet": "white" } },
+          { "label": "Gamble a red chip", "set": { "bet": "red" } },
           { "label": "Hold a blue chip", "set": { "blue": 1 } },
           { "label": "All in with 3 white chips", "set": { "allInWhite": 3 } }
         ]
@@ -350,7 +349,8 @@
   "answers": {
     "swallow": ["foe-attack", "land-big-attack"],
     "slack": ["foe-attack", "land-big-attack"],
-    "ember-shield": ["foe-attack", "land-big-attack"]
+    "ember-shield": ["foe-attack", "land-big-attack"],
+    "guard-a-teammate": ["foe-attack", "land-big-attack"]
   },
   "targetRolls": { "game": "gmStyle", "is": "storyteller", "label": "Dodge" },
   "show": {
@@ -373,6 +373,28 @@
   },
   "labels": {
     "actions": {
+      "heal-wound": { "name": "Spend a chip: Heal 1 Wound", "about": "Takes a white chip." },
+      "flare-plunder": { "name": "Spend a chip: Plunder", "about": "Takes a white chip. Add a Plunder to your next Test." },
+      "flare-die": { "name": "Spend a chip: Weapon die", "about": "Takes a white chip when your next attack hits, for one more weapon die. A miss costs nothing." },
+      "flare-weakness": { "name": "Spend a chip: A foe's Grit", "about": "Takes a white chip. The GM says how much Grit a foe has left." },
+      "flare-wayflame": { "name": "Spend a chip: Steady a Wayflame", "about": "Takes a white chip. A Wayflame that flickered in a storm burns steady." },
+      "heal-two-wounds": { "name": "Spend a chip: Heal 2 Wounds", "about": "Takes a red chip." },
+      "flare-move": { "name": "Spend a chip: Extra Move", "about": "Takes a red chip." },
+      "flare-recover": { "name": "Spend a chip: Recover Grit", "about": "Takes a red chip. Recover 1d8 + level Grit." },
+      "flare-action": { "name": "Spend a chip: Act again", "about": "Takes a blue chip. One more Action, once a turn." },
+      "back-on-your-feet": { "name": "Spend a chip: Get someone back up", "about": "Takes a blue chip. A Down teammate stands with half their Grit, and 1 Wound healed." },
+      "refill-ember": { "name": "Spend a chip: Refill your Ember", "about": "Takes a blue chip." },
+      "guard-a-teammate": { "name": "Spend a chip: Guard a teammate", "about": "If the next attack on them hits, a blue chip of yours can turn it into a miss. If not, you keep it." },
+      "bet-white": { "name": "Gamble a white chip", "about": "On your next roll. Attack: a hit adds a weapon die, and the damage dice explode. Other Test: two Plunders." },
+      "bet-red": { "name": "Gamble a red chip", "about": "On your next roll. Attack: a hit is a critical. Other Test: up one degree." },
+      "bet-mythic": { "name": "Gamble a Mythic chip" },
+      "back-white": { "name": "Gamble a white chip on a teammate", "about": "On their next roll." },
+      "back-red": { "name": "Gamble a red chip on a teammate", "about": "On their next roll." },
+      "back-mythic": { "name": "Gamble a Mythic chip on a teammate" },
+      "stoke-white": { "name": "Draw a chip", "about": "When the GM awards you one." },
+      "stoke-red": { "name": "Draw 2 chips", "about": "When the GM awards you two." },
+      "oath-heat": { "name": "Draw a chip for your Oath" },
+      "mythic-unbreakable": { "name": "Mythic: Made whole", "about": "Heal all your Wounds and fill your Grit, and stand back up if you're Down." },
       "trade-action": { "about": "Give up your Action for a second Fast action." },
       "dash": { "about": "Take another Move this turn." },
       "stand-up": { "about": "Get up from Prone. It takes your Move." },

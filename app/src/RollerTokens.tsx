@@ -1,6 +1,6 @@
 // Your tokens on the Test roller (VTTER-217): one character's, on this device only, run by the same token rules as the
 // live table (api/src/tokens.ts). Every word comes from the GameSet.
-import { payment } from '../../api/src/tokens.ts'
+import { gainId, priceOf, spendPays } from '../../api/src/tokens.ts'
 import { tokenCount, tokenWorth } from './engine/live.ts'
 import type { BetsDef } from './engine/roller.ts'
 import type { RollerTokens } from './useRollerTokens.ts'
@@ -27,7 +27,7 @@ export default function TokenPanel({ tokens, bets }: { tokens: RollerTokens; bet
       <div className="pool-actions">
         <button type="button" onClick={() => act({ action: 'session' })} disabled={count >= cap}>{def.session.label}</button>
         {def.gain.map(g => (
-          <button key={g.colour} type="button" disabled={count >= cap || !tokens.bag[g.colour]} onClick={() => act({ action: 'gain', characterId, colour: g.colour })}>{g.label}</button>
+          <button key={gainId(g)} type="button" disabled={count >= cap || !tokens.has(g.colour)} onClick={() => act({ action: 'gain', characterId, id: gainId(g) })}>{g.label}</button>
         ))}
         {def.onGain?.map(g => (
           <button key={g.property} type="button" disabled={count >= cap || !tokens.bag[g.colour]} onClick={() => tokens.earn(g.property)}>{g.label}</button>
@@ -51,8 +51,8 @@ export default function TokenPanel({ tokens, bets }: { tokens: RollerTokens; bet
       <ul className="costs">
         {def.spend.items.map(item => (
           <li key={item.id}>
-            <button type="button" disabled={!payment(def.prop, held, item.cost)} onClick={() => act({ action: 'spend', characterId, id: item.id })}>
-              <span className="cost">{item.cost}</span> {item.effect}
+            <button type="button" disabled={!spendPays(def.prop, held, item)} onClick={() => act({ action: 'spend', characterId, id: item.id })}>
+              <span className="cost">{priceOf(def, item)}</span> {item.effect}
             </button>
           </li>
         ))}

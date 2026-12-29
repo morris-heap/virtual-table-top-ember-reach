@@ -444,7 +444,7 @@ only **one chip on each roll**.
 One chip buys one line, and the chip goes back in the bag. It takes no Action. A better colour can pay for a lesser one (blue,
 then red, then white), with no change.
 
-| Chip | Spend it to |
+| Chip | What you get |
 |---|---|
 | White | Heal **1** of your Wounds |
 | White | Add a Plunder to a Test, before you roll |

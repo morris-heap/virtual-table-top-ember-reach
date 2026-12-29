@@ -24,7 +24,12 @@ export const ONCE = ['draw', 'crewAllIn'] as const
 export type Once = (typeof ONCE)[number]
 
 export interface MenuItem { id: string; label: string; text: string }
-export interface SpendItem { id: string; cost: number; effect: string }
+/** What a character may spend on: for tokens worth `cost` together, or for one of `colour` or a dearer one. */
+export interface SpendItem { id: string; cost?: number; colour?: string; effect: string }
+/** A way to take tokens: one of a colour, or, with no colour, `count` (1 if left out) drawn at random from the bag. */
+export interface Gain { id?: string; colour?: string; count?: number; label: string }
+/** What a request and the roller name a gain by. */
+export const gainId = (g: Gain): string => g.id ?? g.colour!
 /** Something a pot of tokens pays for with one token of this colour, or of one worth more. */
 export interface PotSpend { id: string; colour: string; label: string }
 
@@ -35,9 +40,9 @@ export interface TokensDef {
   /** The table's property the pot is: a `count`, or `tokens` of these colours. None: what is lost goes back to the bag. */
   pot?: LiveProp
   potRules?: {
-    /** One token for every `per` of these at the table, rounded up. */
-    draw?: { of: 'characters' | 'players'; per: number; label: string }
-    gain?: { colour: string; label: string }[]
+    /** One token for every `per` of these at the table, rounded up, or `each` tokens for every one of them. */
+    draw?: { of: 'characters' | 'players'; per?: number; each?: number; label: string }
+    gain?: Gain[]
     spend?: { label: string; items: PotSpend[] }
   }
   award?: { label: string; potLabel: string }
@@ -46,7 +51,9 @@ export interface TokensDef {
   bag: Counts
   sessionDraw: number
   cap: { base: number; perLevel: number; levels: { min: number; max: number } }
-  gain: { colour: string; label: string }[]
+  gain: Gain[]
+  /** What the tokens every character holds together are called, shown beside the pot. */
+  total?: { label: string }
   /** A token taken by itself, for each one a live property goes up by. */
   onGain?: { property: string; colour: string; label: string }[]
   spend: { label: string; items: SpendItem[] }
@@ -159,11 +166,25 @@ export function payment(prop: LiveProp, held: Counts, cost: number): Counts | nu
   return found[0]?.paid ?? null
 }
 
-/** The one token a pot pays with for this colour's price: the cheapest it holds worth at least that. Two never add up. */
+/** The one token that pays this colour's price: the cheapest held worth at least that. Two never add up. */
 export function potPays(prop: LiveProp, pot: Counts, colour: string): string | undefined {
   const price = prop.colours.find(c => c.id === colour)!.worth
   return prop.colours.filter(c => c.worth >= price && (pot[c.id] ?? 0) > 0).sort((a, b) => a.worth - b.worth)[0]?.id
 }
+
+/** The tokens a character hands over for something, or null when they can't pay for it. */
+export function spendPays(prop: LiveProp, held: Counts, item: SpendItem): Counts | null {
+  if (item.colour === undefined) return payment(prop, held, item.cost!)
+  const paid = potPays(prop, held, item.colour)
+  return paid === undefined ? null : { [paid]: 1 }
+}
+
+/** What something costs, in words: the colour's name, or how much worth. */
+export const priceOf = (def: Pick<TokensDef, 'prop'>, item: SpendItem): string =>
+  (item.colour === undefined ? String(item.cost) : def.prop.colours.find(c => c.id === item.colour)!.label)
+
+/** How many tokens the pot draws for this many at the table. */
+export const potDraws = (draw: { per?: number; each?: number }, counted: number): number => (draw.each ? counted * draw.each : Math.ceil(counted / draw.per!))
 
 export const BET_RESULTS = ['won', 'rode', 'lost'] as const
 export type BetResult = (typeof BET_RESULTS)[number]
@@ -173,7 +194,7 @@ export type GambleResult = (typeof GAMBLE_RESULTS)[number]
 /** What a request may ask for. It names the action and what happened at the table, never the tokens that result. */
 export type TokenAction =
   | { action: 'session' }
-  | { action: 'gain'; characterId: string; colour: string }
+  | { action: 'gain'; characterId: string; id: string }
   | { action: 'spend'; characterId: string; id: string }
   | { action: 'bet'; characterId: string; colour: string; result: BetResult }
   | { action: 'allIn'; characterId: string; result: 'won' | 'lost' }
@@ -182,7 +203,7 @@ export type TokenAction =
   | { action: 'villain'; id: string }
   | { action: 'loot' }
   | { action: 'award'; characterId?: string }
-  | { action: 'potGain'; colour: string }
+  | { action: 'potGain'; id: string }
   | { action: 'potSpend'; id: string }
   | { action: 'crewAllIn'; characterId: string; result: 'won' | 'lost' }
 
@@ -256,7 +277,7 @@ export function applyTokens(def: TokensDef, req: TokenAction, t: TokenTable, rng
       const counted = draw?.of === 'players' ? t.players : t.atTable.length
       // With nobody to count yet, the draw waits for the next session start.
       if (draw && counted > 0 && typeof pot !== 'number' && !used('draw')) {
-        const drawn = drawFrom(def, bag(), Math.ceil(counted / draw.per), rng)
+        const drawn = drawFrom(def, bag(), potDraws(draw, counted), rng)
         pot = addCounts(pot, drawn)
         use('draw')
         drew = `${draw.label}: ${list(drawn) || 'none left'}`
@@ -269,18 +290,25 @@ export function applyTokens(def: TokensDef, req: TokenAction, t: TokenTable, rng
       return { ...done(`${def.session.label}${drew && `. ${drew}`}`), ...(drew ? { drew } : {}) }
     }
     case 'gain': {
-      const g = def.gain.find(x => x.colour === req.colour) ?? no('No such gain')
+      const g = def.gain.find(x => gainId(x) === req.id) ?? no('No such gain')
       mine(req.characterId)
       if (room(req.characterId) < 1) no('Already at the cap')
+      if (g.colour === undefined) {
+        const drawn = drawFrom(def, bag(), Math.min(g.count ?? 1, room(req.characterId)), rng)
+        if (!list(drawn)) no('The bag is empty')
+        held[req.characterId] = addCounts(held[req.characterId], drawn)
+        return done(`${g.label}: ${list(drawn)}`, req.characterId)
+      }
       if (bag()[g.colour] < 1) no(`The bag has no ${label(g.colour)} left`)
       held[req.characterId] = addCounts(held[req.characterId], { [g.colour]: 1 })
       return done(g.label, req.characterId)
     }
     case 'spend': {
       const item = def.spend.items.find(x => x.id === req.id) ?? no('No such thing to spend on')
-      const paid = payment(prop, mine(req.characterId), item.cost) ?? no(`Not enough to spend ${item.cost}`)
+      const paid = spendPays(prop, mine(req.characterId), item)
+        ?? no(item.colour === undefined ? `Not enough to spend ${item.cost}` : `No ${label(item.colour)} or better to spend`)
       held[req.characterId] = addCounts(held[req.characterId], paid, -1)
-      return done(`${def.spend.label}: ${item.effect}`, req.characterId)
+      return done(`${def.spend.label}${item.colour === undefined ? '' : ` (${list(paid)})`}: ${item.effect}`, req.characterId)
     }
     case 'bet': {
       // Own keys only: the colour comes from the request.
@@ -333,8 +361,14 @@ export function applyTokens(def: TokensDef, req: TokenAction, t: TokenTable, rng
       return done(`${id === undefined ? award.potLabel : award.label}: ${list(drawn)}`, id)
     }
     case 'potGain': {
-      const g = def.potRules?.gain?.find(x => x.colour === req.colour) ?? no('No such gain')
+      const g = def.potRules?.gain?.find(x => gainId(x) === req.id) ?? no('No such gain')
       const now = potTokens()
+      if (g.colour === undefined) {
+        const drawn = drawFrom(def, bag(), g.count ?? 1, rng)
+        if (!list(drawn)) no('The bag is empty')
+        pot = addCounts(now, drawn)
+        return done(`${g.label}: ${list(drawn)}`)
+      }
       // With none of that colour left, the nearest in worth there is, the cheaper of two as near.
       const left = bag()
       const worth = prop.colours.find(c => c.id === g.colour)!.worth

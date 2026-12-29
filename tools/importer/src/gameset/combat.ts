@@ -231,7 +231,8 @@ export interface CombatDef {
 }
 
 /** What an action does, in a line, and what it costs that its `pay` doesn't say (VTTER-354). */
-export interface ActionLabel { about?: string; cost?: string }
+/** `name` is what people read in place of the action's id. */
+export interface ActionLabel { name?: string; about?: string; cost?: string }
 
 /** How a card is said and drawn. A rank with no name of its own is said as it is written. */
 export interface CardLabels {
@@ -706,8 +707,8 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   for (const [name, raw] of Object.entries(object(labels.actions ?? {}, 'labels.actions'))) {
     const at = `labels.actions.${name}`
     action(name, at)
-    const said = object(raw, at, ['about', 'cost'])
-    for (const k of ['about', 'cost']) if (said[k] !== undefined) text(said[k], `${at}.${k}`)
+    const said = object(raw, at, ['name', 'about', 'cost'])
+    for (const k of ['name', 'about', 'cost']) if (said[k] !== undefined) text(said[k], `${at}.${k}`)
   }
   for (const k of ['joker', 'extraTurn', 'draw']) text(labels[k], `labels.${k}`)
   const won = object(labels.won, 'labels.won')

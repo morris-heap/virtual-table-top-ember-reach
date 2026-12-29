@@ -804,7 +804,7 @@ function answersIn(rules: FightRules, engine: Engine, fight: Fight, viewer: View
     const { targets } = aimView(rules, engine, fight.state, field, e.id, o)
     if (targets && !targets.includes(p.target)) return []
     return [{
-      entity: e.id, action: o.action, label: label(o.action), ...(o.row !== undefined ? { row: o.row } : {}), many: false, anyTime: true,
+      entity: e.id, action: o.action, label: actionName(rules.def, o.action), ...(o.row !== undefined ? { row: o.row } : {}), many: false, anyTime: true,
       ...costView(rules.def, engine, fight.state, e, o), targets: o.targets ? [p.target] : null,
     }]
   }))
@@ -998,7 +998,7 @@ export function raisedBy(rules: FightRules, before: Fight, after: Fight): Omit<W
     const rule = entry.kind === 'raised' ? rules.def.aims?.actions[entry.action]?.stays : undefined
     if (entry.kind !== 'raised' || !rule) return []
     return [{
-      label: label(entry.action), by: after.names[entry.entity] ?? entry.entity, cells: entry.cells, does: rule.does, ...(rule.only ? { only: rule.only } : {}),
+      label: actionName(rules.def, entry.action), by: after.names[entry.entity] ?? entry.entity, cells: entry.cells, does: rule.does, ...(rule.only ? { only: rule.only } : {}),
       hostile: foeIn(rules.def, after)(entry.entity), ...(rule.rounds === undefined ? {} : { until: entry.round + rule.rounds }),
     }]
   })
@@ -1297,7 +1297,7 @@ const VIEW_CARDS = 10
 
 /** The words a fight's cards are written with. */
 const wordsOf = (def: CombatDef, fight: Fight): CardWords => ({
-  labels: def.labels, name: (id) => fight.names[id] ?? id, label,
+  labels: def.labels, name: (id) => fight.names[id] ?? id, label, actionName: (id) => actionName(def, id),
   lineName: (row) => Object.values(fight.attacks ?? {}).flat().find((l) => l.row === row)?.name,
 })
 
@@ -1468,6 +1468,9 @@ export interface FightView {
 
 const label = (id: string) => (id.charAt(0).toUpperCase() + id.slice(1)).replace(/-/g, ' ')
 
+/** What an action is called: the GameSet's own name for it, or its id read as words. */
+const actionName = (def: CombatDef, id: string) => def.labels.actions?.[id]?.name ?? label(id)
+
 /** A card as people read it: its rank and suit's mark, or a joker. */
 export function cardText(def: CombatDef, card: string | null): string {
   if (card === null) return def.labels.extraTurn
@@ -1586,7 +1589,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
         // With a map up, unlocking is done where the thing stands.
         if (field && turnRule(rules, s, e.id)?.unlock === o.action) continue
         canView.actions.push({
-          entity: e.id, action: o.action, label: label(o.action), ...(o.row !== undefined ? { row: o.row } : {}),
+          entity: e.id, action: o.action, label: actionName(def, o.action), ...(o.row !== undefined ? { row: o.row } : {}),
           many: action.many !== undefined, anyTime, ...costView(def, engine, s, e, o), ...aimView(rules, engine, s, field, e.id, o),
         })
       }
@@ -1645,7 +1648,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
         ...(q.kind === 'option' ? { options: q.options } : {}), ...(q.kind === 'number' ? { min: q.min, max: q.max } : {}),
       }
     } else if (p.kind === 'roll' && mine(p.target) && fight.owners[p.target] === viewer.id) {
-      waiting = { kind: 'roll', label: def.targetRolls?.label ?? 'Roll', text: `${name(p.request.entity)}: ${label(p.request.action)} → ${name(p.target)}`, cancel }
+      waiting = { kind: 'roll', label: def.targetRolls?.label ?? 'Roll', text: `${name(p.request.entity)}: ${actionName(def, p.request.action)} → ${name(p.target)}`, cancel }
     } else {
       const who = p.kind === 'roll' ? p.target : askedOf(p.question)
       waiting = { kind: 'other', text: `Waiting for ${isFoe(who) && !viewer.gm ? 'the GM' : name(who)}`, cancel }
@@ -1758,7 +1761,7 @@ function blockedIn(rules: FightRules, engine: Engine, s: BattleState, entity: st
     if (!view.spends) return []
     const [short] = r.short
     const why = r.why[0] ?? (r.used !== undefined ? `Already used this ${r.used}` : `Costs ${short!.needs} ${valueLabel(def, e.table, short!.property)}, you have ${short!.has}`)
-    return [{ entity, action: r.action, label: label(r.action), ...(r.row !== undefined ? { row: r.row } : {}), ...view, why }]
+    return [{ entity, action: r.action, label: actionName(def, r.action), ...(r.row !== undefined ? { row: r.row } : {}), ...view, why }]
   })
 }
 
@@ -1798,6 +1801,8 @@ function describe(def: CombatDef, entry: LogEntry, name: (id: string) => string,
     case 'passed': return `${cardText(def, entry.card)} is passed`
     case 'turn': return `${name(entry.entity)}'s turn`
     case 'roll':
+      // A pick out of so many things says what it picked in a note of its own.
+      if (entry.sides === undefined) return null
       if (!gm && !entry.shared && isFoe(entry.entity)) return null
       // A player hears what the GM rolled in all, as at a table: the die beside it would give away what the foe adds.
       if (entry.by === 'gm') return gm || entry.shared ? `The GM rolls ${entry.dice.join(', ')}: ${entry.total}${gm && entry.against !== undefined ? ` against ${entry.against}` : ''}` : `The GM rolls ${entry.total}`
@@ -1809,7 +1814,7 @@ function describe(def: CombatDef, entry: LogEntry, name: (id: string) => string,
       return `${name(entry.entity)}: ${label(entry.property)} ${String(entry.to)}`
     case 'condition': return `${name(entry.entity)} ${entry.applied ? 'is' : 'is no longer'} ${label(entry.name)}`
     case 'note': return !gm && isFoe(entry.entity) ? null : entry.text ? `${name(entry.entity)}: ${noteText(entry.text, name)}` : null
-    case 'action': return `${name(entry.entity)}: ${label(entry.action)}${entry.row && lineName(entry.row) ? ` (${lineName(entry.row)})` : ''}${entry.target ? ` → ${name(entry.target)}` : ''}`
+    case 'action': return `${name(entry.entity)}: ${actionName(def, entry.action)}${entry.row && lineName(entry.row) ? ` (${lineName(entry.row)})` : ''}${entry.target ? ` → ${name(entry.target)}` : ''}`
     case 'removed': return `${name(entry.entity)} is out of the fight`
     case 'returned': return `${name(entry.entity)} is back in the fight`
     case 'over': return 'The fight is over'

@@ -83,7 +83,7 @@ export function practise(rules: FightRules, character: PracticeCharacter, line: 
   // The player typed the number to meet, so nothing is kept from them.
   const words = {
     labels: rules.def.labels, name: (id: string) => (id === YOU ? String(character.sheet.name || 'You') : 'the target'),
-    label: (id: string) => id, lineName: () => undefined,
+    label: (id: string) => id, actionName: (id: string) => id, lineName: () => undefined,
   }
   const name = lines.find((l) => l.row === row)!.name
   return {

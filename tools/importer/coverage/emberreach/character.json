@@ -543,7 +543,7 @@
                 "armor": "light",
                 "shield": false,
                 "signature": "Flurry",
-                "signature-text": "When you hit with a Strong success, make one extra attack right away (no Heat needed).",
+                "signature-text": "When you hit with a Strong success, make one extra attack right away (no chip needed).",
                 "starting-spells": 0,
                 "spells-per-level": 0,
                 "starting-minerals": 0,

@@ -405,9 +405,9 @@ function parseTokenAction(t: Record<string, unknown>, gameSet: string): TokenAct
     // A session starts with the adventure or a resume (VTTER-230), never by itself, or it could draw twice.
     case 'loot': return { action: t.action }
     case 'award': return { action: t.action, ...(t.characterId === undefined || t.characterId === null ? {} : { characterId: uuid(t.characterId) }) }
-    case 'potGain': return { action: t.action, colour: word(t.colour, 'tokens.colour') }
+    case 'potGain': return { action: t.action, id: word(t.id, 'tokens.id') }
     case 'potSpend': return { action: t.action, id: word(t.id, 'tokens.id') }
-    case 'gain': return { action: t.action, characterId: uuid(t.characterId), colour: word(t.colour, 'tokens.colour') }
+    case 'gain': return { action: t.action, characterId: uuid(t.characterId), id: word(t.id, 'tokens.id') }
     case 'spend': case 'menu': return { action: t.action, characterId: uuid(t.characterId), id: word(t.id, 'tokens.id') }
     case 'bet': return {
       action: t.action, characterId: uuid(t.characterId), colour: word(t.colour, 'tokens.colour'),

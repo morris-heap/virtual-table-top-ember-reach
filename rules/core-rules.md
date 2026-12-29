@@ -748,18 +748,18 @@ There are two ways: **spend** it for a sure effect, or **gamble** it for a bigge
 
 | Chip | Spend it to |
 |---|---|
-| White | **Heal 1** of your Wounds |
+| White | Heal 1 of your Wounds |
 | White | Add a **Plunder** to a Test, before you roll |
 | White | Add **+1 weapon die** of damage to a hit |
 | White | Learn how much **Grit** a foe has left |
 | White | Steady a **Wayflame** when a storm makes it flicker |
-| Red | **Heal 2** of your Wounds |
+| Red | Heal 2 of your Wounds |
 | Red | Take an extra **Move**, on your turn |
 | Red | Turn a **Success at a cost** into a Success, or a Glancing hit into a clean one |
 | Red | Recover **1d8 + level Grit** |
-| Blue | **Change what just happened:** your miss becomes a hit, or a foe's hit on you or a teammate becomes a miss |
-| Blue | **Get someone back up:** a teammate who is Down stands with half their Grit, and 1 Wound healed |
-| Blue | **Act again:** take an extra Action, on your turn and once a turn |
+| Blue | Change what just happened: your miss becomes a hit, or a foe's hit on you or a teammate becomes a miss |
+| Blue | Get someone back up: a teammate who is Down stands with half their Grit, and 1 Wound healed |
+| Blue | Act again: take an extra Action, on your turn and once a turn |
 | Blue | **Refill your Ember** |
 
 A chip never tells you a foe's counter. You earn that (§6.2).

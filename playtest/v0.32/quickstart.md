@@ -200,7 +200,7 @@ Each hero holds their own **chips**: white, red and blue. All the crew's chips t
 **Spend it.** One chip buys one line, for no Action, and goes back to the bag. A higher colour can pay for a lower one, with no
 change.
 
-| Chip | Spend it to |
+| Chip | What you get |
 |---|---|
 | White | Heal **1** of your Wounds |
 | White | Add a Plunder to a Test, before you roll |

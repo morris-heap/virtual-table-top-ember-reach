@@ -16,6 +16,8 @@ export interface CardWords {
   name: (id: string) => string
   /** An id in the GameSet as people read it. */
   label: (id: string) => string
+  /** What an action is called. */
+  actionName: (id: string) => string
   /** What a character calls their own line of the sheet. */
   lineName: (row: string) => string | undefined
 }
@@ -32,7 +34,7 @@ const ENDS: LogEntry['kind'][] = ['round', 'draw', 'card', 'combo', 'passed', 't
  * roll. Dice rolled after a check by the same roller are its own, and so are the notes on them.
  */
 export function rollCards(log: readonly LogEntry[], words: CardWords, sees: (roll: RollEntry) => boolean): FightCard[] {
-  const { labels, name, label, lineName } = words
+  const { labels, name, label, actionName, lineName } = words
   const out: (FightCard & { seen: boolean })[] = []
   let action: { entry: ActionEntry; at: number } | undefined
   let open: { made: (typeof out)[number]; first: RollEntry; settled: boolean } | undefined
@@ -43,7 +45,7 @@ export function rollCards(log: readonly LogEntry[], words: CardWords, sees: (rol
     const line = row === undefined ? undefined : lineName(row)
     // Rolled in answer to someone else's action.
     if (entity !== r.entity) return `${r.check === undefined ? 'Dice' : label(r.check)} against ${name(entity)}`
-    return `${label(id)}${line ? ` (${line})` : ''}${target === undefined || target === entity ? '' : ` → ${name(target)}`}`
+    return `${actionName(id)}${line ? ` (${line})` : ''}${target === undefined || target === entity ? '' : ` → ${name(target)}`}`
   }
   const dieOf = (r: RollEntry): CardDice => {
     const look = r.look === undefined ? undefined : labels.dice?.[r.look]?.name

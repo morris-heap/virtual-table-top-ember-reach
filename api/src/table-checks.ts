@@ -376,7 +376,7 @@ export function runCheck(req: CheckRequest, ctx: {
       const { result } = s
       const offers = result && degreeBy(check, result.degree).offers
       if (!result || !offers || result.settled) return fail('There is nothing to choose there') as never
-      if (req.pot) ctx.act({ action: 'potGain', colour: offers.colour }, true)
+      if (req.pot) ctx.act({ action: 'potGain', id: offers.gain }, true)
       return {
         checks: withSeat(c, req.characterId, { result: { ...result, settled: req.pot ? 'pot' : 'other' } }),
         thrown: [],
@@ -419,8 +419,8 @@ export function runCheck(req: CheckRequest, ctx: {
         if (result !== 'lost') degree = upgraded(check, rolled, bet.upgrade)
       }
       // Taken for what was rolled, not for what a bet raised it to, as in the Test roller.
-      if (rolled.gives) give({ action: 'gain', characterId: req.characterId, colour: rolled.gives })
-      if (rolled.potGives) give({ action: 'potGain', colour: rolled.potGives }, true)
+      if (rolled.gives) give({ action: 'gain', characterId: req.characterId, id: rolled.gives })
+      if (rolled.potGives) give({ action: 'potGain', id: rolled.potGives }, true)
 
       const what = rollName(c.attribute, skill)
       const checks = withSeat(c, req.characterId, { result: { total: r.total, natural: r.natural, degree: degree.id } })

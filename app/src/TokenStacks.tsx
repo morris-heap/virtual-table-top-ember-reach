@@ -4,7 +4,7 @@ import { useId, useRef, useState } from 'react'
 import { tokensDefinition } from '../../api/src/tokens.ts'
 import type { Game } from './api/types.ts'
 import { canTakeToken, myLiveCharacter, stepTokens, tokenCount, tokensOf, tokenWorth } from './engine/live.ts'
-import { potOf } from './engine/others.ts'
+import { heldTogether, potOf } from './engine/others.ts'
 import { Step } from './LiveTable.tsx'
 import { tint } from './tint.ts'
 import { ActionList, PotActions } from './TokenActions.tsx'
@@ -45,12 +45,13 @@ export function PotStack({ game, table }: { game: Game; table: Live }) {
   if (!pot) return null
   const { def, prop, live, held, stacks, edit } = pot
   const { label } = prop
+  const all = heldTogether(live)
   const open = edit ? stacks.find(s => s.id === picked) : undefined
   const names = new Map(game.members.filter(m => m.character).map(m => [m.character!.id, m.character!.name]))
   const step = (s: (typeof stacks)[number], n: number) => (held ? stepTokens(held, s.id, n > s.n ? 1 : -1) : n)
   return (
     <div ref={area} className="stacks pot" role="group" aria-label={edit ? `Your ${label}` : label} onKeyDown={onKeyDown}>
-      <span className="tray-label">{label}</span>
+      <span className="tray-label">{all && <>{all.label} <b>{all.n}</b> · </>}{label}{all && <> <b>{pot.total}</b></>}</span>
       <div className="stack-row">
         {stacks.map(s => (
           <button
@@ -152,8 +153,10 @@ export function PotPeek({ table }: { table: Live }) {
   const pot = potOf(table.live)
   if (!pot) return null
   const some = pot.stacks.filter(s => s.n > 0)
+  const all = heldTogether(table.live)
   return (
     <span className="peek-tokens pot">
+      {all && <span className="peek-total">{all.label} <b>{all.n}</b></span>}
       <span className="sr-only">
         {pot.prop.label}: {pot.held ? some.map(s => `${s.n} ${s.label.toLowerCase()}`).join(', ') || 'none' : pot.total}
       </span>

@@ -21,7 +21,7 @@
       "grit": { "base": 10, "perLevel": 4 }, "ember": { "base": 2, "attribute": "Grace" }, "armor": "light",
       "skills": { "Melee": 2, "Athletics": 1 },
       "signature": "Flurry",
-      "signatureText": "When you hit with a Strong success, make one extra attack right away (no Heat needed).",
+      "signatureText": "When you hit with a Strong success, make one extra attack right away (no chip needed).",
       "talents": [
         { "name": "Riposte", "text": "When you dodge an attack with a Strong success, deal your weapon die in damage." },
         { "name": "Twin Fang", "text": "Fight with two light weapons and roll both damage dice, keep the higher." },

@@ -1,7 +1,7 @@
 // What a GameSet says about its check (VTTER-251): data/gamesets/<id>/roller.json, through data/gamesets/shipped.json.
 // This checks the file when it loads and names no game's words; dice.ts rolls it and Roller.tsx draws it. Pure.
 import shipped from '../../../data/gamesets/shipped.json'
-import { tokensDefinition, type TokensDef } from '../../../api/src/tokens.ts'
+import { gainId, tokensDefinition, type TokensDef } from '../../../api/src/tokens.ts'
 import { isObject } from '../../../api/src/sheet-definition.ts'
 import { TONES, type Tone } from './tones.ts'
 
@@ -20,12 +20,12 @@ export interface DegreeDef {
   beatBy?: number
   /** Fits when the total is at most this much under the target. */
   missBy?: number
-  /** The colour of the token you take for it, if any. */
+  /** What you gain for it, if anything: one of the token rules' `gain`, by its id or colour. */
   gives?: string
-  /** The colour of the token the table's pot takes for it, if any. */
+  /** What the table's pot gains for it, if anything: one of `potRules.gain`. */
   potGives?: string
-  /** A token the GM may take into the pot for it, and what they do otherwise. */
-  offers?: { colour: string; or: string }
+  /** What the pot may gain for it if the GM likes (written `gain`, or `colour`), and what they do otherwise. */
+  offers?: { gain: string; or: string }
 }
 /** One of the two counts that cancel: what it is called, and how its die looks on the stage. */
 export interface ModifierName { one: string; many: string; look?: { name: string; body: string; number: string } }
@@ -124,9 +124,9 @@ export function readRoller(gameSet: string, file: unknown, held: TokensDef | nul
   })
   const start = targets.find(t => t.name === c.startTarget) ?? bad(`startTarget ${String(c.startTarget)} isn't one of its targets`)
 
-  /** A colour the table's pot can hold. */
-  const potColour = (v: unknown, what: string): string =>
-    (tokens?.pot?.type === 'tokens' && tokens.potRules?.gain?.some(g => g.colour === v) ? v as string : bad(`${what}: the pot gains no ${String(v)}`))
+  /** Something the table's pot can gain. */
+  const potGain = (v: unknown, what: string): string =>
+    (tokens?.pot?.type === 'tokens' && tokens.potRules?.gain?.some(g => gainId(g) === v) ? v as string : bad(`${what}: the pot gains no ${String(v)}`))
   const degrees = list(c.degrees, 'check.degrees').map((v): DegreeDef => {
     const d = object(v, 'a degree')
     const id = text(d.id, 'a degree id')
@@ -141,10 +141,10 @@ export function readRoller(gameSet: string, file: unknown, held: TokensDef | nul
       beatBy: maybe(d.beatBy, `${id}.beatBy`, 0),
       missBy: maybe(d.missBy, `${id}.missBy`, 0),
       gives: d.gives === undefined ? undefined
-        : tokens?.prop.colours.some(c => c.id === d.gives) ? d.gives as string : bad(`${id}.gives a token it doesn't have`),
-      ...(d.potGives === undefined ? {} : { potGives: potColour(d.potGives, `${id}.potGives`) }),
+        : tokens?.gain.some(g => gainId(g) === d.gives) ? d.gives as string : bad(`${id}.gives a token nobody can gain`),
+      ...(d.potGives === undefined ? {} : { potGives: potGain(d.potGives, `${id}.potGives`) }),
       ...(d.offers === undefined ? {} : {
-        offers: { colour: potColour(object(d.offers, `${id}.offers`).colour, `${id}.offers`), or: text(object(d.offers, `${id}.offers`).or, `${id}.offers.or`) },
+        offers: { gain: potGain(object(d.offers, `${id}.offers`).gain ?? object(d.offers, `${id}.offers`).colour, `${id}.offers`), or: text(object(d.offers, `${id}.offers`).or, `${id}.offers.or`) },
       }),
     }
   })

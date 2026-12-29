@@ -2,7 +2,7 @@
 // pot. Every word comes from the GameSet's token rules (api/src/tokens.ts), so this names no game's. Dice are rolled at
 // the table: these buttons say what happened, and the API moves the tokens to match.
 import { useState } from 'react'
-import { BET_RESULTS, GAMBLE_RESULTS, potPays, type TokenAction, type TokensDef } from '../../api/src/tokens.ts'
+import { BET_RESULTS, gainId, GAMBLE_RESULTS, potPays, priceOf, spendPays, type TokenAction, type TokensDef } from '../../api/src/tokens.ts'
 import type { LiveCharacter, LiveView } from './api/types.ts'
 import { tokenCount, tokensOf } from './engine/live.ts'
 
@@ -29,6 +29,8 @@ export function ActionList({ def, character, name, busy, act, from = '' }: Actio
   const characterId = character.characterId
   const [spend, setSpend] = useState(def.spend.items[0]?.id ?? '')
   const [picked, setPicked] = useState(from)
+  const item = def.spend.items.find(i => i.id === spend)
+  const affords = item !== undefined && spendPays(def.prop, held, item) !== null
   const bettable = coloursOf(def).filter(c => def.bet.colours[c.id] && (held[c.id] ?? 0) > 0)
   const colour = bettable.find(c => c.id === picked)?.id ?? bettable[0]?.id
   const bet = colour ? def.bet.colours[colour] : undefined
@@ -42,16 +44,16 @@ export function ActionList({ def, character, name, busy, act, from = '' }: Actio
       {def.gain.length > 0 && (
         <p>
           {def.gain.map(g => (
-            <button key={g.colour} type="button" disabled={busy || full} onClick={() => act({ action: 'gain', characterId, colour: g.colour })}>{g.label}</button>
+            <button key={gainId(g)} type="button" disabled={busy || full} onClick={() => act({ action: 'gain', characterId, id: gainId(g) })}>{g.label}</button>
           ))}
         </p>
       )}
       {def.spend.items.length > 0 && (
         <p>
           <select aria-label={`${name} ${def.spend.label}`} value={spend} onChange={e => setSpend(e.target.value)}>
-            {def.spend.items.map(i => <option key={i.id} value={i.id}>{i.cost}: {i.effect}</option>)}
+            {def.spend.items.map(i => <option key={i.id} value={i.id}>{priceOf(def, i)}: {i.effect}</option>)}
           </select>{' '}
-          <button type="button" disabled={busy} onClick={() => act({ action: 'spend', characterId, id: spend })}>{def.spend.label}</button>
+          <button type="button" disabled={busy || !affords} onClick={() => act({ action: 'spend', characterId, id: spend })}>{def.spend.label}</button>
         </p>
       )}
       {colour && bet && (
@@ -166,7 +168,7 @@ export function PotActions({ def, live, names, busy, act }: {
       {held && potRules?.gain && (
         <p>
           {potRules.gain.map(g => (
-            <button key={g.colour} type="button" disabled={busy || bagEmpty} onClick={() => act({ action: 'potGain', colour: g.colour })}>{g.label}</button>
+            <button key={gainId(g)} type="button" disabled={busy || bagEmpty} onClick={() => act({ action: 'potGain', id: gainId(g) })}>{g.label}</button>
           ))}
         </p>
       )}

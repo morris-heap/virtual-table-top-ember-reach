@@ -2,7 +2,6 @@
 // rules as the live table (api/src/tokens.ts).
 import { useState } from 'react'
 import { applyTokens, bagLeft, earnedTokens, emptyPot, potHolds, type Counts, type TokenAction, type TokenTable, type TokensDef } from '../../api/src/tokens.ts'
-import { tokenCount } from './engine/live.ts'
 
 /** The one hand on this device. */
 const ME = 'me'
@@ -30,17 +29,22 @@ export function useTokens(def: TokensDef | undefined) {
     }
   }
   const bag = bagLeft(def, [held, ...potHolds(table.pot, table.extra)])
+  /** Whether the bag has one of this colour left, or, with none named, any at all. */
+  const has = (colour?: string) => (colour === undefined ? Object.values(bag).some(n => n > 0) : bag[colour] > 0)
   const { pot } = table
   const lost = typeof pot === 'number' ? (pot > 0 ? String(pot) : '')
     : def.prop.colours.filter(c => pot[c.id]).map(c => `${pot[c.id]} ${c.label.toLowerCase()}`).join(', ')
   /** Takes one for a result, saying nothing when there's no room or none left. */
-  const gain = (colour: string) =>
+  const gain = (id: string) => {
+    // Picked before the update, which must come out the same however often React runs it.
+    const at = Math.random()
     setTable(t => {
-      const mine = t.held[ME]
-      const left = bagLeft(def, [mine, ...potHolds(t.pot, t.extra)])
-      if (tokenCount(def.prop, mine) >= cap || !left[colour]) return t
-      return { ...t, held: { [ME]: { ...mine, [colour]: (mine[colour] ?? 0) + 1 } } }
+      try {
+        const out = applyTokens(def, { action: 'gain', characterId: ME, id }, { ...t, ...full }, () => at)
+        return { held: out.held, pot: out.pot, extra: out.extra }
+      } catch { return t }
     })
+  }
   /** What a rise in a property earns, such as one more Wound. */
   const earn = (property: string) =>
     setTable(t => {
@@ -48,7 +52,7 @@ export function useTokens(def: TokensDef | undefined) {
       return { ...t, held: { [ME]: out.held } }
     })
   return {
-    def, id: ME, earn, held, bag, cap, level, setLevel, act, gain, error,
+    def, id: ME, earn, held, bag, has, cap, level, setLevel, act, gain, error,
     /** What bets lost to the pot, said in words, or ''. */
     lost,
     // A bet on a colour you no longer hold is off.
