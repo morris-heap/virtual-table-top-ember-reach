@@ -2,7 +2,7 @@
 // decision lists; #10 and #11 (the write-back) are tested with the end route (VTTER-229). Starting, pausing, resuming and
 // moving on are in play-routes.test.ts.
 import tokens from '../../data/gamesets/emberreach/tokens.json'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import core from '../../data/core.json'
 import pocketwarden from '../../data/adventures/pocketwarden.json'
 import roller from '../../data/gamesets/emberreach/roller.json'
@@ -11,6 +11,8 @@ import { edgesAround } from '../../app/src/engine/hex.ts'
 import { maximaOf, type LiveState } from '../src/live.ts'
 import { gameSettingsOf } from '../src/game-settings.ts'
 import { toLogView, type LogRecord } from '../src/table-log.ts'
+import { rollerOf } from '../../app/src/engine/roller.ts'
+import { registerTokensDefinition, tokensDefinition } from '../src/tokens.ts'
 import { ANA, ANA_CHARACTER, anaMax, BEN, BEN_CHARACTER, character, EVE, G1, G2, GM, pile, SOCKET, world } from './live-world.ts'
 
 /** The GM starts the next session, from a table that is paused. */
@@ -300,13 +302,13 @@ describe('POST /games/:id/live/end: the write-back (decision 2026-12-06, point 7
     const r = await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 2 })
     expect(r.status).toBe(200)
     expect(r.body.characters).toEqual([
-      { characterId: ANA_CHARACTER, name: 'Ash', changes: [{ property: 'wounds', gained: 1, lost: 0 }, { property: 'supplyDie', steps: 1 }, { property: 'chips', gained: 1, lost: 0 }] },
+      { characterId: ANA_CHARACTER, name: 'Ash', changes: [{ property: 'wounds', gained: 1, lost: 0 }, { property: 'supplyDie', steps: 1 }] },
       { characterId: BEN_CHARACTER, name: 'Bryn', changes: [{ property: 'leftPlay', leftPlay: 'lost-to-chaos' }] },
     ])
     const ash = w.characters.get(`${ANA}/${ANA_CHARACTER}`)!
     expect(ash.wounds).toEqual(['Might'])
     expect(ash.supplyDie).toBe('d6')
-    expect(ash.lastWriteBack).toMatchObject({ game: G1, changes: [{ property: 'wounds', gained: 1 }, { property: 'supplyDie', steps: 1 }, { property: 'chips', gained: 1 }] })
+    expect(ash.lastWriteBack).toMatchObject({ game: G1, changes: [{ property: 'wounds', gained: 1 }, { property: 'supplyDie', steps: 1 }] })
     expect(w.characters.get(`${BEN}/${BEN_CHARACTER}`)!.leftPlay).toMatchObject({ cause: 'lost-to-chaos' })
     // The table starts again from the sheets: Grit back to its maximum, conditions gone, the Wound carried on the sheet.
     expect(r.body.live.rev).toBe(3)
@@ -450,6 +452,9 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
     body.characters.find(h => h.characterId === id)!.state.chips
   const post = (w: ReturnType<typeof world>, who: string, rev: number, tokens: object) => w.call('POST', `/games/${G1}/live`, who, { rev, tokens })
 
+  /** What the GM draws for the two characters at this table. */
+  const gmDraw = 2 * tokens.potRules.draw.each
+
   it('draws for the whole table at a session start, by the GM only', async () => {
     const w = world({ status: 'paused' })
     w.deps.live!.rng = () => 0
@@ -457,10 +462,10 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
     const r = await resume(w, 0)
     expect(r.status).toBe(200)
     expect(stateOf(r.body, ANA_CHARACTER).white).toBe(tokens.sessionDraw)
-    expect(r.body.tokens.bag.white).toBe(tokens.bag.white - 2 * tokens.sessionDraw - 1)
-    // Two characters: the GM draws one chip, which everyone sees (VTTER-281).
-    expect(r.body.table.dread).toEqual(pile(1))
-    expect((await w.call('GET', `/games/${G1}/live`, ANA)).body.table.dread).toEqual(pile(1))
+    expect(r.body.tokens.bag.white).toBe(tokens.bag.white - 2 * tokens.sessionDraw - gmDraw)
+    // The GM draws for each of the two characters, and everyone sees it (VTTER-281).
+    expect(r.body.table.dread).toEqual(pile(gmDraw))
+    expect((await w.call('GET', `/games/${G1}/live`, ANA)).body.table.dread).toEqual(pile(gmDraw))
     for (const id of [GM, ANA, BEN]) expect(r.text).not.toContain(id)
   })
 
@@ -483,15 +488,15 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
     expect((await post(w, BEN, 1, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })).status).toBe(403)
     const r = await post(w, ANA, 1, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })
     expect(r.status).toBe(200)
-    expect(r.body.table.dread).toEqual(pile(2))
-    expect(r.body.lastChange.what).toBe('Ash: Bet (white) lost to Dread')
+    expect(r.body.table.dread).toEqual(pile(gmDraw + 1))
+    expect(r.body.lastChange.what).toBe('Ash: Gamble (white) lost to Dread')
   })
 
   it('keeps every move of the GM’s chips from a player, who still sees them (VTTER-281)', async () => {
     const w = world()
     await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, table: { dread: pile(2, 1) } })
     for (const action of [
-      { action: 'award' }, { action: 'award', characterId: ANA_CHARACTER }, { action: 'potGain', colour: 'white' },
+      { action: 'award' }, { action: 'award', characterId: ANA_CHARACTER }, { action: 'potGain', id: 'draw' },
       { action: 'potSpend', id: tokens.potRules.spend.items[0]!.id }, { action: 'crewAllIn', characterId: ANA_CHARACTER, result: 'won' },
       { action: 'gamble', colour: 'white', result: 'missed', characterId: ANA_CHARACTER }, { action: 'loot' },
     ]) expect((await post(w, ANA, 1, action)).status, action.action).toBe(403)
@@ -509,8 +514,9 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
     expect(stateOf(given.body, BEN_CHARACTER).white).toBe(1)
     const refused = await post(w, GM, 2, { action: 'potSpend', id: red })
     expect([refused.status, refused.body.error]).toEqual([400, 'Dread has no red or better'])
-    expect((await post(w, GM, 2, { action: 'potGain', colour: 'red' })).body.table.dread).toEqual(pile(1, 1))
-    expect((await post(w, GM, 3, { action: 'potSpend', id: red })).body.table.dread).toEqual(pile(1))
+    expect((await post(w, GM, 2, { action: 'potGain', id: 'draw' })).body.table.dread).toEqual(pile(2))
+    const white = tokens.potRules.spend.items.find(i => i.colour === 'white')!.id
+    expect((await post(w, GM, 3, { action: 'potSpend', id: white })).body.table.dread).toEqual(pile(1))
   })
 
   it('has the crew go all in once an adventure, and draws and allows it again in the next', async () => {
@@ -519,21 +525,25 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
     const crew = { action: 'crewAllIn', characterId: ANA_CHARACTER, result: 'lost' }
     expect((await post(w, GM, 0, crew)).status).toBe(400)
     await resume(w, 0)
-    const lost = await post(w, GM, 1, crew)
-    expect(lost.body.table.dread).toEqual(pile(1 + 2 * tokens.sessionDraw))
+    // A session's draw alone is too few: they hold what they have won since.
+    expect((await post(w, GM, 1, crew)).status).toBe(400)
+    const { min } = tokens.crewAllIn
+    for (const [i, id] of [ANA_CHARACTER, BEN_CHARACTER].entries()) await w.call('POST', `/games/${G1}/live`, GM, { rev: 1 + i, character: { id, set: { chips: { white: min } } } })
+    const lost = await post(w, GM, 3, crew)
+    expect(lost.body.table.dread).toEqual(pile(gmDraw + 2 * min))
     expect(lost.body.tokens.used).toEqual(['draw', 'crewAllIn'])
     // A second session draws for the players only.
-    await w.call('POST', `/games/${G1}/live/pause`, GM, { rev: 2 })
-    const again = await resume(w, 3)
+    await w.call('POST', `/games/${G1}/live/pause`, GM, { rev: 4 })
+    const again = await resume(w, 5)
     expect(again.body.table.dread).toEqual(lost.body.table.dread)
-    expect((await post(w, GM, 4, crew)).status).toBe(400)
+    expect((await post(w, GM, 6, crew)).status).toBe(400)
     // The end sends the GM's chips back to the bag.
-    const end = await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 4 })
+    const end = await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 6 })
     expect(end.body.live.table.dread).toEqual(pile())
     expect(end.body.live.tokens.used ?? []).toEqual([])
-    await w.call('POST', `/games/${G1}/live/next`, GM, { rev: 5, adventure: { source: 'builtin', id: 'pocketwarden' } })
-    const next = await w.call('POST', `/games/${G1}/live/start`, GM, { rev: 6 })
-    expect(next.body.table.dread).toEqual(pile(1))
+    await w.call('POST', `/games/${G1}/live/next`, GM, { rev: 7, adventure: { source: 'builtin', id: 'pocketwarden' } })
+    const next = await w.call('POST', `/games/${G1}/live/start`, GM, { rev: 8 })
+    expect(next.body.table.dread).toEqual(pile(gmDraw))
   })
 
   it('holds the GM’s own correction to what the bag has', async () => {
@@ -568,30 +578,43 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
   })
 })
 
-describe('a Wound Stokes Heat at the table (VTTER-185, §6.6)', () => {
+describe('a token for something that happens to a character (VTTER-185)', () => {
   const set = (w: ReturnType<typeof world>, rev: number, values: object) =>
     w.call('POST', `/games/${G1}/live`, ANA, { rev, character: { id: ANA_CHARACTER, set: values } })
   const chips = (body: { characters: { characterId: string; state: { chips: Record<string, number> } }[] }) =>
     body.characters.find(h => h.characterId === ANA_CHARACTER)!.state.chips
-  const [rule] = tokens.onGain
+  // Emberreach gives none since VTTER-369. Another GameSet may, so the rule is one of the test's own.
+  const rule = { property: 'wounds', colour: 'white' as const, label: 'Hurt' }
+  const own = tokensDefinition()!
+  afterEach(() => { registerTokensDefinition(own) })
+  const giving = () => { registerTokensDefinition({ ...own, onGain: [rule] }) }
 
-  it('gives one token of the GameSet’s colour for each Wound taken, a blank one included, and logs it', async () => {
+  it('gives nothing for a Wound in Emberreach', async () => {
     const w = world()
     const r = await set(w, 0, { wounds: ['', 'Might'] })
-    expect(chips(r.body)[rule!.colour]).toBe(2)
-    expect(w.logLines()).toEqual(['Ash took a Wound', 'Ash: Stoke 1', 'Ash: Stoke 1'])
+    expect(Object.values(chips(r.body)).every(n => n === 0)).toBe(true)
+    expect(w.logLines()).toEqual(['Ash took a Wound'])
+  })
+
+  it('gives one token of the GameSet’s colour for each Wound taken, a blank one included, and logs it', async () => {
+    giving()
+    const w = world()
+    const r = await set(w, 0, { wounds: ['', 'Might'] })
+    expect(chips(r.body)[rule.colour]).toBe(2)
+    expect(w.logLines()).toEqual(['Ash took a Wound', 'Ash: Hurt', 'Ash: Hurt'])
     // Filling in the blank is no new Wound, and healing takes nothing back.
-    expect(chips((await set(w, 1, { wounds: ['Grace', 'Might'] })).body)[rule!.colour]).toBe(2)
-    expect(chips((await set(w, 2, { wounds: [] })).body)[rule!.colour]).toBe(2)
+    expect(chips((await set(w, 1, { wounds: ['Grace', 'Might'] })).body)[rule.colour]).toBe(2)
+    expect(chips((await set(w, 2, { wounds: [] })).body)[rule.colour]).toBe(2)
   })
 
   it('stops at the chip cap', async () => {
+    giving()
     const w = world()
     const cap = tokens.cap.base + tokens.cap.perLevel
-    await set(w, 0, { chips: { [rule!.colour]: cap } })
+    await set(w, 0, { chips: { [rule.colour]: cap } })
     const r = await set(w, 1, { wounds: ['Might'] })
     expect(r.status).toBe(200)
-    expect(chips(r.body)[rule!.colour]).toBe(cap)
+    expect(chips(r.body)[rule.colour]).toBe(cap)
     expect(w.logLines()).toEqual(['Ash took a Wound'])
   })
 })
@@ -658,7 +681,7 @@ describe('the table log (VTTER-88)', () => {
     // The draw is random and may deal Ash no white, so hand Ash the one to bet.
     await w.call('POST', `/games/${G1}/live`, ANA, { rev: 1, character: { id: ANA_CHARACTER, set: { chips: { white: 1 } } } })
     await post(w, ANA, 2, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })
-    expect(w.logLines()[1]).toBe('Ash: Bet (white) lost to Dread')
+    expect(w.logLines()[1]).toBe('Ash: Gamble (white) lost to Dread')
     const staged = await w.call('POST', `/games/${G1}/live`, GM, { rev: 3, stage: { sceneId: 'caught-in-the-drift', mapId: null } })
     expect(staged.status).toBe(200)
     expect(w.logLines().at(-1)).toBe('The stage changed')
@@ -671,7 +694,7 @@ describe('the table log (VTTER-88)', () => {
     await set(0, { grit: 1 })
     await set(1, { wounds: ['Might'] })
     await set(2, { wounds: [] })
-    expect(w.logLines()).toEqual(['Ash took a Wound', 'Ash: Stoke 1'])
+    expect(w.logLines()).toEqual(['Ash took a Wound'])
   })
 
   it('records the end of the adventure', async () => {
@@ -915,7 +938,8 @@ describe('POST /games/:id/live: checks the GM calls for (VTTER-228)', () => {
   /** Faces for the dice to land on, in turn: the die's sides, then the face. */
   const dice = (w: ReturnType<typeof world>, ...faces: [number, number][]) => {
     let calls = 0
-    w.deps.live!.rng = () => { const [sides, face] = faces[calls++]; return (face - 0.5) / sides }
+    // What is drawn from the bag after them is always its first colour.
+    w.deps.live!.rng = () => { const next = faces[calls++]; return next ? (next[1] - 0.5) / next[0] : 0 }
     return () => calls
   }
   async function table() {
@@ -1086,35 +1110,45 @@ describe('POST /games/:id/live: checks the GM calls for (VTTER-228)', () => {
     expect((await t.view(GM)).calls.called).toEqual(called)
   })
 
-  it('takes a bet made before the roll, and a Flare, and refuses one the character has no chip for', async () => {
+  it('takes a chip gambled or spent before the roll, and refuses one the character has no chip for', async () => {
     const t = await table()
-    const [d4] = core.plunderDice
+    const [d4, d6] = core.plunderDice
     await t.chips(ANA_CHARACTER, { white: 2, blue: 1 })
     const roll = (n: number, stake: object) => ({ do: 'roll', n, characterId: ANA_CHARACTER, stake })
     let n = await t.call()
     expect((await t.check(ANA, roll(n, { bet: 'red' }))).status).toBe(400)
     expect((await t.check(ANA, roll(n, { spend: 'move' }))).status).toBe(400)
-    // White: one Plunder. A plain failure loses it.
-    dice(t.w, [20, 2], [d4, 1])
+    // A blue is only spent, never gambled.
+    expect((await t.check(ANA, roll(n, { bet: 'blue' }))).status).toBe(400)
+    // White: two Plunders. A plain failure loses it.
+    dice(t.w, [20, 2], [d6, 1])
     expect(held(await t.ok(ANA, roll(n, { bet: 'white' })))).toMatchObject({ white: 1, blue: 1 })
-    // Blue is spent only when it changes something: here it does, and the GM sees a Success at a cost.
-    n = await t.call()
-    dice(t.w, [20, 2])
-    expect(held(await t.ok(ANA, roll(n, { bet: 'blue' })))).toMatchObject({ white: 1, blue: 0 })
-    expect((await t.view(GM)).calls.called.at(-1).seats[0].result.degree).toBe(degree('cost').label)
-    // Flare 1 for a Plunder.
+    // A white chip spent for one Plunder.
     n = await t.call()
     dice(t.w, [20, 11], [d4, 3])
     expect(held(await t.ok(ANA, roll(n, { spend: 'plunder' })))).toMatchObject({ white: 0 })
     expect((await t.view(GM)).calls.called.at(-1).seats[0].result.total).toBe(11 + 2 + 3)
   })
 
-  it('keeps a blue chip that would have changed nothing', async () => {
-    const t = await table()
-    await t.chips(ANA_CHARACTER, { blue: 1 })
-    const n = await t.call()
-    dice(t.w, [20, DC - 2])
-    expect(held(await t.ok(ANA, { do: 'roll', n, characterId: ANA_CHARACTER, stake: { bet: 'blue' } }))).toMatchObject({ blue: 1 })
+  it('spends a spend-only colour of another GameSet only when it changes something', async () => {
+    const { bets, tokens: own } = rollerOf('emberreach')!
+    bets!.colours.blue = { upgrade: { failure: 'cost' } }
+    own!.bet.colours.blue = { text: 'x', spendOnly: true }
+    try {
+      const t = await table()
+      await t.chips(ANA_CHARACTER, { blue: 2 })
+      const roll = async (face: number) => {
+        const n = await t.call()
+        dice(t.w, [20, face])
+        return held(await t.ok(ANA, { do: 'roll', n, characterId: ANA_CHARACTER, stake: { bet: 'blue' } }))
+      }
+      expect(await roll(DC - 2)).toMatchObject({ blue: 2 })
+      expect(await roll(2)).toMatchObject({ blue: 1 })
+      expect((await t.view(GM)).calls.called.at(-1).seats[0].result.degree).toBe(degree('cost').label)
+    } finally {
+      delete bets!.colours.blue
+      delete own!.bet.colours.blue
+    }
   })
 
   it('lets the ally the GM named give a Plunder, and nobody else', async () => {

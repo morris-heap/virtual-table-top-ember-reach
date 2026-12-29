@@ -27,6 +27,9 @@ function library(w: World, { sagas = [] as SagaOrder[], gameSet = undefined as s
   w.deps.sagas = { orders: async (o: string) => (o === GM ? sagas : []) } as never
 }
 
+/** What the GM draws for each character, once an adventure. */
+const potDraw = tokensDefinition()!.potRules!.draw!.each!
+
 describe('POST /games/:id/live/start', () => {
   it('starts every character from its sheet, opens the first scene and deals the first session', async () => {
     const w = world({ status: 'new' })
@@ -35,9 +38,9 @@ describe('POST /games/:id/live/start', () => {
     expect(r.body).toMatchObject({ rev: 1, play: { status: 'running', session: 1, played: [] }, stage: { sceneId: FIRST } })
     expect(row(r.body, ANA_CHARACTER)).toMatchObject({ grit: anaMax.grit, wounds: [] })
     for (const id of [ANA_CHARACTER, BEN_CHARACTER]) expect(count(row(r.body, id).chips as Record<string, number>)).toBe(party.sessionDraw)
-    expect(count(r.body.table.dread)).toBe(1)
+    expect(count(r.body.table.dread)).toBe(2 * potDraw)
     expect(w.logLines()[0]).toBe('The adventure started')
-    expect(w.logLines()[1]).toMatch(/^Session 1 started\. The GM draws: 1 .*\. Ash drew \d.*Bryn drew \d/)
+    expect(w.logLines()[1]).toMatch(/^Session 1 started\. The GM draws: \d.*\. Ash drew \d.*Bryn drew \d/)
     // Every member learns where the Game is, and no player which scene.
     const seen = await see(w)
     expect(seen.body.play).toEqual(r.body.play)
@@ -47,11 +50,11 @@ describe('POST /games/:id/live/start', () => {
   })
 
   it('counts characters, so a player who brought none adds no Dread', async () => {
-    // Three players and two characters: one chip, where counting players would give two.
+    // Three players and two characters: counting players would give more.
     const w = world({ status: 'new' })
     w.games.set(G1, { ...w.games.get(G1)!, memberIds: [GM, ANA, BEN, EVE] })
     w.pointers.set(`${EVE}/${G1}`, GM)
-    expect(count((await step(w, 'start', 0)).body.table.dread)).toBe(1)
+    expect(count((await step(w, 'start', 0)).body.table.dread)).toBe(2 * potDraw)
   })
 
   it('takes what is counted, and how many each token covers, from the GameSet', async () => {
@@ -179,7 +182,7 @@ describe('the end, and the next adventure', () => {
     expect(w.nudges.map(n => n.message)).toContainEqual({ type: 'roster' })
     expect(w.logLines()).toEqual(['The adventure ended', 'Next adventure: The long way down'])
     // It starts with a draw of its own.
-    expect(count((await step(w, 'start', 2)).body.table.dread)).toBe(1)
+    expect(count((await step(w, 'start', 2)).body.table.dread)).toBe(2 * potDraw)
   })
 
   it('refuses a player, a stranger, a running adventure, one it can’t find and another GameSet’s', async () => {
