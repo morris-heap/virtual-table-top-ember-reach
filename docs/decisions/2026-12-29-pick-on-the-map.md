@@ -11,10 +11,12 @@
 4. **With no map up,** everyone is listed as before.
 5. **On a small screen** the bar along the bottom says what to tap, in the place of what is left to spend, and the GM's stage buttons and the dice tray
    leave the map until the pick is over. The cards, the chips and End turn stay.
+6. **An attack written by hand is known by its weapon's name,** by the longest example in the GameSet that fits, run together or at the end of a
+   word: a longsword is a sword, and a sword is no longer taken for a short sword.
 
 **What doesn't change:** who is in range is the API's answer, and an attack whose range the app can't tell may still be aimed at anyone
 ([VTTER-240](2026-12-23-attacks-keep-their-range.md)).
 
 **Why:** One fighter with no token brought back the whole list, which on a phone left no map to tap.
 
-**Affects:** `app/src/useAim.ts`, `TurnStrip.tsx`, `FightTracker.tsx`, `GamePage.tsx`, `maps/StageMap.tsx`, `app/CLAUDE.md`.
+**Affects:** `app/src/useAim.ts`, `TurnStrip.tsx`, `FightTracker.tsx`, `GamePage.tsx`, `maps/StageMap.tsx`, `engine/gameset/attacks.ts`, `app/CLAUDE.md`.

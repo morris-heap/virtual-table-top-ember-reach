@@ -27,16 +27,29 @@ export interface AttackLine {
 const words = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
 export const textOf = (v: unknown): string => (typeof v === 'object' && v !== null ? Object.values(v).map(textOf).join(' ') : v == null ? '' : String(v))
 
-/** The first item that names a row: by the row's id, then by one of its examples. `skip` passes items whose text holds it. */
-export function matchRow(rows: { id: string; examples?: string }[], items: unknown, skip?: string): string | undefined {
+type Named = { id: string; examples?: string }
+
+/** The row with the longest example an item gives, so a "short sword" is never taken for a sword. Examples are split at commas. */
+function byExample(rows: Named[], gives: (example: string[]) => boolean): Named | undefined {
+  const all = rows.flatMap((row) => (row.examples ?? '').split(',').map(words).filter((e) => e.length).map((example) => ({ row, example })))
+  return all.filter(({ example }) => gives(example)).sort((a, b) => b.example.join('').length - a.example.join('').length)[0]?.row
+}
+
+/**
+ * The first item that names a row: by the row's id, then by a whole example, as two words or run together, then by a word of one, and
+ * last by a word that ends in one, as "longsword" ends in "sword". `skip` passes items whose text holds it.
+ */
+export function matchRow(rows: Named[], items: unknown, skip?: string): string | undefined {
   for (const item of Array.isArray(items) ? items : [items]) {
     const text = textOf(item).toLowerCase()
     if (skip && text.includes(skip.toLowerCase())) continue
     const said = words(text)
-    const byId = rows.find((w) => said.includes(w.id))
-    if (byId) return byId.id
-    const byExample = rows.find((w) => words(w.examples ?? '').some((e) => said.includes(e)))
-    if (byExample) return byExample.id
+    const spaced = ` ${said.join(' ')} `
+    const found = rows.find((w) => said.includes(w.id))
+      ?? byExample(rows, (e) => spaced.includes(` ${e.join(' ')} `) || said.includes(e.join('')))
+      ?? rows.find((w) => words(w.examples ?? '').some((e) => said.includes(e)))
+      ?? byExample(rows, (e) => e.length === 1 && said.some((w) => w.endsWith(e[0]!)))
+    if (found) return found.id
   }
   return undefined
 }
