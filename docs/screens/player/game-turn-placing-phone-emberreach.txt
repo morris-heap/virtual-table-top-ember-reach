@@ -11,11 +11,11 @@
     - status: Vesh Quickcinder's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Vesh Quickcinder: now, King of Diamonds"'
+        - 'button "Vesh Quickcinder: now, 5 of Spades"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, King of Clubs"'
+        - 'button "Vesh Quickcinder: next, 5 of Hearts"'
       - listitem:
-        - 'button "Vesh Quickcinder: 2 turns away, Jack of Hearts"'
+        - 'button "Vesh Quickcinder: 2 turns away, 2 of Hearts"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"

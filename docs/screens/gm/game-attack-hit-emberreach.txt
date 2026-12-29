@@ -27,9 +27,13 @@
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, 7 of Spades"'
+        - 'button "Bram Ashguard: now, King of Spades"'
       - listitem:
-        - 'button "Bram Ashguard: next, 6 of Hearts"'
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, 10 of Hearts"'
+      - listitem:
+        - 'button "Bram Ashguard: 2 turns away, 10 of Diamonds"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 5 of Clubs"'
     - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
@@ -102,4 +106,4 @@
       - 'button "Action: spent" [disabled]': Action
       - 'button "Fast action: left"': Fast action
       - 'button "Move: left"': Move
-    - button "Your hand": "Dread: 1 white Cards: none yet"
+    - button "Your hand": "Heat 5 Dread: 2 red Cards: 10♥"

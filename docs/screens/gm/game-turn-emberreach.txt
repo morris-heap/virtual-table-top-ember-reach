@@ -109,4 +109,4 @@
       - button "Joker on Bloatmice 1"
       - button "Joker on Bloatmice 2"
       - button "Joker on Bloatmice 3"
-    - button "Your hand": "Dread: 1 blue Cards: none yet"
+    - button "Your hand": "Heat 2 Dread: 2 blue Cards: none yet"

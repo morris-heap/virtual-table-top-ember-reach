@@ -91,16 +91,16 @@
       - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your sleeve": Empty
   - group "Your chips":
-    - text: Chips 6 / 6 · 10 Heat
-    - 'button "White: 3"'
+    - text: Chips 4 / 6
+    - 'button "White: 2"'
     - 'button "Red: 2"'
-    - 'button "Blue: 1"'
+    - 'button "Blue: 0"'
     - 'button "Mythic: 0"'
   - group "Dread":
-    - text: Dread
-    - 'button "White: 0" [disabled]'
-    - 'button "Red: 1" [disabled]'
-    - 'button "Blue: 0" [disabled]'
+    - text: Heat 4 · Dread 2
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 0" [disabled]'
+    - 'button "Blue: 1" [disabled]'
   - group "Your hand":
     - button "Draw your cards"
   - group "Bram Ashguard's attacks":

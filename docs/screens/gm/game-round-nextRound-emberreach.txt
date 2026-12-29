@@ -26,13 +26,11 @@
     - text: Your move Round 2
     - list "Turns left this round":
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, Joker"'
+        - 'button "Bram Ashguard: next, Ace of Hearts"'
       - listitem:
-        - 'button "Bram Ashguard: 2 turns away, Ace of Spades"'
+        - 'button "Bram Ashguard: 2 turns away, 10 of Spades"'
       - listitem:
-        - 'button "Bram Ashguard: 3 turns away, 7 of Hearts"'
-      - listitem:
-        - 'button "Bram Ashguard: 4 turns away, 4 of Spades"'
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: 3 turns away, 5 of Hearts"'
     - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
@@ -101,22 +99,17 @@
       - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
   - group "Your sleeve": Empty
   - group "Your Dread":
-    - text: Dread
-    - 'button "White: 1"'
+    - text: Heat 4 · Dread 2
+    - 'button "White: 0"'
     - 'button "Red: 0"'
-    - 'button "Blue: 0"'
+    - 'button "Blue: 2"'
   - group "Your hand":
     - combobox "Whose cards":
-      - option "Bloatmice 1, Bloatmice 2, Bloatmice 3 · can play" [selected]
-      - option "Bram Ashguard"
+      - option "Bloatmice 1, Bloatmice 2, Bloatmice 3" [selected]
+      - option "Bram Ashguard · can play"
     - list "Your cards":
       - listitem:
-        - button "Joker, ready to play"
-  - group "Your moves":
-    - button "Joker on Bram Ashguard"
-    - button "Joker on Bloatmice 1"
-    - button "Joker on Bloatmice 2"
-    - button "Joker on Bloatmice 3"
+        - button "5 of Hearts"
   - group "Bram Ashguard's attacks":
     - text: In hand
     - button "Sword · d20 + 6 · d8 + 4" [pressed]

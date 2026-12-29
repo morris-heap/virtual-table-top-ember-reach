@@ -508,6 +508,9 @@ for (const [index, set] of gameSets().entries()) {
       await make(out, 'later', async id => { await ontoTheirTurn(out, id, 'A later stage', undefined, who) })
       await make(out, 'placing', async id => {
         const { change } = await ontoTheirTurn(out, id, 'Where they go', undefined, who)
+        // One of each token, since it may need more than a fight starts them with.
+        const tokens = liveDefinition(set.id).character.find(p => p.type === 'tokens')
+        if (tokens) await change('player', { character: { id: who, set: { [tokens.id]: Object.fromEntries(tokens.colours.map(c => [c.id, 1])) } } })
         let now = await change('player', { fight: { do: 'act', entity: who, action: goes[0] } })
         // What it is paid with is asked first, where it costs something they choose.
         for (let n = 0; n < 5 && now.fight.waiting?.options; n++) now = await change('player', { fight: { do: 'answer', value: now.fight.waiting.options[0] } })

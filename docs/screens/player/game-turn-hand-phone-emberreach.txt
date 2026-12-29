@@ -43,16 +43,16 @@
   - button "Put away" [expanded]
   - group "Your sleeve": Empty
   - group "Your chips":
-    - text: Chips 3 / 6 · 6 Heat
+    - text: Chips 2 / 6
     - 'button "White: 1"'
     - 'button "Red: 1"'
-    - 'button "Blue: 1"'
+    - 'button "Blue: 0"'
     - 'button "Mythic: 0"'
   - group "Dread":
-    - text: Dread
+    - text: Heat 2 · Dread 2
     - 'button "White: 0" [disabled]'
     - 'button "Red: 0" [disabled]'
-    - 'button "Blue: 1" [disabled]'
+    - 'button "Blue: 2" [disabled]'
   - group "Your hand":
     - list "Your cards":
       - listitem:

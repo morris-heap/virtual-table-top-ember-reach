@@ -23,9 +23,9 @@
       - text: Before you roll
       - combobox "Before you roll":
         - option "Just roll" [selected]
-        - 'option "Bet white. Attack: the damage dice explode. Other Test: add a Plunder."'
-        - 'option "Bet red. Attack: a hit is a critical, and a critical deals triple. Other Test: up one degree."'
-        - option "Flare 1. Add a Plunder to any Test (declare before rolling)"
+        - 'option "Gamble white. Attack: a hit adds a weapon die, and the damage dice explode. Other Test: two Plunders."'
+        - 'option "Gamble red. Attack: a hit is a critical, and a critical deals triple. Other Test: up one degree."'
+        - option "Spend white. Add a Plunder to a Test, before you roll"
       - button "Roll"
   - group "Panels":
     - button "Sheet"
@@ -43,7 +43,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 1 white, 2 red"
+            - paragraph: "Session 1 started. The GM draws: 2 red. Bram Ashguard drew 1 white, 1 red"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Failure
@@ -56,12 +56,15 @@
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Triumph!
-            - paragraph: Strong success plus something extra. +1 Heat.
+            - paragraph: Strong success plus something extra. You draw a chip.
             - paragraph: Bram Ashguard Notice (Wits + Notice)
             - paragraph: Total 22 against DC 12
             - paragraph:
               - 'img "d20: 20, natural"'
               - text: + 1 Wits + 1 Notice
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Bram Ashguard: Draw a chip: 1 white"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Fumble
@@ -74,12 +77,15 @@
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Strong success
-            - paragraph: You succeed and Stoke 1 Heat.
+            - paragraph: You succeed and draw a chip.
             - paragraph: Bram Ashguard Notice (Wits + Notice)
             - paragraph: Total 12 against DC 7
             - paragraph:
               - 'img "d20: 10"'
               - text: + 1 Wits + 1 Notice
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Bram Ashguard: Draw a chip: 1 white"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Success
@@ -92,7 +98,7 @@
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Success at a cost
-            - paragraph: You succeed, but the GM adds a Complication (or gains a white Dread chip).
+            - paragraph: You succeed, but the GM adds a Complication (or draws a Dread chip).
             - paragraph: Bram Ashguard Notice (Wits + Notice)
             - paragraph: Total 12 against DC 15
             - paragraph:

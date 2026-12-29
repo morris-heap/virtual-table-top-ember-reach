@@ -148,7 +148,7 @@ export function TokenPeek({ game, table }: { game: Game; table: Live }) {
   )
 }
 
-/** The pot, small, for the closed hand on a small screen. */
+/** The pot, small, for the closed hand on a small screen. Beside what everyone holds together, both are named, so neither is taken for the other. */
 export function PotPeek({ table }: { table: Live }) {
   const pot = potOf(table.live)
   if (!pot) return null
@@ -156,12 +156,12 @@ export function PotPeek({ table }: { table: Live }) {
   const all = heldTogether(table.live)
   return (
     <span className="peek-tokens pot">
-      {all && <span className="peek-total">{all.label} <b>{all.n}</b></span>}
+      {all && <span className="peek-total">{all.label} <b>{all.n}</b><span aria-hidden="true"> · {pot.prop.label} <b>{pot.total}</b></span></span>}
       <span className="sr-only">
         {pot.prop.label}: {pot.held ? some.map(s => `${s.n} ${s.label.toLowerCase()}`).join(', ') || 'none' : pot.total}
       </span>
-      <span className="discs" aria-hidden="true">{some.length ? some.map(s => <i key={s.id} style={pot.held && tint(s)} />) : <i className="none" />}</span>
-      <b aria-hidden="true">{pot.total}</b>
+      {!all && <span className="discs" aria-hidden="true">{some.length ? some.map(s => <i key={s.id} style={pot.held && tint(s)} />) : <i className="none" />}</span>}
+      {!all && <b aria-hidden="true">{pot.total}</b>}
     </span>
   )
 }

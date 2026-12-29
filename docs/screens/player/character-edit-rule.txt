@@ -16,7 +16,7 @@
     - link "Friends":
       - /url: /friends
   - button "Robin Hart"
-  - status: "After All done (Emberreach) (1/15/2026): Chips +3."
+  - status: "After All done (Emberreach) (1/15/2026): Chips +2."
   - group "Sheet mode":
     - button "View"
     - button "Edit" [pressed]
@@ -828,12 +828,12 @@
                 - text: §6.5
               - text: )
             - cell "12 + Dodge, and 12 + Will against mental attacks"
-          - 'row "Chip cap (6.7 Heat: your chips) 5 + level"':
-            - 'cell "Chip cap (6.7 Heat: your chips)"':
+          - row "Chip cap (6.7 Chips and Heat) 5 + level":
+            - cell "Chip cap (6.7 Chips and Heat)":
               - strong: Chip cap
               - text: (
-              - 'link "6.7 Heat: your chips"':
-                - /url: /library/emberreach/rulebook/combat/heat-your-chips
+              - link "6.7 Chips and Heat":
+                - /url: /library/emberreach/rulebook/combat/chips-and-heat
                 - text: §6.7
               - text: )
             - cell "5 + level"

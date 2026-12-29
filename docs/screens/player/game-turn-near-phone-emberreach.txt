@@ -45,11 +45,10 @@
     - button "Close": ×
     - 'button "Attack: Sword Roll d20 + 6, deal d8 + 4 Action"'
     - button "Spark attack An attack with the weapon in your hand, through your Spark. Action"
-    - button "All in Push in every chip you hold, at least 3, on one attack. Action"
     - button "Taunt Until the end of its next turn, the foe takes a Peril on every attack that isn't against you. Action, 1 Ember"
     - 'button "Study Study a foe: a Notice, Insight, Arcana or Nature Test for a clue to its counter. Action"'
-    - group "Bet a chip on it":
-      - text: Bet a chip on it
+    - group "Gamble a chip on it":
+      - text: Gamble a chip on it
       - button "White"
       - button "Red"
   - list "Who is at the table":

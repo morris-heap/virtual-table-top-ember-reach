@@ -46,8 +46,8 @@
           - paragraph:
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
             - text: you
-          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 6 / 6 Dodge 5
-          - text: "Still to draw White: 2 Red: 4"
+          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 4 / 6 Dodge 5
+          - text: "Still to draw White: 1 Red: 3"
         - listitem "Bloatmice":
           - paragraph: Bloatmice
           - text: "Hand: 7♠"
@@ -55,6 +55,6 @@
           - paragraph: Grubbin 1
         - listitem "Game Master":
           - paragraph: Game Master
-          - paragraph: Dread 1
-          - text: "Red: 1"
+          - paragraph: Dread 2
+          - text: "Red: 2"
       - group: › Adventure and settings Session 1

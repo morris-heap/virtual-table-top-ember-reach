@@ -11,7 +11,7 @@
     - status: Bloatmice 1's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 3 of Spades"'
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 9 of Clubs"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -30,7 +30,7 @@
     - button "Chat"
     - button "Table"
     - button "People"
-  - 'button "Chips: 6 Dread: 1 red Cards: none yet"'
+  - 'button "Chips: 4 Heat 4 Dread: 2 blue Cards: none yet"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · you":

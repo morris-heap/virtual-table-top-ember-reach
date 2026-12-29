@@ -148,9 +148,9 @@
           - button "Raise Dread red": +
           - text: Blue
           - button "Lower Dread blue": −
-          - text: "1"
+          - text: "2"
           - button "Raise Dread blue": +
-          - text: 1 dread
+          - text: 2 dread
         - list:
           - listitem:
             - text: Bram Ashguard Grit
@@ -204,7 +204,7 @@
             - button "Lower Bram Ashguard Chips mythic" [disabled]: −
             - text: "0"
             - button "Raise Bram Ashguard Chips mythic": +
-            - text: 3 of 6 chips · worth 6 Heat
+            - text: 3 of 6 chips
             - checkbox "Prone"
             - text: Prone
             - checkbox "Grabbed"
@@ -348,7 +348,7 @@
     - listitem "Bram Ashguard · Robin Hart":
       - 'button "Bram Ashguard, played by Robin Hart, asked: open the sheet"'
   - group "Your Dread":
-    - text: Dread
+    - text: Heat 3 · Dread 2
     - 'button "White: 0"'
     - 'button "Red: 0"'
-    - 'button "Blue: 1"'
+    - 'button "Blue: 2"'

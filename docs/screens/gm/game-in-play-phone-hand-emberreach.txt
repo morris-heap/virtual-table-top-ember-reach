@@ -49,7 +49,7 @@
   - button "Put away" [expanded]
   - group "Your sleeve": Empty
   - group "Your Dread":
-    - text: Dread
+    - text: Heat 4 · Dread 2
     - 'button "White: 1"'
     - 'button "Red: 1"'
     - 'button "Blue: 0"'

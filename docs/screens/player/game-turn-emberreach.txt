@@ -87,8 +87,8 @@
       - text: Bring a character to this Game
       - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
         - option "No character"
-        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
         - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
+        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
       - text: Only you can change this. The rest of the table sees it read-only.
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
@@ -100,4 +100,4 @@
       - 'button "Action: left"': Action
       - 'button "Fast action: left"': Fast action
       - 'button "Move: left"': Move
-    - button "Your hand": "Chips: 3 Dread: 1 blue Cards: 10♠, 9♦"
+    - button "Your hand": "Chips: 2 Heat 2 Dread: 2 blue Cards: 10♠, 9♦"

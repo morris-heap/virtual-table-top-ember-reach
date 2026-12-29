@@ -159,13 +159,13 @@
           - button "Raise Dread white": +
           - text: Red
           - button "Lower Dread red": −
-          - text: "1"
+          - text: "2"
           - button "Raise Dread red": +
           - text: Blue
           - button "Lower Dread blue" [disabled]: −
           - text: "0"
           - button "Raise Dread blue": +
-          - text: 1 dread
+          - text: 2 dread
         - list:
           - listitem:
             - text: Bram Ashguard Grit
@@ -205,21 +205,21 @@
               - option "Lost to chaos"
             - text: White
             - button "Lower Bram Ashguard Chips white": −
-            - text: "2"
-            - button "Raise Bram Ashguard Chips white" [disabled]: +
+            - text: "1"
+            - button "Raise Bram Ashguard Chips white": +
             - text: Red
             - button "Lower Bram Ashguard Chips red": −
-            - text: "4"
-            - button "Raise Bram Ashguard Chips red" [disabled]: +
+            - text: "3"
+            - button "Raise Bram Ashguard Chips red": +
             - text: Blue
             - button "Lower Bram Ashguard Chips blue" [disabled]: −
             - text: "0"
-            - button "Raise Bram Ashguard Chips blue" [disabled]: +
+            - button "Raise Bram Ashguard Chips blue": +
             - text: Mythic
             - button "Lower Bram Ashguard Chips mythic" [disabled]: −
             - text: "0"
             - button "Raise Bram Ashguard Chips mythic": +
-            - text: 6 of 6 chips · worth 10 Heat
+            - text: 4 of 6 chips
             - checkbox "Prone"
             - text: Prone
             - checkbox "Grabbed"
@@ -355,9 +355,9 @@
       - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
   - group "Your sleeve": Empty
   - group "Your Dread":
-    - text: Dread
+    - text: Heat 4 · Dread 2
     - 'button "White: 0"'
-    - 'button "Red: 1"'
+    - 'button "Red: 2"'
     - 'button "Blue: 0"'
   - group "Your hand":
     - combobox "Whose cards":

@@ -41,14 +41,14 @@
           - paragraph:
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
             - text: you
-          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 6 / 6 Dodge 5
-          - text: "Still to draw White: 5 Red: 1"
+          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 4 / 6 Dodge 5
+          - text: "Still to draw White: 1 Red: 3"
         - listitem "The Pocketwarden":
           - paragraph: The Pocketwarden
           - paragraph: "Counter Upend him: knock him Prone, then someone in Reach shakes him. The heart and anyone he pocketed fall out, and he can't pocket anything until the end of his next turn."
-          - text: "Hand: A♠, J♣"
+          - text: "Hand: 5♦, 2♠"
         - listitem "Game Master":
           - paragraph: Game Master
-          - paragraph: Dread 1
-          - text: "Red: 1"
+          - paragraph: Dread 2
+          - text: "White: 1 Blue: 1"
       - group: › Adventure and settings Session 1

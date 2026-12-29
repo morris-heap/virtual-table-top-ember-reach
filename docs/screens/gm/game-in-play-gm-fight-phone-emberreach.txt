@@ -198,7 +198,7 @@
             - button "Lower Bram Ashguard Chips mythic" [disabled]: −
             - text: "0"
             - button "Raise Bram Ashguard Chips mythic": +
-            - text: 4 of 6 chips · worth 5 Heat
+            - text: 4 of 6 chips
             - checkbox "Prone"
             - text: Prone
             - checkbox "Grabbed"

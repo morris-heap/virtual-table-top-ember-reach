@@ -11,7 +11,7 @@
     - status: Bloatmice 1's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 3 of Spades"'
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 9 of Clubs"'
     - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
@@ -54,7 +54,7 @@
       - heading "Other actions" [level=3]
       - button "Search Nobody is Hidden" [disabled]
       - button "Put out It isn't Aflame" [disabled]
-    - group: Any time (3)
+    - group: Any time (2)
     - button "Your cards"
     - button "Skip the Action · ends the turn"
   - list "Who is at the table":

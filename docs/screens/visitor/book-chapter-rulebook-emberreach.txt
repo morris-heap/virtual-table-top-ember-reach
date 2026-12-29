@@ -110,30 +110,30 @@
             - columnheader "Result"
             - columnheader "Outcome"
         - rowgroup:
-          - 'row "Beat DC by 5+ Strong success: you succeed and Stoke 1 Heat (take a white chip, 6.7 Heat: your chips)"':
+          - 'row "Beat DC by 5+ Strong success: you succeed and draw a chip (6.7 Chips and Heat)"':
             - cell "Beat DC by 5+":
               - text: Beat DC by
               - strong: 5+
-            - 'cell "Strong success: you succeed and Stoke 1 Heat (take a white chip, 6.7 Heat: your chips)"':
+            - 'cell "Strong success: you succeed and draw a chip (6.7 Chips and Heat)"':
               - strong: Strong success
               - text: ": you succeed and"
-              - strong: Stoke 1 Heat
-              - text: (take a white chip,
-              - 'link "6.7 Heat: your chips"':
-                - /url: /library/emberreach/rulebook/combat/heat-your-chips
+              - strong: draw a chip
+              - text: (
+              - link "6.7 Chips and Heat":
+                - /url: /library/emberreach/rulebook/combat/chips-and-heat
                 - text: §6.7
               - text: )
           - row "Meet or beat DC Success":
             - cell "Meet or beat DC"
             - cell "Success":
               - strong: Success
-          - 'row "Miss by 1–3 Success at a cost: you succeed, but the GM adds a Complication (or gains a white Dread chip, 6.8 Dread (the GM''s chips))"':
+          - 'row "Miss by 1–3 Success at a cost: you succeed, but the GM adds a Complication (or draws a Dread chip, 6.8 Dread (the GM''s chips))"':
             - cell "Miss by 1–3":
               - text: Miss by
               - strong: 1–3
-            - 'cell "Success at a cost: you succeed, but the GM adds a Complication (or gains a white Dread chip, 6.8 Dread (the GM''s chips))"':
+            - 'cell "Success at a cost: you succeed, but the GM adds a Complication (or draws a Dread chip, 6.8 Dread (the GM''s chips))"':
               - strong: Success at a cost
-              - text: ": you succeed, but the GM adds a Complication (or gains a white Dread chip,"
+              - text: ": you succeed, but the GM adds a Complication (or draws a Dread chip,"
               - link "6.8 Dread (the GM's chips)":
                 - /url: /library/emberreach/rulebook/combat/dread
                 - text: §6.8
@@ -145,13 +145,13 @@
             - 'cell "Failure: it doesn''t work, and the situation changes"':
               - strong: Failure
               - text: ": it doesn't work, and the situation changes"
-          - 'row "Natural 20 Triumph: strong success plus something extra, whatever the total. The player narrates the extra, within limits the GM sets"':
+          - 'row "Natural 20 Triumph: strong success plus something extra, whatever the total (so you draw a chip too). The player narrates the extra, within limits the GM sets"':
             - cell "Natural 20":
               - text: Natural
               - strong: "20"
-            - 'cell "Triumph: strong success plus something extra, whatever the total. The player narrates the extra, within limits the GM sets"':
+            - 'cell "Triumph: strong success plus something extra, whatever the total (so you draw a chip too). The player narrates the extra, within limits the GM sets"':
               - strong: Triumph
-              - text: ": strong success plus something extra, whatever the total. The player narrates the extra, within limits the GM sets"
+              - text: ": strong success plus something extra, whatever the total (so you draw a chip too). The player narrates the extra, within limits the GM sets"
           - 'row "Natural 1 Fumble: failure plus a Complication, whatever the total"':
             - cell "Natural 1":
               - text: Natural
@@ -185,9 +185,9 @@
           - text: ", then 1d6, then 1d8, the same way."
         - listitem: Plunders and perils cancel one-for-one. Only the net amount is rolled.
       - paragraph:
-        - text: Plunders come from help, good tools, clever plans, high ground, Flaring Heat, and betting a white chip (
-        - 'link "6.7 Heat: your chips"':
-          - /url: /library/emberreach/rulebook/combat/heat-your-chips
+        - text: Plunders come from help, good tools, clever plans, high ground, and white chips (
+        - link "6.7 Chips and Heat":
+          - /url: /library/emberreach/rulebook/combat/chips-and-heat
           - text: §6.7
         - text: ). Perils come from wounds, bad footing, darkness, and haste.
     - region "Helping":
@@ -220,6 +220,13 @@
           - /url: /library/emberreach/rulebook/combat/dodging-and-the-two-gm-styles
           - text: §6.5
         - text: ).
+      - paragraph:
+        - strong: When a foe must make a Test
+        - text: (to break a Grab or a
+        - emphasis: Binding Glyph
+        - text: ),
+        - strong: a player rolls it
+        - text: ": d20 + the foe's Attribute vs the DC. In the Dice-rolling style, the GM rolls it."
     - navigation "Next and previous chapter":
       - 'link "Previous chapter: What you need"':
         - /url: /library/emberreach/rulebook/what-you-need

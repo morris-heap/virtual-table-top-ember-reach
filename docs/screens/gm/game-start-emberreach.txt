@@ -80,7 +80,7 @@
     - listitem "Bram Ashguard · Robin Hart":
       - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
   - group "Dread":
-    - text: Dread
+    - text: Heat 2 · Dread 0
     - 'button "White: 0" [disabled]'
     - 'button "Red: 0" [disabled]'
     - 'button "Blue: 0" [disabled]'

@@ -16,7 +16,7 @@
     - link "Friends":
       - /url: /friends
   - button "Robin Hart"
-  - status: "After All done (Emberreach) (1/15/2026): Chips +3."
+  - status: "After All done (Emberreach) (1/15/2026): Chips +2."
   - group "Sheet mode":
     - button "View" [pressed]
     - button "Edit"
@@ -183,8 +183,8 @@
       - text: Chip
       - combobox "Chip":
         - option "No chip" [selected]
-        - option "Bet a white chip"
-        - option "Bet a red chip"
+        - option "Gamble a white chip"
+        - option "Gamble a red chip"
         - option "Hold a blue chip"
         - option "All in with 3 white chips"
       - button "Roll"

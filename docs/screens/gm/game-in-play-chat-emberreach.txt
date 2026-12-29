@@ -83,7 +83,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 red"
+            - paragraph: "Session 1 started. The GM draws: 1 white, 1 red. Bram Ashguard drew 2 white"
             - time: Jan 15, 6:00 PM
           - listitem:
             - text: Robin Hart
@@ -126,7 +126,7 @@
       - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
   - group "Your sleeve": Empty
   - group "Your Dread":
-    - text: Dread
+    - text: Heat 4 · Dread 2
     - 'button "White: 1"'
     - 'button "Red: 1"'
     - 'button "Blue: 0"'

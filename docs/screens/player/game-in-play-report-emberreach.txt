@@ -36,7 +36,7 @@
     - term: Page
     - definition: /games/00000000-0000-4000-8000-000000000012
     - term: Game rules
-    - definition: Emberreach 0.35.47
+    - definition: Emberreach 0.35.48
     - term: App version
     - definition: screens
     - term: Browser
@@ -127,13 +127,13 @@
   - group "Your sleeve":
     - button "Peek at the card up your sleeve"
   - group "Your chips":
-    - text: Chips 4 / 6 · 5 Heat
+    - text: Chips 4 / 6
     - 'button "White: 3"'
     - 'button "Red: 1"'
     - 'button "Blue: 0"'
     - 'button "Mythic: 0"'
   - group "Dread":
-    - text: Dread
+    - text: Heat 4 · Dread 2
     - 'button "White: 1" [disabled]'
     - 'button "Red: 1" [disabled]'
     - 'button "Blue: 0" [disabled]'

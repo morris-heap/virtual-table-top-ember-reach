@@ -25,9 +25,11 @@
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, King of Spades"'
+        - 'button "Bram Ashguard: now, Ace of Spades"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, 10 of Clubs"'
+        - 'button "Bram Ashguard: next, 2 of Spades"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: 2 turns away, 2 of Diamonds"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -67,7 +69,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 blue"
+            - paragraph: "Session 1 started. The GM draws: 1 white, 1 red. Bram Ashguard drew 1 white, 1 red"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: The stage changed
@@ -83,23 +85,23 @@
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Bram Ashguard Draw hand
-            - paragraph: Total 2
+            - paragraph: Total 12
             - paragraph:
-              - 'img "d20: 1"'
+              - 'img "d20: 11"'
               - text: + 1 bonus
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: A hand draws 1
+            - paragraph: A hand draws 2
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: K♠ is played
+            - paragraph: A♠ is played
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Bram Ashguard's turn
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Fumble
-            - paragraph: The attack misses Bloatmice 1.
+            - paragraph: The attack misses Bloatmice 1. The GM draws a blue chip.
             - paragraph: Bram Ashguard Attack → Bloatmice 1
             - paragraph: Total 7
             - paragraph:
@@ -119,4 +121,4 @@
       - 'button "Action: spent" [disabled]': Action
       - 'button "Fast action: left"': Fast action
       - 'button "Move: left"': Move
-    - button "Your hand": "Chips: 6 Dread: 2 white Cards: none yet"
+    - button "Your hand": "Chips: 4 Heat 4 Dread: 1 white, 1 red, 1 blue Cards: 2♠"

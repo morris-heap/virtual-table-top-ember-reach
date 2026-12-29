@@ -33,7 +33,7 @@
       - paragraph:
         - button "Bram Ashguard, sheet": Bram Ashguard
         - text: Robin Hart
-      - text: "Still to draw Sleeve: empty Chips 6 / 6 White: 3 Red: 2 Blue: 1"
+      - text: "Still to draw Sleeve: empty Chips 4 / 6 White: 2 Red: 2"
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
@@ -101,10 +101,10 @@
       - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
   - group "Your sleeve": Empty
   - group "Your Dread":
-    - text: Dread
-    - 'button "White: 0"'
-    - 'button "Red: 1"'
-    - 'button "Blue: 0"'
+    - text: Heat 4 · Dread 2
+    - 'button "White: 1"'
+    - 'button "Red: 0"'
+    - 'button "Blue: 1"'
   - group "Your hand":
     - combobox "Whose cards":
       - option "Bloatmice 1, Bloatmice 2" [selected]
@@ -112,13 +112,7 @@
       - option "Bram Ashguard · to draw"
     - list "Your cards":
       - listitem:
-        - button "2 of Clubs"
-  - group "Your moves":
-    - button "Joker on Bram Ashguard"
-    - button "Joker on Bloatmice 1"
-    - button "Joker on Bloatmice 2"
-    - button "Joker on Grubbin 1"
-    - button "Joker on Grubbin 2"
+        - button "King of Diamonds"
   - group "Bram Ashguard's attacks":
     - text: In hand
     - button "Sword · d20 + 6 · d8 + 4" [pressed]

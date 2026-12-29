@@ -90,8 +90,8 @@
       - text: Bring a character to this Game
       - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
         - option "No character"
-        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
         - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
+        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
       - text: Only you can change this. The rest of the table sees it read-only.
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
@@ -100,13 +100,13 @@
   - group "Your sleeve":
     - button "Peek at the card up your sleeve"
   - group "Your chips":
-    - text: Chips 4 / 6 · 5 Heat
+    - text: Chips 4 / 6
     - 'button "White: 3"'
     - 'button "Red: 1"'
     - 'button "Blue: 0"'
     - 'button "Mythic: 0"'
   - group "Dread":
-    - text: Dread
+    - text: Heat 4 · Dread 2
     - 'button "White: 1" [disabled]'
     - 'button "Red: 1" [disabled]'
     - 'button "Blue: 0" [disabled]'
@@ -235,8 +235,12 @@
       - list:
         - listitem:
           - text: Once per session, when your Oath drives a choice,
-          - strong: Stoke 1 Heat
-          - text: (take a white chip).
+          - strong: draw a chip
+          - text: (
+          - link "6.7 Chips and Heat":
+            - /url: /library/emberreach/rulebook/combat/chips-and-heat
+            - text: §6.7
+          - text: ).
         - listitem:
           - strong: Fulfilling
           - text: "an Oath: gain a level-up talent immediately, then swear a new Oath."

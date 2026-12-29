@@ -7,7 +7,7 @@
   - link "Library":
     - /url: /library
   - heading "The Emberreach rulebook" [level=1]
-  - paragraph: Core Rules v0.48, Spark Catalogue v0.10. The game is still being played and tuned, so numbers can change.
+  - paragraph: Core Rules v0.49, Spark Catalogue v0.10. The game is still being played and tuned, so numbers can change.
   - search:
     - text: Search this book
     - searchbox "Search this book"
@@ -32,7 +32,7 @@
         - /url: /library/emberreach/rulebook/the-core-roll-the-test
     - listitem:
       - link "What chips buy":
-        - /url: /library/emberreach/rulebook/combat/heat-your-chips
+        - /url: /library/emberreach/rulebook/combat/chips-and-heat
     - listitem:
       - link "Conditions":
         - /url: /library/emberreach/rulebook/combat/conditions
@@ -63,7 +63,7 @@
       - link "Magic Casting, Ember recovery, Starting spell lists, Backlash":
         - /url: /library/emberreach/rulebook/magic
     - listitem:
-      - 'link "Combat Rounds, cards and turns, Your turn, Zones, not squares, Attacking, Dodging, and the two GM styles, Grit, Wounds, and going Down, Heat: your chips, Dread, Conditions, Allies, Legendary moments, Clashes: Ember against Ember, Combos"':
+      - 'link "Combat Rounds, cards and turns, Your turn, Zones, not squares, Attacking, Dodging, and the two GM styles, Grit, Wounds, and going Down, Chips and Heat, Dread, Conditions, Allies, Legendary moments, Clashes: Ember against Ember, Combos"':
         - /url: /library/emberreach/rulebook/combat
     - listitem:
       - link "Gear Weapons, Armor, Calling kits":

@@ -132,10 +132,10 @@
           - text: "0"
           - button "Raise Dread red": +
           - text: Blue
-          - button "Lower Dread blue" [disabled]: −
-          - text: "0"
+          - button "Lower Dread blue": −
+          - text: "1"
           - button "Raise Dread blue": +
-          - text: 1 dread
+          - text: 2 dread
         - list:
           - listitem:
             - text: Bram Ashguard Grit
@@ -182,14 +182,14 @@
             - text: "1"
             - button "Raise Bram Ashguard Chips red": +
             - text: Blue
-            - button "Lower Bram Ashguard Chips blue": −
-            - text: "1"
+            - button "Lower Bram Ashguard Chips blue" [disabled]: −
+            - text: "0"
             - button "Raise Bram Ashguard Chips blue": +
             - text: Mythic
             - button "Lower Bram Ashguard Chips mythic" [disabled]: −
             - text: "0"
             - button "Raise Bram Ashguard Chips mythic": +
-            - text: 3 of 6 chips · worth 6 Heat
+            - text: 2 of 6 chips
             - checkbox "Prone"
             - text: Prone
             - checkbox "Grabbed"

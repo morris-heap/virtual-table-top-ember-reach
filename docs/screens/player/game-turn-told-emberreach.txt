@@ -25,9 +25,11 @@
     - status: Vesh Quickcinder's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Vesh Quickcinder: now, Queen of Spades"'
+        - 'button "Vesh Quickcinder: now, King of Clubs"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, 5 of Diamonds"'
+        - 'button "Vesh Quickcinder: next, 4 of Hearts"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: 2 turns away, 3 of Hearts"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -68,15 +70,15 @@
           - paragraph:
             - 'button "Vesh Quickcinder: open the sheet"': Vesh Quickcinder
             - text: you · now
-          - paragraph: Grit 15 / 15 Ember 6 / 6 Wounds 0 / 3 Chips 3 / 6 Dodge 5 Reading
+          - paragraph: Grit 15 / 15 Ember 6 / 6 Wounds 0 / 3 Chips 2 / 6 Dodge 5 Reading
         - listitem "Bloatmice 1, Bloatmice 2, Bloatmice 3":
-          - paragraph: Bloatmice 1, Bloatmice 2, Bloatmice 3 next
+          - paragraph: Bloatmice 1, Bloatmice 2, Bloatmice 3 2 turns away
           - paragraph: Bloatmice 1 Looks Unhurt
           - paragraph: Bloatmice 2 Looks Unhurt
           - paragraph: Bloatmice 3 Looks Unhurt
         - listitem "Game Master":
           - paragraph: Game Master
-          - paragraph: Dread 1
+          - paragraph: Dread 2
       - group: › Adventure and settings Session 1
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
@@ -88,4 +90,4 @@
       - 'button "Action: left"': Action
       - 'button "Fast action: spent" [disabled]': Fast action
       - 'button "Move: left"': Move
-    - button "Your hand": "Chips: 3 Dread: 1 white Cards: none yet"
+    - button "Your hand": "Chips: 2 Heat 2 Dread: 1 white, 1 blue Cards: 4♥"

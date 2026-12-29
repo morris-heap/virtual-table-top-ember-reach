@@ -107,13 +107,13 @@
     - listitem "Bram Ashguard · you":
       - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your chips":
-    - text: Chips 6 / 6 · 8 Heat
-    - 'button "White: 4"'
-    - 'button "Red: 2"'
-    - 'button "Blue: 0"'
+    - text: Chips 4 / 6
+    - 'button "White: 2"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 1"'
     - 'button "Mythic: 0"'
   - group "Dread":
-    - text: Dread
-    - 'button "White: 0" [disabled]'
+    - text: Heat 6 · Dread 4
+    - 'button "White: 2" [disabled]'
     - 'button "Red: 1" [disabled]'
-    - 'button "Blue: 0" [disabled]'
+    - 'button "Blue: 1" [disabled]'

@@ -49,7 +49,7 @@
   - button "Put away" [expanded]
   - group "Your sleeve": Empty
   - group "Your Dread":
-    - text: Dread
+    - text: Heat 4 · Dread 2
     - 'button "White: 1" [expanded]'
     - 'button "Red: 1"'
     - 'button "Blue: 0"'
@@ -69,10 +69,10 @@
         - 'combobox "Gamble on a foe''s attack: target"':
           - 'option "Target: no one" [selected]'
           - 'option "Target: Bram Ashguard"'
-        - 'button "Foe hit strongly: keep it"'
+        - 'button "Natural 20: keep it"'
         - 'button "Foe hit: back to the bag"'
-        - button "Foe missed"
-        - text: The attack's damage dice explode. If the foe misses, the targeted character wins this chip.
+        - 'button "Foe missed: the target wins it"'
+        - text: The attack's damage dice explode. If the foe misses, or a blue chip cancels the hit, the targeted character wins this chip.
       - paragraph:
         - combobox "Dread":
           - 'option "White: Add a Peril to a character''s Test" [selected]'
@@ -83,8 +83,7 @@
           - 'option "Blue: A Boss takes an extra turn"'
         - button "Spend"
       - paragraph:
-        - button "Gain a white (Fumble, or a Success at a cost)"
-        - button "Gain a red (Backlash Scar)"
+        - button "Draw a Dread chip (Fumble, Success at a cost or Backlash Scar)"
       - paragraph:
         - combobox "Award a random chip":
           - option "Bram Ashguard" [selected]
