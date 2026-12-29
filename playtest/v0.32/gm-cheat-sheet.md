@@ -1,4 +1,4 @@
-# GM Cheat Sheet (rules v0.48)
+# GM Cheat Sheet (rules v0.49)
 
 **You roll nothing** (the Storyteller style). Foes have fixed numbers; the players roll against them, roll their
 damage, and roll your foes' hand Tests. Call for a Test only when failure would matter. On a success at a cost or a
@@ -10,8 +10,8 @@ failure, change the situation; never stop the story.
 |:---:|:---:|:---:|:---:|:---:|
 | 8 | 12 | 16 | 20 | 24 |
 
-- **Degrees:** beat by 5+ Strong success (Stoke 1 Heat: a white chip) · meet it Success · miss by 1–3 Success at a
-  cost (a Complication, or you gain a white Dread chip) · miss by 4+ Failure · natural 20 Triumph · natural 1 Fumble
+- **Degrees:** beat by 5+ Strong success (draw a chip) · meet it Success · miss by 1–3 Success at a
+  cost (a Complication, or you draw a Dread chip) · miss by 4+ Failure · natural 20 Triumph · natural 1 Fumble
   (+ a Complication).
 - **Contest** against an NPC: the hero rolls against **10 + the NPC's Attribute**.
 - **Group Test:** everyone rolls; at least half succeed and the group succeeds.
@@ -21,7 +21,7 @@ failure, change the situation; never stop the story.
 ## Complications
 
 Lose time · lose gear · make noise · split the party · reveal the wrong thing · make an enemy · hurt yourself (1d6) ·
-you gain a white Dread chip · a foe appears · the ground gives way
+you draw a Dread chip · a foe appears · the ground gives way
 
 ## The Ember deck
 
@@ -52,11 +52,11 @@ runs out.
 
 **Your Dread is chips,** from the same bag as the heroes'. Keep them where everyone can see them.
 
-- **Draw** one chip for every two characters, rounded up, when the adventure starts (3 or 4 characters: **2**; 5: **3**).
-- **Gain a white chip** from a Fumble, or a success at a cost when you take it instead of a Complication. *Scar* (Backlash)
-  gives you a **red**. **Every chip a hero loses on a bet** comes to you as it is.
-- **Award** a random chip when a moment is worth it: a hero draws one from the bag, or you do. Two for yourself in this
-  adventure keeps the Pocketwarden as hard as he was tested.
+- **Draw 2 chips for each character** when the adventure starts (4 characters: **8**). Draw without looking, always.
+- **Draw 1 chip** for a Fumble, for *Scar* (Backlash), and for a Success at a cost when you take it instead of a Complication.
+  **Every chip a hero loses on a gamble** comes to you as it is.
+- **Award** a random chip when a moment is worth it: a hero draws one from the bag, or you do. You start with
+  plenty in this adventure, so save your own awards for something special.
 - **One chip pays for one thing.** A higher colour can pay for a lower one, with no change. Two chips never add up.
 
 | Chip | What it buys |
@@ -66,25 +66,25 @@ runs out.
 | White | **Gamble it** on a foe's attack: its damage dice explode |
 | Red | **Gamble it** on a foe's attack: a hit is a critical (double), and a critical is triple |
 | Red | Reinforcements |
-| Blue | **Spend it** after a foe misses: it hits. Nobody wins this chip |
+| Blue | **Spend it** after a foe misses: it hits. A hero can spend a blue to cancel that, and then it's settled |
 | Blue | One extra turn for a Boss, at the end of the round |
 
 A gamble uses that very colour, never a better one in its place.
 
-**After a white or red gamble:** a Strong success or natural 20 (the hero misses the dodge by 6+, or rolls a 1) keeps the
-chip; another hit returns it to the bag; **a miss gives that chip to the targeted hero** (or a teammate below the cap).
+**After a white or red gamble:** a natural 20 (the hero rolls a 1) keeps the chip; another hit returns it to the bag; **a miss,
+or a hit a hero cancels with a blue, gives that chip to the targeted hero** (or a teammate below the cap).
 
 **Your chips are loot.** When the heroes beat the villain, they share out every chip you hold, up to each hero's cap.
 
 ## Chips
 
-Each hero holds their own chips: **cap 6** at level 1, kept between scenes and sessions, and **3 drawn from the bag**
-at the start of each session. White 1, red 2, blue 3. They Flare them, bet them (a won bet's chip goes back to the
-bag unless it was a Strong success or natural 20; a lost one comes to you), or go **all in** (every chip, at least 3,
+Each hero holds their own chips: **cap 6** at level 1, kept between scenes and sessions, and **2 drawn from the bag**
+at the start of each session. All of them together are the crew's **Heat**. They spend them by colour, gamble a white or red (a won
+chip goes back to the bag, or stays on a natural 20; a lost one comes to you), one chip on a roll, or go **all in** (every chip, at least 3,
 on one attack). **Once per adventure the whole crew can go all in** on one hero's attack: everyone pushes in every chip (at
 least 3 each), each adds an exploding damage die on a hit, and you take them all on a miss. No foe's ability can cancel it.
 You hold the **2 Mythic chips**: award one for a legendary moment, usually in roleplay. A Mythic chip
-lost on a bet comes to you; spend it once on the Pocketwarden (*Not yet!*, *Seize the moment* or *Turn the tables*),
+lost on a gamble comes to you; spend it once on the Pocketwarden (*Not yet!*, *Seize the moment* or *Turn the tables*),
 then it's yours to award again.
 
 ## Combat in brief
@@ -100,7 +100,7 @@ then it's yours to award again.
   cost) earns the party 1 clue, a Strong success 2. **3 clues** and you tell them its **counter**. Hollis: Insight or Notice. A good guess works at once.
 - **Combos:** two heroes with the same J, Q, K or A play them together as one turn; the quickstart has the suit table.
   Award a chip for a good one.
-- **Every Wound a hero takes Stokes 1 Heat** (a white chip). Remind them.
+- **A blue chip** cancels a hit, or gets a Down hero up. Remind them. Taking a Wound earns no chip.
 - **Soulless** foes (the dead, automatons the Reach never woke, Reach Leaks): *Radiant Lash* gives them a Peril next
   turn, *Smite the Dark* does double damage, and *Beacon* gives them a Peril against the Flamekeeper.
 - **A Reach Leak** at 0 Grit is dispersed, not killed. It re-forms when you decide, unless a Flamekeeper casts
@@ -145,7 +145,7 @@ When a player tries something the page doesn't cover, keep a **Trick** small: **
 
 ## Oaths
 
-An Oath that drives a choice Stokes 1 Heat (once per session per hero). A hero who knowingly acts against theirs takes
+An Oath that drives a choice draws a chip (once per session per hero). A hero who knowingly acts against theirs takes
 an **Oathbreak** (a stacking Peril on Spirit Tests). Tell the player before they commit.
 
 ## Attitudes and allies
@@ -160,8 +160,8 @@ An NPC or foe at **Friendly or better** fights for the heroes if they ask:
   or spells. It draws no cards.
 - The hero's player rolls for it, turning each DC into a bonus of **DC − 10**: it attacks at d20 + (Attack DC − 10)
   and dodges at d20 + (Defense − 10).
-- One attack a round. Its Traits work, its Dread abilities don't, and its Strong successes Stoke no Heat (but the hero
-  can Flare or bet their own chips on its rolls).
+- One attack a round. Its Traits work, its Dread abilities don't, and its Strong successes earn no chip (but the hero
+  can spend or gamble their own chips on its rolls).
 - **At 0 Grit** it flees or falls. It takes no Wounds.
 
 ## Down and dying
@@ -181,7 +181,7 @@ Note these as they happen in the [session log](session-log.md); your answers go 
   and how did the table take it?
 - **Combos:** how many, at which rank and suits? Did players build pairs on purpose? Did a combo feel special, or too
   strong?
-- **Chips:** did players bet, and did any bet ride? Did anyone go all in, or the whole crew? Did lost bets arm you? Were chips
+- **Chips:** did players gamble, spend, or hoard? Which colours did what? Did anyone go all in, or the whole crew? Did lost gambles arm you? Were chips
   hoarded for the boss? Did you award a Mythic chip?
 - **Damage dice:** did rolling foe damage slow the table? Did any critical feel unfair?
 - **The Pocketwarden:** count the rounds, his cards each round, and how many heroes go Down. Did they work out how to
@@ -193,7 +193,7 @@ Note these as they happen in the [session log](session-log.md); your answers go 
 - **The Drift track:** did the players feel the clock? Did anyone skip a rest because of it?
 - **The leak:** was the rule roll fun or confusing? Was the Mistmimic sealed, and did its return in round 3 land?
 - **Spark moments:** did every hero get one?
-- **Heat from Wounds:** did anyone want to get hit, or let a friend get hit, to earn a chip?
+- **Heat against Dread:** did the two totals stay close? Did anyone weigh them before a gamble?
 - **Sparks:** which Tricks came up, which were hard to rule, and did anyone use Resonance?
 - **Success at a cost:** did you take Complications or a Dread chip? Did either feel fair?
 - **Allies:** if the Grubbins joined, did rolling for them slow the table?

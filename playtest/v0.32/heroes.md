@@ -1,4 +1,4 @@
-# Emberreach — Ready-to-Play Heroes (rules v0.48)
+# Emberreach — Ready-to-Play Heroes (rules v0.49)
 
 Nine level 1 heroes, one for each Calling, each with a different **Spark**. Print one hero per player. Everything your
 hero can do is on the page; the [quickstart](quickstart.md) explains the rolls.
@@ -8,7 +8,7 @@ hero can do is on the page; the [quickstart](quickstart.md) explains the rolls.
 - **To hit** is your whole bonus: roll d20 and add it. **Dodge** and **Will** are added to your dodge and Will rolls.
 - **Your hand** each round: draw 1 card, then make a Wits Test (d20 + your Wits, DC 12). A success draws 1 more card,
   a Strong success 1 more again (3 at most). Each card is one turn.
-- **Chips:** you hold at most **6** (5 + your level), and draw 3 from the bag at the start of each session.
+- **Chips:** you hold at most **6** (5 + your level), and draw 2 from the bag at the start of each session.
 - **Damage:** a Strong success adds one more weapon die, and a natural 20 adds it and then doubles the lot. A damaging spell
   only doubles, on a natural 20.
 - **Ember** is your soul's fire. It fuels spells and talents, and it's back in full after a long rest (half after a
@@ -127,7 +127,7 @@ Spirit 0.
 (Node-war deserter).
 
 *Playing Vesh:* against Defense 12 you need a 5 to hit, and a 10 for the Strong success that sets off Flurry.
-Flare a chip for a Plunder to fish for more of them, and a Strong success lets a bet ride.
+Spend a white chip for a Plunder to fish for more of them, or gamble one for two on your other Tests.
 
 ---
 

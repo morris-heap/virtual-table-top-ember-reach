@@ -34,7 +34,7 @@ relevant ones before answering design questions or making edits:
 |---|---|
 | [README.md](README.md) | Pitch, design pillars, roadmap |
 | [docs/decisions.md](docs/decisions.md) | **Locked design decisions.** Don't contradict these without the user's approval |
-| [rules/core-rules.md](rules/core-rules.md) | Core mechanics: Tests, characters, callings, magic, the Ember deck and combat, chips (Heat), combos, Clashes, gear, Oaths, advancement, Sparks, open questions. |
+| [rules/core-rules.md](rules/core-rules.md) | Core mechanics: Tests, characters, callings, magic, the Ember deck and combat, chips and Heat, combos, Clashes, gear, Oaths, advancement, Sparks, open questions. |
 | [rules/sparks.md](rules/sparks.md) | Spark Catalogue: how to build a Spark, all nine Sparks in full, the d20 tables by type, and the design-time budget check |
 | [docs/lore/primer.md](docs/lore/primer.md) | The world: flavor and setting, not mechanics. The core rules win where they differ. [bestiary-renames.md](docs/lore/bestiary-renames.md) lists the foes' lore names, tags and the one broken rule each is written around |
 | [rules/quickstart.md](rules/quickstart.md) | The quickstart for new players (VTTER-27): the core rules in brief, a hero in 15 minutes and a first scene. Must match the rules and carries their version; `app/src/engine/quickstart.test.ts` checks its main numbers |
@@ -42,7 +42,7 @@ relevant ones before answering design questions or making edits:
 | [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak rules (v0.2 draft). Separate from Emberreach's |
 | [docs/object-model/](docs/object-model/README.md) | The universal object model (VTTER-130): GameSet, Property, PropertyTable, Adventure, Scenario and the rest, rules as tables ([effects](docs/object-model/effects.md)), the GameSet file [schema](docs/object-model/schema.md) and versions, and paper tests. Keep in step with the *Emberreach VTT Design* whiteboard in Confluence |
 | [sheets/character-sheet.md](sheets/character-sheet.md) | Character sheet template (must match the rules) |
-| [playtest/v0.32/](playtest/v0.32/README.md) | The paper playtest packet in use (VTTER-174): quickstart, nine pre-made heroes with Sparks, *The Pocketwarden* ready to run, GM cheat sheet, session log and feedback form. Written for core rules v0.48 and GM guide v0.18 (VTTER-206, VTTER-281), in the Storyteller GM style. Must match the rules; the rules check covers its versions and main numbers, not every sentence |
+| [playtest/v0.32/](playtest/v0.32/README.md) | The paper playtest packet in use (VTTER-174): quickstart, nine pre-made heroes with Sparks, *The Pocketwarden* ready to run, GM cheat sheet, session log and feedback form. Written for core rules v0.49 and GM guide v0.19 (VTTER-206, VTTER-369), in the Storyteller GM style. Must match the rules; the rules check covers its versions and main numbers, not every sentence |
 | [playtest/](playtest/README.md) | Index of the packets. The older v0.9 packet was removed (VTTER-177). `data/pregens.json` holds the v0.32 heroes, and `app/src/engine/pregens.test.ts` checks them against the packet and the rules engine. The app offers them through `premade.json` in Emberreach's GameSet folder (VTTER-227) |
 | [data/](data/) | Machine-readable game numbers the app and API read. Must match the rules files. [data/CLAUDE.md](data/CLAUDE.md) says what each file is |
 | [docs/adr/](docs/adr/README.md) | Architecture decisions. Read the one for the area you work in |
@@ -60,7 +60,7 @@ relevant ones before answering design questions or making edits:
    the core rules, the quickstart, GM guide stat blocks and number tables, the character sheet, the README, the playtest packet
    (`playtest/` and `data/pregens.json`), and the importer's
    `coverage/emberreach/` and `labels/shared/emberreach.json`.
-   Numbers must agree everywhere (DCs, Grit formulas, Heat costs, and so on). `node tools/rules-check/check.mjs` checks the
+   Numbers must agree everywhere (DCs, Grit formulas, what chips buy, and so on). `node tools/rules-check/check.mjs` checks the
    main ones, and that no retired term is back; what it checks is in the GameSet's `consistency.json`.
 4. **Open questions:** once a question is decided, remove it from the list and log it as a decision.
 5. **Version:** rules files carry a version in their title (`v0.1`). Bump the minor version when you make
@@ -94,13 +94,13 @@ with no code change ([decision](docs/decisions/2026-12-18-gamesets-not-code.md),
 - **Original content only.** Use genre-standard mechanics (d20, classes, hit points-style stamina,
   advantage-like modifiers) but never copy names, text, spells, monsters, settings, or trademarked
   terms from existing games (no "Dungeons & Dragons", "D&D", SRD wording, beholders, and so on).
-  Use our own terms: Test, Plunder/Peril, Grit, Wounds, Ember, Heat, Dread, Calling, Spark.
+  Use our own terms: Test, Plunder/Peril, Grit, Wounds, Ember, chip, Heat, Dread, Calling, Spark.
 - **GameSets keep their own rules.** The pillars and game terms below are Emberreach's. Fissionbreak has its own, and
   neither borrows the other's rules. "Original content only" applies to every GameSet.
 - **Respect the pillars** in README.md (Emberreach): players roll to hit and to dodge (in the Storyteller GM style the GM rolls nothing; the Dice-rolling style is a per-Game option),
   fail forward (success at a cost), one core roll, tactical but not fiddly.
 - **Keep the terminology consistent.** Capitalize game terms (Test, Plunder, Peril, Grit, Wound, Ember,
-  Heat, Stoke, Flare, Dread, Spark, Strong success). Don't introduce synonyms.
+  Heat, Dread, Spark, Strong success). Don't introduce synonyms.
 - **Show the math.** When you propose balance changes, show the expected numbers
   (for example, hit chance at level 1 vs a typical Defense).
 

@@ -4,7 +4,7 @@
 each scene and each combat round starts, and tick the tallies as things happen. The players fill in the
 [feedback form](feedback.md) afterwards; this log holds the numbers nobody remembers by then.*
 
-**Date:** __________  **GM:** ____________________  **Scribe:** ____________________  **Rules:** v0.48 (Storyteller)
+**Date:** __________  **GM:** ____________________  **Scribe:** ____________________  **Rules:** v0.49 (Storyteller)
 
 **Heroes** (name, Calling, Spark): ____________________ · ____________________ · ____________________ ·
 ____________________ · ____________________
@@ -15,7 +15,7 @@ ____________________ · ____________________
 
 One row per scene. **Chips held** is the total across the party when the scene ends.
 
-| Scene | Started | Ended | Minutes | Chips Stoked | Chips Flared | Chips bet (won / lost) | Chips held | Dread gained | Dread spent | Rest? |
+| Scene | Started | Ended | Minutes | Chips drawn | Chips spent | Chips gambled (won / lost) | Chips held | Dread gained | Dread spent | Rest? |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Teaching | | | | — | — | — | | — | — | — |
 | 0. Caught in the drift | | | | | | | | | | |
@@ -25,12 +25,12 @@ One row per scene. **Chips held** is the total across the party when the scene e
 | 4. The Grubbin camp | | | | | | | | | | |
 | 5. The Pocketwarden | | | | | | | | | | |
 
-**Chips each hero drew at the start:** ___ · ___ · ___ · ___ · ___ (3 each, stopping at 6)
+**Chips each hero drew at the start:** ___ · ___ · ___ · ___ · ___ (2 each, stopping at 6)
 
 **Drift track** at the start of Scene 5: ___ (0–6) · Boat wrecked? ___ · Leak sealed or dispersed? ___ ·
 Mistmimic back in round 3? ___
 
-**Dread chips drawn at the start:** white ___ · red ___ · blue ___ (one for every two characters, rounded up)
+**Dread chips drawn at the start:** white ___ · red ___ · blue ___ (2 for each character)
 
 **Dread chips left at the end:** white ___ · red ___ · blue ___
 
@@ -41,7 +41,7 @@ is the total the heroes drew that round; **foe cards** the total for every foe g
 
 **Fight 1** (scene ___, foes: ____________________ · minutes to teach the deck: ___)
 
-| Round | Started | Minutes | Hero cards | Foe cards | Heroes hit | Wounds taken | Heroes Down | Chips spent or bet | Dread spent | Notes |
+| Round | Started | Minutes | Hero cards | Foe cards | Heroes hit | Wounds taken | Heroes Down | Chips spent or gambled | Dread spent | Notes |
 |:---:|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|
 | 1 | | | | | | | | | | |
 | 2 | | | | | | | | | | |
@@ -53,7 +53,7 @@ Rounds: ___ · Minutes: ___ · **Minutes per round: ___** · Allies fighting: __
 
 **Fight 2: the Pocketwarden** (heroes: ___ · allies: ___ · first shaken in round ___ · Inside Out in round ___)
 
-| Round | Started | Minutes | Hero cards | His cards | Heroes hit | Wounds taken | Heroes Down | Chips spent or bet | Dread spent | Extra turn? | Big attack (aimed at, dodged?) | Hollis's Grit at end |
+| Round | Started | Minutes | Hero cards | His cards | Heroes hit | Wounds taken | Heroes Down | Chips spent or gambled | Dread spent | Extra turn? | Big attack (aimed at, dodged?) | Hollis's Grit at end |
 |:---:|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|:---:|
 | 1 | | | | | | | | | | | — | |
 | 2 | | | | | | | | | | | | |
@@ -109,34 +109,41 @@ Criticals: heroes' ___ · foes' ___ (Downs caused by a foe's critical: ___)
 
 Tick each time it happens.
 
-| Chips Stoked from | Tally | | Chips Flared on | Tally |
+| Chips drawn for | Tally | | Chips spent on | Tally |
 |---|---|---|---|---|
-| A Strong success or Triumph | | | 1: a Plunder on a Test | |
-| A Wound | | | 1: +1 weapon die of damage | |
-| An Oath | | | 1: learn a foe's Grit | |
-| A GM award, a random chip (combo, great play) | | | 1: steady a Wayflame | |
-| A won Dread gamble | | | 2: an extra Move | |
-| | | | 2: success at a cost → Success | |
-| | | | 3: an extra Action | |
-| | | | 3: recover 1d8 + level Grit | |
+| A Strong success or Triumph | | | White: heal 1 Wound | |
+| An Oath | | | White: a Plunder on a Test | |
+| A GM award (combo, great play) | | | White: +1 weapon die of damage | |
+| A Clubs combo | | | White: learn a foe's Grit | |
+| A Dread gamble won | | | White: steady a Wayflame | |
+| | | | Red: heal 2 Wounds | |
+| | | | Red: an extra Move | |
+| | | | Red: a Success at a cost made clean | |
+| | | | Red: recover 1d8 + level Grit | |
+| | | | Blue: a miss into a hit | |
+| | | | Blue: a foe's hit into a miss | |
+| | | | Blue: get someone back up | |
+| | | | Blue: an extra Action | |
+| | | | Blue: refill Ember | |
 | **Times a hero hit the cap of 6** | | | | |
 
-| Bets | Won | Rode (kept) | Lost (to Dread) |
+| Gambles | Won | Kept (natural 20) | Lost (to Dread) |
 |---|---|---|---|
 | White | | | |
 | Red | | | |
-| Blue (spent) | | — | — |
+
+**Heat and Dread** as the boss fight starts: Heat ___ · Dread ___
 
 All in: ___ times (hit ___ / missed ___, chips pushed in ___) · **Crew all in:** round ___, hit / missed, chips pushed in ___ · Mythic chips awarded ___ (spent on: Legend's moment ___ ·
-Unbreakable ___ · Everything explodes ___ · lost on a bet ___)
+Made whole ___ · Everything explodes ___ · lost on a gamble ___)
 
 | Dread gained from | Tally | | Dread spent on | Tally |
 |---|---|---|---|---|
-| A Fumble (white) | | | White: a Peril on a hero's Test | |
-| A success at a cost, instead of a Complication (white) | | | White: a gamble (kept / back to the bag / to the hero) | |
-| Backlash, *Scar* (red) | | | Red: a gamble (kept / back to the bag / to the hero) | |
-| A chip lost on a bet or an all in | | | Blue: a miss into a hit | |
-| An award to yourself (random) | | | Red: Reinforcements | |
+| A Fumble | | | White: a Peril on a hero's Test | |
+| A success at a cost, instead of a Complication | | | White: a gamble (kept / back to the bag / to the hero) | |
+| Backlash, *Scar* | | | Red: a gamble (kept / back to the bag / to the hero) | |
+| A chip lost on a gamble or an all in | | | Blue: a miss into a hit | |
+| An award to yourself | | | Red: Reinforcements | |
 | | | | Blue: an extra Boss turn | |
 | | | | A foe's Dread ability (Pocket It, Pocket a hero, others) | |
 
