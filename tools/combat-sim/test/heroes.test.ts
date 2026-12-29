@@ -54,5 +54,10 @@ for (const h of heroes) {
     const attack = lines.find((l) => cells(l)[0] === h.attack.name);
     assert.ok(attack, `no attack row "${h.attack.name}"`);
     assert.equal(num(cells(attack)[1]), h.attack.toHit, 'to hit');
+    const skills = lines.find((l) => l.startsWith('**Skills:**')) ?? '';
+    for (const [id, rank] of Object.entries(h.skills ?? {})) {
+      const m = new RegExp(`\\b${id} (\\d)`, 'i').exec(skills);
+      assert.equal(rank, m ? Number(m[1]) : 0, id);
+    }
   });
 }

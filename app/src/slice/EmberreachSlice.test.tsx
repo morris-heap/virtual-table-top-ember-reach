@@ -19,7 +19,7 @@ describe('the Emberreach slice', () => {
     render(<EmberreachSlice auth={auth} rng={seeded(3)} />)
     fireEvent.click(button('Start the fight'))
     expect(screen.getByRole('group', { name: 'Bram Ashguard' })).toHaveTextContent('Grit 21 / 21 · Ember 4')
-    expect(screen.getByRole('group', { name: 'The Pocketwarden' })).toHaveTextContent('Grit 105 · Defense 14 · Phase 1')
+    expect(screen.getByRole('group', { name: 'The Pocketwarden' })).toHaveTextContent('Grit 220 · Defense 14 · Phase 1')
 
     fireEvent.click(button('Draw hands'))
     fireEvent.click(button(/^(Play|Interrupt with) /))

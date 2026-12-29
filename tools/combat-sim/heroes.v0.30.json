@@ -6,6 +6,7 @@
       "name": "Bram Ashguard",
       "calling": "Anchor",
       "grit": 21,
+      "gritPerLevel": 5,
       "woundSlots": 4,
       "dodge": 5,
       "ember": 4,
@@ -31,7 +32,8 @@
         "bulwark"
       ],
       "skills": {
-        "athletics": 2
+        "athletics": 2,
+        "notice": 1
       }
     },
     {
@@ -39,6 +41,7 @@
       "name": "Vesh Quickcinder",
       "calling": "Reachblade",
       "grit": 15,
+      "gritPerLevel": 4,
       "woundSlots": 3,
       "dodge": 5,
       "ember": 6,
@@ -66,7 +69,8 @@
         "riposte"
       ],
       "skills": {
-        "athletics": 2
+        "athletics": 2,
+        "notice": 1
       }
     },
     {
@@ -74,6 +78,7 @@
       "name": "Tally Brasswick",
       "calling": "Rifter",
       "grit": 10,
+      "gritPerLevel": 3,
       "woundSlots": 3,
       "dodge": 1,
       "ember": 8,
@@ -101,7 +106,8 @@
         "shatter"
       ],
       "skills": {
-        "athletics": 0
+        "athletics": 0,
+        "notice": 1
       }
     },
     {
@@ -109,6 +115,7 @@
       "name": "Tamsin Hale",
       "calling": "Flamekeeper",
       "grit": 15,
+      "gritPerLevel": 4,
       "woundSlots": 3,
       "dodge": 3,
       "ember": 8,
@@ -136,7 +143,8 @@
         "sealBreach"
       ],
       "skills": {
-        "athletics": 0
+        "athletics": 0,
+        "insight": 1
       }
     },
     {
@@ -144,6 +152,7 @@
       "name": "Corrin Thistlewhit",
       "calling": "Driftchaser",
       "grit": 14,
+      "gritPerLevel": 4,
       "woundSlots": 3,
       "dodge": 4,
       "ember": 5,
@@ -171,7 +180,8 @@
         "wayflame"
       ],
       "skills": {
-        "athletics": 1
+        "athletics": 1,
+        "notice": 1
       }
     },
     {
@@ -179,6 +189,7 @@
       "name": "Lark Penhallow",
       "calling": "Silvertongue",
       "grit": 10,
+      "gritPerLevel": 3,
       "woundSlots": 3,
       "dodge": 3,
       "ember": 7,
@@ -204,7 +215,8 @@
         "opening"
       ],
       "skills": {
-        "athletics": 0
+        "athletics": 0,
+        "insight": 1
       }
     },
     {
@@ -212,6 +224,7 @@
       "name": "Odda Flintmaw",
       "calling": "Kilnheart",
       "grit": 17,
+      "gritPerLevel": 4,
       "woundSlots": 3,
       "dodge": 2,
       "ember": 6,
@@ -237,7 +250,8 @@
         "sulfur"
       ],
       "skills": {
-        "athletics": 1
+        "athletics": 1,
+        "notice": 1
       }
     },
     {
@@ -245,6 +259,7 @@
       "name": "Mako Dunnage",
       "calling": "Riptide",
       "grit": 20,
+      "gritPerLevel": 5,
       "woundSlots": 3,
       "dodge": 3,
       "ember": 6,
@@ -271,7 +286,8 @@
         "secondWind"
       ],
       "skills": {
-        "athletics": 2
+        "athletics": 2,
+        "notice": 1
       }
     },
     {
@@ -279,6 +295,7 @@
       "name": "Nim Gale",
       "calling": "Longshot",
       "grit": 11,
+      "gritPerLevel": 3,
       "woundSlots": 3,
       "dodge": 5,
       "ember": 4,
@@ -305,7 +322,8 @@
         "deadeye"
       ],
       "skills": {
-        "athletics": 1
+        "athletics": 1,
+        "notice": 1
       }
     }
   ]

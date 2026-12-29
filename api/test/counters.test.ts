@@ -83,4 +83,23 @@ describe('a foe\'s counter at the table', () => {
       for (const s of [track.label, ...track.notes.map(n => n.text)]) expect(text).not.toContain(s)
     }
   })
+
+  it('lets a player read that a hit was halved, but not what stops it, and only the GM say it stopped (VTTER-371)', async () => {
+    const t = await table()
+    t.turnOf(ANA_CHARACTER)
+    const hit = await t.send(ANA, { fight: { do: 'act', entity: ANA_CHARACTER, action: 'attack', target: BOSS } })
+    expect(hit.text).toContain('"Tough"')
+    for (const who of [ANA, BEN]) expect(secret((await t.view(who)).text)).toEqual([])
+
+    // The two buttons that say it, and size him, are the GM's.
+    const actions = async (who: string) => ((await t.view(who)) as Seen).body.fight.can.actions.map(a => a.action)
+    for (const action of ['use-counter', 'size-up', 'size-down']) {
+      expect(await actions(ANA)).not.toContain(action)
+      expect((await t.post(ANA, { fight: { do: 'act', entity: BOSS, action } })).status).toBeGreaterThanOrEqual(400)
+    }
+    expect(await actions(GM)).toContain('use-counter')
+    await t.send(GM, { fight: { do: 'act', entity: BOSS, action: 'use-counter' } })
+    expect(await actions(GM)).not.toContain('use-counter')
+    for (const who of [ANA, BEN]) expect(secret((await t.view(who)).text)).toEqual([])
+  })
 })

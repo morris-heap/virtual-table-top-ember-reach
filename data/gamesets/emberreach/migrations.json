@@ -160,6 +160,14 @@
     }
   },
   "anyFoe": {
+    "Upside Court. Below 30 Grit, the lake pours up into the room knee-deep. Moving costs double.": "Upside Court. At half Grit, the lake pours up into the room knee-deep. Moving costs double.",
+    "Phases. At 60 and 30 Grit it unpicks the room: first gravity (everything in Reach is flung about, 2 damage a round), then light (all Tests Peril beyond Reach).": "Phases. At two thirds and at one third of its Grit it unpicks the room: first gravity (everything in Reach is flung about, 2 damage a round), then light (all Tests Peril beyond Reach).",
+    "Boss turns. One turn for every two heroes, rounded up. On each he can Move and attack twice.": "Boss turns. He draws his hand plus 1 card for every two heroes, rounded up. On each card he can Move and attack once.",
+    "Two attacks. On each of his turns he can Move and attack twice.": "One attack. On each of his turns he can Move and attack once.",
+    "Inside Out. At half Grit (52) every zone becomes Difficult, and once a round he shows a big attack that lands on his next turn, on top of his two attacks: 3d8 + 2 damage.": "Inside Out. At half Grit every zone becomes Difficult, and once a round he shows a big attack that lands on his next turn, on top of his attack: 4d8 damage.",
+    "Boss turns. After each hero's turn, the Queen makes one attack or moves.": "Boss turns. She draws her hand plus 1 card for every two heroes, rounded up. On each card she can Move and attack once.",
+    "Boss turns. After each hero's turn, the Unraveler makes one attack or moves.": "Boss turns. It draws its hand plus 1 card for every two heroes, rounded up. On each card it can Move and attack once.",
+    "Boss turns. After each hero's turn, the Sore Loser makes one attack or moves.": "Boss turns. He draws his hand plus 1 card for every two heroes, rounded up. On each card he can Move and attack once.",
     "Slow. Acts last in the Foes' Phase.": "Slow. Its cards are always played after every other card.",
     "Undead. Immune to fear and poison.": "Soulless. Immune to fear and poison.",
     "(1) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame.": "(white) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame.",

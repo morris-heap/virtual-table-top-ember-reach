@@ -1,13 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.48",
+  "version": "0.35.49",
   "notes": [
-    {"about":["section.tokens","effect.draw-chip","effect.stoke","action.oath-heat","action.stoke-white","action.stoke-red","effect.wound","effect.backlash","effect.combo-clubs-k","effect.combo-clubs-a","section.character.live.chips"],"text":"Every chip you earn is drawn at random from the bag. How well you rolled never picks the colour, and taking a Wound earns no chip."},
-    {"about":["section.tokens","effect.settle","effect.attack","effect.dodge","effect.test","effect.save","effect.will","effect.death-roll","effect.zone-roll","effect.volley-each","effect.zone-end","effect.volley-end","action.bet-white","action.back-white","action.bet-red","action.back-red","action.bet-mythic","action.back-mythic"],"text":"Gamble a white or red chip on a roll. Win, and you get its effect and the chip goes back to the bag. On a natural 20 you keep it. Lose, and the GM takes it. A white now adds a weapon die that explodes, or two Plunders on any other Test."},
-    {"about":["section.tokens","effect.pay","effect.feat","action.heal-wound","action.heal-two-wounds","action.back-on-your-feet","action.refill-ember","action.guard-a-teammate","action.flare-plunder","action.flare-die","action.flare-weakness","action.flare-wayflame","action.flare-move","action.flare-recover","action.flare-action","character.chipOn","character.guard","character.acting","effect.turn-start","effect.zone-test","effect.zone-clean","effect.pay-two","effect.pay-white","effect.pay-second","effect.pay-third","effect.guard-check","effect.shatter-each","effect.cinderfan-each","effect.reach-lance-each","effect.ember-bolt-hit","effect.binding-glyph-hit","effect.mindspike-hit","condition.aimed","handlers","section.sheet","action.radiant-lash","action.smite-the-dark","action.calm","action.mend","action.seam","action.bind-the-ember","action.hull","action.setting","action.cauldron","action.fill-the-sails","action.rout","action.clear-the-air","action.erasure","action.silence","action.doorway","action.immolation","action.from-the-ashes","action.pass-the-flame","action.hullbreaker","action.thunderclap","action.true-colors","action.fight-on","action.blur","action.all-at-once","action.anything","action.the-dam","action.devour","action.nearly-stopped","action.out-of-step","action.the-slow-hour"],"text":"Spend one chip for one thing, by its colour. White heals a Wound, red heals two or gives a Move, and blue changes a hit or a miss, stands a teammate up, gives an Action or refills your Ember. A dearer chip can pay for a cheaper thing. An Ignited Feat takes any 3 chips."},
-    {"about":["section.tokens","character.heat","section.roller","section.combat"],"text":"Heat is only how many chips the characters hold between them. Everyone sees it beside the GM's Dread."},
-    {"about":["section.tokens","effect.gain-dread","effect.session-draw"],"text":"Each player draws 2 chips a session, and the GM draws 2 for each character once an adventure, at random like yours."},
-    {"about":["action.mythic-unbreakable"],"text":"The Mythic chip's Unbreakable is now Made whole: all your Wounds heal, your Grit is full, and you stand if you were Down."}
+    {"about":["foe.tough","character.tough","section.library","foe.counterUsed","effect.attack","effect.dodge","effect.foe-turn-start","effect.spell-damage","effect.spark-harm","effect.devour-bite","effect.volley-each","action.suplex","action.heart-strike","action.shake","action.use-counter"],"text":"A Boss with a counter is Tough: it takes half damage, rounded down, until one of you uses that counter. Knowing it isn't enough. From then on it takes full damage for the rest of the fight. Before that, only an all in deals full damage. The roll says so when a hit is halved."},
+    {"about":["foe.pocketwarden","foe.blowDice","foe.blowBonus","section.combat"],"text":"The Pocketwarden lasts longer: more Grit, one harder attack a turn in place of two, and a bigger big attack."},
+    {"about":["foe.builtFor","foe.maxGrit","action.size-up","action.size-down"],"text":"Bosses are written for four characters. Before a Boss is hurt, the GM can size its Grit for one more character, or one fewer."}
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -211,6 +208,7 @@
         "side": {"type":"string","live":true},
         "wits": {"type":"int","min":-1,"max":5,"default":0},
         "swarm": {"type":"boolean","default":false},
+        "tough": {"type":"boolean","default":false},
         "boss": {"type":"boolean","default":false},
         "slow": {"type":"boolean","default":false},
         "leader": {"type":"string","default":"","live":true},
@@ -637,13 +635,14 @@
         "fast": {"type":"int","min":0,"default":1,"live":true},
         "moves": {"type":"int","min":0,"default":1,"live":true},
         "grit": {"type":"int","min":0,"live":true},
-        "maxGrit": {"type":"int","min":0,"default":0},
+        "maxGrit": {"type":"int","min":0,"default":0,"live":true},
+        "builtFor": {"type":"int","min":1,"default":4,"live":true},
         "looks": {"type":"formula","value":"if(maxGrit == 0, 'Hard to tell', if(grit >= maxGrit, 'Unhurt', if(grit * 2 > maxGrit, 'Hurt', 'Badly hurt')))"},
         "phase": {"type":"int","min":1,"max":2,"default":1,"live":true},
         "big": {"type":"boolean","default":false,"live":true},
         "bigState": {"type":"string","default":"","live":true},
-        "blowDice": {"type":"formula","value":"if(big, '3d8', damageDice)"},
-        "blowBonus": {"type":"formula","value":"if(big, 2, damageBonus)"},
+        "blowDice": {"type":"formula","value":"if(big, '4d8', damageDice)"},
+        "blowBonus": {"type":"formula","value":"if(big, 0, damageBonus)"},
         "dreadGambled": {"type":"boolean","default":false,"live":true},
         "redGambled": {"type":"boolean","default":false,"live":true},
         "pressed": {"type":"boolean","default":false,"live":true},
@@ -660,7 +659,9 @@
         "studyDc": {"type":"formula","value":"if(boss, 16, 12)"},
         "cluesNeeded": {"type":"int","min":1,"default":3},
         "cluesFound": {"type":"int","min":0,"max":3,"default":0,"live":true},
-        "counterKnown": {"type":"boolean","default":false,"live":true}
+        "counterKnown": {"type":"boolean","default":false,"live":true},
+        "counterUsed": {"type":"boolean","default":false,"live":true},
+        "tough": {"type":"formula","value":"boss and counter != '' and not counterUsed"}
       },
       "rows": {
         "unwoken-sentry": {"defense":14,"grit":14,"attackDc":12,"damageDice":"2d4","damageBonus":1,"soulless":true,"thunderWeak":true},
@@ -668,7 +669,7 @@
         "bloatmice": {"swarm":true,"defense":10,"grit":5,"attackDc":11,"damageDice":"1d4","damageBonus":1},
         "grubbin": {"defense":12,"grit":9,"attackDc":12,"damageDice":"2d4","damageBonus":0,"trick":"scald-pot","wits":1},
         "mistmimic": {"defense":13,"grit":12,"attackDc":13,"willDc":12,"damageDice":"2d4","damageBonus":0,"cold":true,"soulless":true,"leak":true,"fogBodied":true,"trick":"dread-wail","wits":1},
-        "pocketwarden": {"defense":14,"grit":105,"maxGrit":105,"attackDc":13,"willDc":13,"damageDice":"2d8","damageBonus":2,"boss":true,"swings":2,"trick":"pockets","wits":2}
+        "pocketwarden": {"defense":14,"grit":220,"maxGrit":220,"attackDc":13,"willDc":13,"damageDice":"3d8","damageBonus":0,"boss":true,"swings":1,"trick":"pockets","wits":2}
       }
     }
   },
@@ -960,6 +961,7 @@
       {"do":"ask","who":"player","as":"shot","options":["disarm","prone","blind"],"when":"has(called-shot) and hit and not glancing"},
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"shot != ''"},
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"target.fogBodied and not has(sparked)"},
+      {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"target.tough and staked == 0"},
       {"do":"note","text":"Critical hit. {dealt} damage to {target}.","degree":"if(critical, 'triumph', if(strong, 'strong', 'success'))","margin":"margin","when":"doubled > 1"},
       {"do":"note","text":"{dealt} damage to {target}.","degree":"'strong'","margin":"margin","when":"strong and doubled == 1"},
       {"do":"note","text":"{dealt} damage to {target}.","degree":"'success'","margin":"margin","when":"hit and not strong and not glancing and doubled == 1"},
@@ -983,7 +985,8 @@
         {"roll":"allDice","label":"all in","when":"staked > 0"},
         {"divide":"2","label":"Glancing hit","when":"glancing"},
         {"divide":"2","label":"Called Shot","when":"shot != ''"},
-        {"divide":"2","label":"Fog-bodied","when":"target.fogBodied and not has(sparked)"}
+        {"divide":"2","label":"Fog-bodied","when":"target.fogBodied and not has(sparked)"},
+        {"divide":"2","label":"Tough","when":"target.tough and staked == 0"}
       ]}},
       {"do":"note","text":"That drops {if(dealt >= 1, 1, 0) + if(strong, 1, 0)} of the swarm.","when":"hit and target.swarm"},
       {"do":"note","text":"The attack misses {target}.","degree":"'fumble'","margin":"margin","when":"not hit and natural == 1"},
@@ -1097,10 +1100,12 @@
       {"do":"set","as":"clear","value":"natural == 20 or margin >= 5"},
       {"do":"set","as":"base","value":"heldDie"},
       {"do":"roll","dice":"base","as":"back","by":"player","when":"dodged and clear and count(talents, 'riposte') > 0"},
-      {"do":"note","text":"Riposte: {back} damage to {actor}.","when":"dodged and clear and count(talents, 'riposte') > 0","sum":{"name":"Damage","total":"back","parts":[
-        {"roll":"back"}
+      {"do":"set","as":"returned","value":"if(actor.tough, floor(back / 2), back)","when":"dodged and clear and count(talents, 'riposte') > 0"},
+      {"do":"note","text":"Riposte: {returned} damage to {actor}.","when":"dodged and clear and count(talents, 'riposte') > 0","sum":{"name":"Damage","total":"returned","parts":[
+        {"roll":"back"},
+        {"divide":"2","label":"Tough","when":"actor.tough"}
       ]}},
-      {"do":"apply","effect":"harm","target":"actor","amount":"back","when":"dodged and clear and count(talents, 'riposte') > 0"},
+      {"do":"apply","effect":"harm","target":"actor","amount":"returned","when":"dodged and clear and count(talents, 'riposte') > 0"},
       {"do":"set","property":"guard","value":"''","when":"guard != ''"},
       {"do":"apply","effect":"settle","with":{"won":"not hit or glancing","ride":"natural == 20"},"when":"bet != ''"},
       {"do":"apply","effect":"draw-chip","when":"dodged and clear"},
@@ -1269,7 +1274,7 @@
       {"do":"set","property":"moves","value":"if(idled, 0, 1)"},
       {"do":"set","property":"crawl","value":2,"when":"has(crawling) and crawl == 0"},
       {"do":"roll","dice":"1d6","as":"burn","by":"gm","when":"has(aflame) and not has(stopped)"},
-      {"do":"apply","effect":"harm","amount":"burn","when":"has(aflame) and not has(stopped)"}
+      {"do":"apply","effect":"harm","amount":"if(tough, floor(burn / 2), burn)","when":"has(aflame) and not has(stopped)"}
     ],
     "phase": [
       {"do":"set","property":"phase","value":2},
@@ -1377,10 +1382,11 @@
     ],
     "spell-damage": [
       {"do":"roll","dice":"spellDice","as":"r","explode":"has(mythic-explodes) or has(combo-exploding)","by":"player"},
-      {"do":"set","as":"dealt","value":"r * times"},
+      {"do":"set","as":"dealt","value":"floor(r * times / if(target.tough, 2, 1))"},
       {"do":"note","text":"{dealt} damage to {target}.","sum":{"name":"Damage","total":"dealt","parts":[
         {"roll":"r"},
-        {"times":"times","label":"doubled"}
+        {"times":"times","label":"doubled"},
+        {"divide":"2","label":"Tough","when":"target.tough"}
       ]}},
       {"do":"note","text":"That drops 2 of the swarm.","when":"target.swarm"},
       {"do":"apply","effect":"harm","target":"target","amount":"dealt","when":"not target.swarm"},
@@ -1522,8 +1528,8 @@
     ],
     "spark-harm": [
       {"do":"roll","dice":"die","as":"r","times":"dice","explode":"has(mythic-explodes) or has(combo-exploding)","by":"player"},
-      {"do":"set","as":"dealt","value":"floor(r * if(degree == 'triumph', 2, 1) / if(result == 1, 2, 1))"},
-      {"do":"note","text":"{dealt} damage to {target}.{if(target.swarm, if(caught, ' That drops every Minion in it.', if(degree == 'strong' or degree == 'triumph', ' That drops 2 of the swarm.', ' That drops 1 of the swarm.')), '')}","sum":{"name":"Damage","total":"dealt","parts":[{"roll":"r"},{"times":"if(degree == 'triumph', 2, 1)","label":"critical"},{"divide":"2","label":"Glancing hit","when":"result == 1"}]}},
+      {"do":"set","as":"dealt","value":"floor(floor(r * if(degree == 'triumph', 2, 1) / if(result == 1, 2, 1)) / if(target.tough, 2, 1))"},
+      {"do":"note","text":"{dealt} damage to {target}.{if(target.swarm, if(caught, ' That drops every Minion in it.', if(degree == 'strong' or degree == 'triumph', ' That drops 2 of the swarm.', ' That drops 1 of the swarm.')), '')}","sum":{"name":"Damage","total":"dealt","parts":[{"roll":"r"},{"times":"if(degree == 'triumph', 2, 1)","label":"critical"},{"divide":"2","label":"Glancing hit","when":"result == 1"},{"divide":"2","label":"Tough","when":"target.tough"}]}},
       {"do":"set","target":"target","property":"grit","value":"max(0, target.grit - if(target.swarm, if(caught, target.grit, if(degree == 'strong' or degree == 'triumph', 2, 1)), dealt))"}
     ],
     "hunger": [
@@ -1827,8 +1833,8 @@
     ],
     "devour-bite": [
       {"do":"roll","dice":"d8","as":"r","times":4,"explode":"has(mythic-explodes) or has(combo-exploding)","by":"player"},
-      {"do":"set","as":"dealt","value":"floor(r * if(degree == 'triumph', 2, 1) / if(result == 1, 2, 1))"},
-      {"do":"note","text":"{dealt} damage to {target}.","sum":{"name":"Damage","total":"dealt","parts":[{"roll":"r"},{"times":"if(degree == 'triumph', 2, 1)","label":"critical"},{"divide":"2","label":"Glancing hit","when":"result == 1"}]}},
+      {"do":"set","as":"dealt","value":"floor(floor(r * if(degree == 'triumph', 2, 1) / if(result == 1, 2, 1)) / if(target.tough, 2, 1))"},
+      {"do":"note","text":"{dealt} damage to {target}.","sum":{"name":"Damage","total":"dealt","parts":[{"roll":"r"},{"times":"if(degree == 'triumph', 2, 1)","label":"critical"},{"divide":"2","label":"Glancing hit","when":"result == 1"},{"divide":"2","label":"Tough","when":"target.tough"}]}},
       {"do":"set","target":"target","property":"grit","value":"max(0, target.grit - if(target.swarm, if(degree == 'strong' or degree == 'triumph', 2, 1), dealt))"},
       {"do":"apply","effect":"heal","amount":"floor(dealt / 2)","when":"result == 2"},
       {"do":"note","text":"Devour: you recover {floor(dealt / 2)} Grit.","when":"result == 2"}
@@ -1986,7 +1992,7 @@
       {"do":"roll","dice":"heldDie","as":"dice","explode":"exploding or has(combo-exploding) or has(combo-chaos) or has(mythic-explodes) or bet == 'white'","times":"1 + if(strong, 1, 0) + extraDice + if(bet == 'white', 1, 0) + volleyHearts","by":"player","when":"hit"},
       {"do":"roll","dice":"d6","as":"sixes","times":"bonusDice","by":"player","when":"hit and not glancing and bonusDice > 0"},
       {"do":"set","as":"dealt","value":"if(hit, max(0, dice + attackValue + weapon.damageAdjust + if(not glancing and bonusDice > 0, sixes, 0)) * if(bet == 'red' and not glancing, if(volleyCritical, 3, 2), if(volleyCritical, 2, 1)), 0)"},
-      {"do":"set","as":"dealt","value":"floor(dealt / if(glancing, 2, 1) / if(target.fogBodied, 2, 1))"},
+      {"do":"set","as":"dealt","value":"floor(dealt / if(glancing, 2, 1) / if(target.fogBodied, 2, 1) / if(target.tough, 2, 1))"},
       {"do":"note","text":"{if(volleyCritical, 'Critical hit. ', if(glancing, 'Glancing hit. ', ''))}{dealt} damage to {target}.{if(target.swarm and dealt >= 1, if(strong, ' That drops 2 of the swarm.', ' That drops 1 of the swarm.'), '')}","degree":"if(volleyCritical, 'triumph', if(glancing, 'cost', if(strong, 'strong', 'success')))","margin":"margin","against":"target.defense","when":"hit","sum":{"name":"Damage","total":"dealt","parts":[
         {"roll":"dice"},
         {"roll":"sixes","label":"bonus dice","when":"not glancing and bonusDice > 0"},
@@ -1995,7 +2001,8 @@
         {"add":"weapon.damageAdjust","label":"bonus"},
         {"times":"if(bet == 'red' and not glancing, if(volleyCritical, 3, 2), if(volleyCritical, 2, 1))","label":"critical"},
         {"divide":"2","label":"Glancing hit","when":"glancing"},
-        {"divide":"2","label":"Fog-bodied","when":"target.fogBodied"}
+        {"divide":"2","label":"Fog-bodied","when":"target.fogBodied"},
+        {"divide":"2","label":"Tough","when":"target.tough"}
       ]}},
       {"do":"note","text":"The attack misses {target}.","degree":"if(volleyNatural == 1, 'fumble', 'failure')","margin":"margin","against":"target.defense","when":"not hit"},
       {"do":"apply","effect":"volley-hit","with":{"dealt":"dealt","strong":"strong","clear":"not glancing"},"when":"hit"}
@@ -3051,10 +3058,12 @@
         {"do":"roll","dice":"2d6","as":"slam","by":"player"},
         {"do":"set","as":"dealt","value":"max(0, slam + might)"},
         {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"target.fogBodied"},
+        {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"target.tough"},
         {"do":"note","text":"Suplex: {dealt} damage.","sum":{"name":"Damage","total":"dealt","parts":[
           {"roll":"slam"},
           {"add":"might","label":"Might"},
-          {"divide":"2","label":"Fog-bodied","when":"target.fogBodied"}
+          {"divide":"2","label":"Fog-bodied","when":"target.fogBodied"},
+          {"divide":"2","label":"Tough","when":"target.tough"}
         ]}},
         {"do":"note","text":"That drops 1 of the swarm.","when":"target.swarm"},
         {"do":"apply","effect":"harm","target":"target","amount":"if(target.swarm, 1, dealt)"},
@@ -4355,6 +4364,32 @@
       "when": "self.side == 'foes' and counter != '' and not counterKnown",
       "steps": [{"do":"set","property":"counterKnown","value":true}]
     },
+    "size-up": {
+      "timing": "any-time",
+      "grantedBy": "basic",
+      "when": "self.side == 'foes' and boss and grit > 0 and grit == maxGrit and builtFor < 8",
+      "steps": [
+        {"do":"set","property":"maxGrit","value":"floor(maxGrit * (builtFor + 1) / builtFor)"},
+        {"do":"add","property":"builtFor","value":1},
+        {"do":"set","property":"grit","value":"maxGrit"}
+      ]
+    },
+    "size-down": {
+      "timing": "any-time",
+      "grantedBy": "basic",
+      "when": "self.side == 'foes' and boss and grit > 0 and grit == maxGrit and builtFor > 1",
+      "steps": [
+        {"do":"set","property":"maxGrit","value":"floor(maxGrit * (builtFor - 1) / builtFor)"},
+        {"do":"add","property":"builtFor","value":-1},
+        {"do":"set","property":"grit","value":"maxGrit"}
+      ]
+    },
+    "use-counter": {
+      "timing": "any-time",
+      "grantedBy": "basic",
+      "when": "self.side == 'foes' and tough",
+      "steps": [{"do":"set","property":"counterUsed","value":true}]
+    },
     "upend": {
       "grantedBy": "basic",
       "when": "self.side == 'characters' and target.side == 'foes' and target.trick == 'pockets' and (target.counterKnown or target.counter == '') and not has(target, prone) and canAct",
@@ -4370,6 +4405,8 @@
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","condition":"emptied","target":"target","until":"end-of-turn"},
+        {"do":"note","text":"{target} isn't Tough any more: full damage for the rest of the fight.","when":"target.tough"},
+        {"do":"set","target":"target","property":"counterUsed","value":true},
         {"do":"set","property":"game.heartOut","value":true},
         {"do":"note","text":"Everything falls out: the island's heart, and every pocketed character."}
       ]
@@ -4407,7 +4444,7 @@
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"test","with":{"bonus":"spirit","dc":14,"attribute":"'spirit'"}},
-        {"do":"apply","effect":"harm","target":"target","amount":10,"when":"degree != 'failure' and degree != 'fumble'"}
+        {"do":"apply","effect":"harm","target":"target","amount":"if(target.tough, 5, 10)","when":"degree != 'failure' and degree != 'fumble'"}
       ]
     },
     "redeem": {

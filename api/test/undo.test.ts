@@ -77,8 +77,8 @@ describe('undoing a fight, action by action', () => {
   it('goes back to exactly how the table was from any point of a whole boss fight, and stays small', async () => {
     const t = table(3)
     await t.fight(START)
-    // Hurt, so the fight is over sooner. It still has a phase to change.
-    await t.fight({ do: 'correct', entity: 'pocketwarden', property: 'grit', value: 60 })
+    // Sized for one and no longer Tough (VTTER-371), so the fight is over sooner. It still has a phase to change.
+    for (const action of ['size-down', 'size-down', 'size-down', 'use-counter']) await t.fight({ do: 'act', entity: 'pocketwarden', action })
     let before = t.state()
     /** The table before the action that now waits on someone. */
     let base: LiveState | undefined

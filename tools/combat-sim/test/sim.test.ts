@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeRng, BASE, VARIANTS, V032, V035, V049, foeDamageDice } from '../src/rules.ts';
-import { chipFor, fight, newDreadChips, newParty, runFight, startSession, takeDread, newTally, type HeroData, type BeastData, type FightOptions } from '../src/sim.ts';
+import { makeRng, BASE, VARIANTS, V032, V035, V049, V050, foeDamageDice } from '../src/rules.ts';
+import { atLevel, chipFor, fight, newDreadChips, newParty, runFight, startSession, takeDread, newTally, type HeroData, type BeastData, type FightOptions, type EncounterFoe } from '../src/sim.ts';
 import { v030Fingerprint } from './fingerprint.ts';
 
 const load = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
@@ -170,9 +170,9 @@ test('Inside Out (GM guide v0.9): phase 2 at half Grit, a shown big attack on to
 test('the bestiary Pocketwarden matches the GM guide stat block (Grit, Defense, Attack DC, damage dice)', () => {
   const guide = readFileSync(new URL('../../../rules/gm-guide.md', import.meta.url), 'utf8');
   const block = guide.slice(guide.indexOf('### The Pocketwarden (Boss'));
-  const m = /Defense (\d+) · Grit (\d+) · Attack DC (\d+), (\d+)d(\d+) \+ (\d+) damage/.exec(block);
+  const m = /Defense (\d+) · Grit (\d+) · Attack DC (\d+), (\d+)d(\d+)(?: \+ (\d+))? damage/.exec(block);
   assert.ok(m, 'no Pocketwarden stat line in rules/gm-guide.md');
-  const [, defense, grit, attackDc, n, sides, bonus] = m.map(Number);
+  const [, defense, grit, attackDc, n, sides, bonus] = m.map((x) => Number(x ?? 0));
   const pw = bestiary.get('pocketwarden')!;
   assert.deepEqual([pw.defense, pw.grit, pw.attackDc], [defense, grit, attackDc]);
   // data/bestiary.json keeps flat damage; the GM guide §2.2 table turns it into the printed dice.
@@ -283,5 +283,83 @@ test('v0.49: chips are drawn blind, one works a roll, and none is made or lost (
     }
     // The GM draws 2 for each hero.
     assert.equal(dread0, 60 * PARTY.length * 2);
+  }
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// VTTER-371: a Boss that takes half damage until its counter is used.
+
+const TOUGH = V050;
+const BOSS = [{ id: 'pocketwarden', count: 1, wits: 2 }];
+const BOSS_OPTS: FightOptions = { heatPolicy: 'plunder', dreadPolicy: 'spend', dreadReserve: 0, bets: 'big', gambles: 'all', spends: 'guard', whites: 'spend' };
+const bossRuns = (rules: typeof V049, opts: Partial<FightOptions> = {}, n = 400) => {
+  const rng = makeRng(371); const t = newTally(); let rounds = 0;
+  for (let i = 0; i < n; i++) rounds += runFight(pick(...PARTY), BOSS, bestiary, rules, rng, { ...BOSS_OPTS, ...opts }, t).rounds;
+  return { rounds: rounds / n, t, n };
+};
+
+test('a tough Boss shrugs off damage, and lasts longer', () => {
+  const plain = bossRuns({ ...TOUGH, bossTough: 1 });
+  const tough = bossRuns(TOUGH);
+  assert.equal(plain.t.cards.shrugged, 0);
+  assert.ok(tough.t.cards.shrugged > 0);
+  assert.ok(tough.rounds > plain.rounds * 1.3, `${tough.rounds} vs ${plain.rounds}`);
+});
+
+test('nobody uses a counter nobody has found, and three clues find it', () => {
+  const never = bossRuns({ ...TOUGH, cluesNeeded: 99 });
+  assert.ok(never.t.cards.opened < never.n * 0.05); // by luck: a combo knocks him Prone while someone is pocketed
+  const told = bossRuns({ ...TOUGH, cluesAtStart: 3 });
+  assert.equal(told.t.cards.studies, 0);
+  assert.ok(told.t.cards.opened > told.n * 0.9);
+  assert.ok(told.rounds < never.rounds);
+});
+
+test('studying finds the counter, and only heroes told to study do', () => {
+  assert.equal(bossRuns(TOUGH).t.cards.studies, 0);
+  const one = bossRuns(TOUGH, { study: 1 });
+  assert.ok(one.t.cards.studies > 0 && one.t.cards.found > 0);
+  assert.ok(bossRuns(TOUGH, { study: 2 }).t.cards.foundRounds / bossRuns(TOUGH, { study: 2 }).t.cards.found < one.t.cards.foundRounds / one.t.cards.found);
+});
+
+test('what gets past the half damage, and how long the counter lasts, change how much he shrugs off', () => {
+  const told = { ...TOUGH, cluesAtStart: 3 };
+  assert.ok(bossRuns({ ...TOUGH, bossPierce: 'crits' }).t.cards.shrugged < bossRuns({ ...TOUGH, bossPierce: 'none' }).t.cards.shrugged);
+  assert.ok(bossRuns({ ...told, bossOpenFor: 'turn' }).t.cards.shrugged > bossRuns({ ...told, bossOpenFor: 'fight' }).t.cards.shrugged);
+});
+
+test('bossAttacks sets how often a Boss attacks on each turn', () => {
+  const once = bossRuns({ ...V049, bossAttacks: 1, insideOut: false });
+  const twice = bossRuns({ ...V049, bossAttacks: 2, insideOut: false });
+  const perTurn = (r: typeof once) => r.t.cards.bossAttacks / r.t.cards.bossTurns;
+  assert.ok(perTurn(once) <= 1 && perTurn(twice) > 1.5, `${perTurn(once)} ${perTurn(twice)}`);
+});
+
+test('the other Bosses can be fought at their level, and their counters used', () => {
+  const party = pick(...PARTY).map((h) => atLevel(h, 5));
+  for (const e of load('../encounters.json').bosses as { id: string; foes: EncounterFoe[] }[]) {
+    const f = e.foes[0];
+    assert.equal(f.wits, (bestiary.get(f.id) as unknown as { attributes: { wits: number } }).attributes.wits, f.id);
+    const best = new Map(bestiary).set(f.id, { ...bestiary.get(f.id)!, grit: 200 });
+    const t = newTally(); const rng = makeRng(7);
+    for (let i = 0; i < 60; i++) runFight(party, e.foes, best, { ...TOUGH, cluesAtStart: 3 }, rng, BOSS_OPTS, t);
+    assert.ok(t.cards.opened > 20, `${e.id} ${t.cards.opened}`);
+  }
+});
+
+test('atLevel grows a hero by core rules §9, and leaves level 1 alone', () => {
+  const [bram] = pick('bram');
+  assert.equal(atLevel(bram, 1), bram);
+  const nine = atLevel(bram, 9);
+  assert.equal(nine.grit, bram.grit + 5 * 8);
+  assert.equal(nine.attrs.might, 5); // the cap
+  assert.deepEqual([nine.attack.dice, nine.attack.die], [1, 12]); // d8, Ignited, two steps up
+  assert.equal(nine.attack.toHit, 5 + 4 + 1); // Might, Melee 4 and Proficiency
+  // Each Calling's growth is the core rules' own (§4).
+  const rules = readFileSync(new URL('../../../rules/core-rules.md', import.meta.url), 'utf8');
+  for (const h of heroes) {
+    const part = new RegExp(`### 4\\.\\d+ (?:The )?${h.calling}[\\s\\S]*?\\*\\*Grit\\*\\* \\d+ \\+ (\\d+)/level`).exec(rules);
+    assert.ok(part, h.calling);
+    assert.equal(h.gritPerLevel, Number(part[1]), h.name);
   }
 });

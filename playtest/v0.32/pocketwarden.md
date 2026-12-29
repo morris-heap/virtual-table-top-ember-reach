@@ -1,7 +1,7 @@
 # The Pocketwarden
 
 *An Emberreach one-shot for 3–5 level 1 heroes, 3–4 hours. **For the GM only.*** It follows
-[GM guide v0.19 §5](../../rules/gm-guide.md) and core rules v0.49 and ships in the app as a built-in adventure; change them together.
+[GM guide v0.20 §5](../../rules/gm-guide.md) and core rules v0.50 and ships in the app as a built-in adventure; change them together.
 
 ---
 
@@ -371,22 +371,27 @@ Roll a d4 for the zone it lands in (1 ledge, 2–3 junk drifts, 4 hollow). Every
 
 | Defense | Grit | Attack DC | Damage | Will DC | Moves |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| 14 | 105 | 13 | 2d8 + 2 (11) | 13 | 2 |
+| 14 | 220 | 13 | 3d8 (14) | 13 | 2 |
 
 | Might | Grace | Wits | Lore | Spirit | Presence |
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | +3 | +1 | +2 | +1 | +4 | +3 |
 
+Give him **165** Grit against 3 heroes, and **275** against 5. Allies and Oswin don't count.
+
 **Spark: Bottomless** (Oddmark). His pockets have no bottom.
 
-- **Two attacks.** On each of his turns he can Move and attack twice. Every card he plays is a turn. His attacks are whatever he pulls out (roll a
+- **Tough.** He takes half damage until a hero shakes him, then full damage for the rest of the fight. Only an all in gets past
+  it. 220 Grit is for 4 heroes: 55 for each. Round the half down. A critical is halved too, and a crew all in isn't. **Tell the table the first time you
+  halve a hit:** "He hardly seems to feel it." See *Upend him* below.
+- **One attack.** On each of his turns he can Move and attack once. Every card he plays is a turn. His attacks are whatever he pulls out (roll a
   d6, or pick): **1** an anchor, **2** a rowboat, **3** a very angry goose, **4** a church bell, **5** a chimney pot,
   **6** forty spoons.
 - **Pocket It** (red Dread chip). Cancel one arrow or spell that hit him. He throws it back with his next attack. It
   can't stop a crew all in.
 - **Pocket a hero** (red Dread chip). A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage.
-- **Inside Out.** At half Grit (52) every zone becomes Difficult, and once a round he shows a big attack that lands on
-  his next turn, on top of his two attacks: 3d8 + 2 damage. See *Inside Out* below.
+- **Inside Out.** At half Grit (110) every zone becomes Difficult, and once a round he shows a big attack that lands on
+  his next turn, on top of his attack: 4d8 damage. See *Inside Out* below.
 - **Clash.** A hero who holds a Grudge against him can call one.
 
 ### His turns
@@ -394,12 +399,12 @@ Roll a d4 for the zone it lands in (1 ledge, 2–3 junk drifts, 4 hollow). Every
 **He draws his hand plus 1 card for every two heroes, rounded up, and every card is a full turn.** Each round he draws
 1 card, a player rolls his hand Test (d20 + 2 vs DC 12: +1 card on a success, +1 more on a Strong success), and then
 he takes his extra cards. Allies and Oswin don't count as heroes. He has no 3-card limit, and each turn is a Move,
-two attacks, and a Fast action for something quick that isn't an attack.
+one attack, and a Fast action for something quick that isn't an attack.
 
 | Heroes | Extra cards | Cards a round | Attacks a round | A blue Dread chip |
 |:---:|:---:|:---:|:---:|:---:|
-| 3 or 4 | 2 | 3–5, about 4 | 2 per card | One more turn at the end of the round |
-| 5 | 3 | 4–6, about 5 | 2 per card | One more turn at the end of the round |
+| 3 or 4 | 2 | 3–5, about 4 | 1 per card | One more turn at the end of the round |
+| 5 | 3 | 4–6, about 5 | 1 per card | One more turn at the end of the round |
 
 - **His sleeve.** He can keep one card face down to interrupt a hero's turn that it outranks. Use it to answer a combo
   or a heart Test.
@@ -413,7 +418,7 @@ two attacks, and a Fast action for something quick that isn't an attack.
 2. **Shake him.** Before he stands, a hero in Reach spends an Action. No Test.
 
 Everything comes out: the heart, any pocketed hero, and a great deal of junk. He can't pocket anything until the end
-of his next turn. Standing costs him his Move.
+of his next turn. Standing costs him his Move. **He isn't Tough any more,** for the rest of the fight: tell the table.
 
 **If nobody has told them,** they can work it out. A hero spends an Action to **study** him: an **Insight or Notice** Test, **DC 16**. A
 Success, or a Success at a cost, earns the party 1 clue, and a Strong success 2. At **3 clues**, tell them the counter. They earn 1 clue for
@@ -425,13 +430,13 @@ free when he turns *Inside Out*, and 1 if they topple him by luck. A player who 
 
 ### Inside Out (phase 2)
 
-At **half Grit (52)** he turns his pockets inside out: at once, without using a turn, and with no extra Grit.
+At **half Grit (110)** he turns his pockets inside out: at once, without using a turn, and with no extra Grit.
 
 > Every pocket he has turns out at once. The cavern floor heaves with junk, and something enormous is coming out last.
 
 - **Every zone becomes Difficult** terrain.
 - **The big attack.** Once a round, on one of his turns (one of his cards), show it face up: name what he's pulling out (the biggest thing
-  in the cavern) and which hero it's aimed at. It lands on his **next turn**, on top of his two attacks: **3d8 + 2**
+  in the cavern) and which hero it's aimed at. It lands on his **next turn**, on top of his attack: **4d8**
   damage. The table sees it coming, so let them dodge it, Bulwark it, or get in first: a hero with a higher card, or a
   sleeved card that outranks his, can act before it lands.
 - Knocking him **Prone** takes **Athletics DC 16**.
@@ -454,7 +459,7 @@ While it's in his pocket nobody can touch it. Once it's out:
 
 - A hero in Reach of it can spend an **Action** on a **Spirit Test, DC 14**. Each success deals **10 radiant damage**
   to Hollis. Oswin's Tether gives a **Plunder**.
-- Hollis can give up one of his attacks to pocket it again.
+- Hollis can give up his attack to pocket it again.
 
 ### A Clash
 
@@ -465,16 +470,16 @@ him or bring Oswin close. A level 1 hero will very likely lose. Yielding is a fr
 ### Tips
 
 - Name what he throws. Every attack is a new object.
-- Spread his attacks around, and don't put both attacks of one turn on a hero with low Grit unless you mean it.
+- Spread his attacks around, and don't put two turns in a row on a hero with low Grit unless you mean it.
 - Pocket a hero early, so the table learns what shaking him does.
 - If the Mistmimic comes back on round 3, let it stand by the hollow patting its pocket. Let the players guess which
   Hollis is which.
 - He has a lot of cards. Lay them out in order so the table can see when he acts, and play his turns one at a time.
-- Expect a short, brutal fight: the simulator has four heroes beating him in about **2 rounds**, losing half of
-  their Grit if they keep blue chips to cancel his big hits, and most of it if they don't. Heroes who saved their chips, built a combo or upended him early do much better. When he turns
+- Expect **4 to 5 rounds**. In the simulator four heroes lose a bit over half of their Grit with a Flamekeeper and most of
+  it without one, and keeping blue chips for his big hits helps. Shaking him early saves them about a round. When he turns
   *Inside Out*, slow down: describe the big attack coming out and let the table plan around it.
 - **Gamble a chip** on his attacks when the fight needs a scare. White makes the dice explode. Red doubles the hit, about
-  22 damage, which can empty any level 1 hero's Grit. A dodge wins the hero the chip, which keeps the risk fair.
+  27 damage, which can empty any level 1 hero's Grit. A dodge wins the hero the chip, which keeps the risk fair.
 - **Beat him and win your chips:** the heroes share out every chip you hold, up to each hero's cap.
 
 ---

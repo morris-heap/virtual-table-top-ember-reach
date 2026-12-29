@@ -1,4 +1,4 @@
-# Emberreach — Quickstart (v0.49)
+# Emberreach — Quickstart (v0.50)
 
 > For someone who has never played. It teaches what a first session needs and leaves the rest to the core rules, which win
 > where the two differ. `app/src/engine/quickstart.test.ts` holds its numbers to the GameSet.
@@ -345,7 +345,7 @@ On each card you play, you get all three:
 
 | You get | To spend on |
 |---|---|
-| **1 Action** | **Attack**, or **cast** a spell · **Dash:** move again · **Disengage:** leave a foe safely · **Help** a friend · **Hide:** a Stealth Test vs 10 + the foes' best Wits · **Study** a big foe: a Test for a clue to its counter, and 3 clues tell you what it is · **Ready** something for later · anything else you can describe |
+| **1 Action** | **Attack**, or **cast** a spell · **Dash:** move again · **Disengage:** leave a foe safely · **Help** a friend · **Hide:** a Stealth Test vs 10 + the foes' best Wits · **Study** a big foe: a Test for a clue to its counter, and 3 clues tell you what it is. A Boss takes half damage until one of you uses it · **Ready** something for later · anything else you can describe |
 | **1 Fast action** | A Spark Trick, a talent marked *Fast*, or an item |
 | **1 Move** | Up to 2 zones |
 

@@ -50,7 +50,7 @@ function round(seed: number, action: 'attack' | 'volley' | 'foe-attack'): { stat
     talents: ['volley', ...['twin-fang', 'rolling-with-it', 'riposte'].filter(() => rng() < 0.5)], extraDice: upTo(1), bonusDice: 2 * upTo(1),
     ...(bet ? { bet, bettor: 'hero' } : {}), allInWhite: allIn,
   } satisfies Record<string, Value>)
-  Object.assign(foe.values, { grit: GRIT, maxGrit: GRIT, defense: 8 + upTo(12), attackDc: 8 + upTo(10), actions: 1, redGambled: rng() < 0.2 })
+  Object.assign(foe.values, { grit: GRIT, maxGrit: GRIT, defense: 8 + upTo(12), attackDc: 8 + upTo(10), actions: 1, redGambled: rng() < 0.2, damageBonus: upTo(2), counter: rng() < 0.7 ? 'Shake him' : '' })
   if (action === 'attack') for (const name of ['sulfur', 'called-shot', 'sparked', 'combo-hearts-q']) if (rng() < 0.25) hero.conditions.push({ name, carried: {} })
   const attacker = action === 'foe-attack' ? 'foe' : 'hero'
   const target = attacker === 'hero' ? 'foe' : 'hero'
@@ -86,8 +86,8 @@ describe('the damage on a roll\'s card adds up to the damage dealt', () => {
     expect(hits).toBeGreaterThan(100)
     // Every kind of part came up, so none goes untested.
     expect([...labels]).toEqual(expect.arrayContaining({
-      attack: ['Strong success', 'Hearts', 'extra dice', 'bonus dice', 'Searing Faith', 'sulfur', 'Might', 'Grace', 'critical', 'all in', 'Glancing hit', 'Called Shot', 'Fog-bodied'],
-      volley: ['Grace', 'bonus dice', 'critical', 'Glancing hit', 'Fog-bodied'],
+      attack: ['Strong success', 'Hearts', 'extra dice', 'bonus dice', 'Searing Faith', 'sulfur', 'Might', 'Grace', 'critical', 'all in', 'Glancing hit', 'Called Shot', 'Fog-bodied', 'Tough'],
+      volley: ['Grace', 'bonus dice', 'critical', 'Glancing hit', 'Fog-bodied', 'Tough'],
       'foe-attack': ['bonus', 'critical', 'Glancing hit', 'Emberkin', 'Rolling with It'],
     }[action]))
   })

@@ -1,0 +1,100 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "A hit before the secret is out (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000047/settings
+  - button
+  - group "Turn":
+    - text: Round 1
+    - status: Bram Ashguard's turn
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: now, Joker"'
+      - listitem:
+        - 'button "The Pocketwarden: next, King of Spades"'
+      - listitem:
+        - 'button "The Pocketwarden: 2 turns away, 10 of Diamonds"'
+      - listitem:
+        - 'button "The Pocketwarden: 3 turns away, 6 of Spades"'
+      - listitem:
+        - 'button "The Pocketwarden: 4 turns away, 2 of Diamonds"'
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (1)
+      - text: The first map
+    - button "Open your dice": Dice
+    - status
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat" [expanded]
+    - button "Table"
+    - button "People"
+  - group "Chat":
+    - button "Close panel": ×
+    - region "Table log":
+      - heading "Table log" [level=2]
+      - log:
+        - list:
+          - listitem:
+            - paragraph: The adventure started
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Session 1 started. The GM draws: 2 blue. Bram Ashguard drew 2 white"
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A fight starts
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Round 1
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A hand draws 4
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Bram Ashguard Draw hand
+            - paragraph: Total 2
+            - paragraph:
+              - 'img "d20: 1"'
+              - text: + 1 bonus
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A hand draws 1
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Joker is played
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Bram Ashguard's turn · Bram Ashguard is Joker plunder
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Strong success
+            - paragraph: 7 damage to The Pocketwarden. Drew a white chip.
+            - paragraph:
+              - text: Damage (
+              - 'img "d8: 2"'
+              - text: +
+              - 'img "d8: 8"'
+              - text: Strong success + 4 Might ) ÷ 2 Tough = 7
+            - paragraph: Bram Ashguard Attack → The Pocketwarden
+            - paragraph: Total 25
+            - paragraph:
+              - 'img "d20: 15"'
+              - text: +
+              - 'img "d4: 4"'
+              - text: Plunder + 6 bonus
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Bram Ashguard: White 4 · Bram Ashguard is no longer Joker plunder"
+            - time: Jan 15, 6:00 PM
+      - textbox "Message to the table":
+        - /placeholder: Message the table
+      - button "Send" [disabled]

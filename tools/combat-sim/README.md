@@ -6,7 +6,7 @@ and reports hit rates, fight length, damage taken, Wounds, cards, combos, chips 
 adventures with one party, so damage, Ember, chips and Dread carry from scene to scene. Use it to check a balance
 change before a playtest.
 
-It models the chips of core rules **v0.49** and GM guide v0.19 (the default), and keeps **v0.35**, **v0.32**, **v0.31**'s foe groups and **v0.30**
+It models core rules **v0.50** and GM guide v0.20 (the default), and keeps **v0.49**, **v0.35**, **v0.32**, **v0.31**'s foe groups and **v0.30**
 as variants to compare against. A test checks that the v0.30 path still plays exactly as it did
 ([test/fingerprint.ts](test/fingerprint.ts)).
 
@@ -44,6 +44,8 @@ npm run sim -- --help
 
 | Variant | What it plays |
 |---|---|
+| `v0.50` | v0.49 with Tough Bosses that attack once a turn ([report](results/2026-12-29-sturdier-bosses.md)). One hero studies a Boss (`--study`) |
+| `v0.50-dice` | The same with the Dice-rolling GM style |
 | `v0.49` | v0.35 with the chips of VTTER-369: drawn blind, 2 a session, 2 for the GM for each hero, one chip a roll, gambled or spent by colour, kept only on a natural 20 ([report](results/2026-12-29-v0.49-chips.md)) |
 | `v0.49-dice` | The same with the Dice-rolling GM style |
 | `v0.35` | v0.32 with Dread as chips: the GM draws one for every two heroes, and one chip pays for one thing ([report](results/2026-12-22-v0.35-dread-chips.md)) |
@@ -58,14 +60,15 @@ npm run sim -- --help
 | `v0.30` | Core rules v0.30: initiative, party Heat capped at 6, flat foe damage, Glancing hits |
 | `no-glancing`, `no-glancing-def2`, `no-glancing-def2-grit80`, `def3` | v0.30 without Glancing hits, with foe Defense up, or Grit down |
 
-`--custom` changes any field of `Rules` in [src/rules.ts](src/rules.ts), on top of `--ruleset` (v0.49 by default):
+`--custom` changes any field of `Rules` in [src/rules.ts](src/rules.ts), on top of `--ruleset` (v0.50 by default):
 `blindChips`, `blueActions`, `oneChipARoll`, `whiteGambleDie`, `bigDraw`, `bagMix`, `sessionDraw`, `heroesPerDread`, `healTakesAction`,
 `dreadChips`, `gmStyle`, `foeCardActs`, `groupsDrawOne`, `combos`, `sleeves`, `aceSteal`, `bossCounters`, `insideOut`,
 `insideOutDamage`, `insideOutUpendDc`, `insideOutExtra`, `insideOutAt`, `insideOutBar`, `glancingAttacks`, `spellsSucceedAtCost`, `glancingDodges`,
-`strongMargin`, `defenseBonus`, `resolveBonus`, `attackDcBonus`, `dodgeBonus`, `foeGritScale`.
+`strongMargin`, `bossTough`, `bossOpenFor`, `bossPierce`, `bossAttacks`, `bossCards`, `cluesNeeded`, `cluesAtStart`, `studyDc`, `defenseBonus`, `resolveBonus`, `attackDcBonus`, `dodgeBonus`, `foeGritScale`.
 
 `--foes` changes a bestiary foe for one run (Grit, Defense, Attack DC, Resolve, Will DC, damage as dice or a flat
-number), so a rebalance can be tried before it goes into `/data`.
+number), so a rebalance can be tried before it goes into `/data`. Every variant fights today's foes. For the Pocketwarden as he was
+before v0.50, add `--foes "pocketwarden.grit=105,pocketwarden.damage=2d8+2"`.
 
 ## What it models
 
@@ -79,7 +82,7 @@ number), so a rebalance can be tried before it goes into `/data`.
   with no limit, and a blue Dread chip for an extra Boss turn at the end of the round. **Every foe acts once a round**: the
   group's members are split evenly across its cards, everyone still waiting acts on its last card, and each card after
   the first adds one bonus attack by the first member standing. A Boss takes a full turn on every card, and the
-  Pocketwarden attacks twice on each.
+  Pocketwarden attacks twice on each (once since v0.50: `bossAttacks`).
 - **Sleeves and interrupts:** a hero with 2+ cards sleeves a spare face card (giving up that turn) to hold it for a
   combo, and plays it the round after at its rank. "Interrupts" counts a sleeved card played just ahead of a foe's
   turn. Foes sleeve an Ace for **the Ace steal** (a hero's success against that group becomes a Success at a cost, once
@@ -116,6 +119,12 @@ number), so a rebalance can be tried before it goes into `/data`.
   stand a Down hero up (`guard`) or buy an extra Action, one a turn (`attack`). One chip works on each attack.
 - The report's *Heat against Dread* table says how many chips each side holds at the start of a round.
 
+**Tough Bosses** (VTTER-371, [report](results/2026-12-29-sturdier-bosses.md)), when `bossTough` is below 1:
+
+- **A Boss takes that share of damage** until a hero uses its counter. `bossPierce` says what gets past it before then, and `bossOpenFor` how long using the counter lasts.
+- **`--study N`** has the N best heroes study it (§6.2) until the party holds 3 clues. A phase change gives one, and `cluesAtStart` is what they walked in with.
+- **Using it:** the Pocketwarden is upended and shaken. The other Bosses (`--encounters queen,unraveler,sore-loser` with `--level`) take an Action and a Test.
+
 **v0.35** adds, on top of v0.32 (§6.7, §6.8):
 
 - **Dread is chips** from the heroes' bag: one for every two heroes to start, and `--awards N` more for the GM. A price takes
@@ -151,10 +160,10 @@ Treat the results as a floor for how hard a fight is. The simulator plays a plai
   spend chips by `--spends` alone. Nobody gambles a white on a Test, where it is two Plunders, or refills Ember with a blue. They don't pass cards except to make a combo. Shield Wall, Taunt, Mockery,
   Pinning Shot, Called Shot, Inspire, Spark Tricks, card-quality talents and Mythic chips aren't modeled. Spades riders
   are always Prone.
-- **Nobody studies a foe,** and nobody uses its counter (core rules §6.2, VTTER-370).
+- **Heroes study only a tough Boss,** and only with `--study` (VTTER-371). Nobody uses the counter of any other foe.
 - **Few Boss and scene mechanics:** nobody uses the heart, and there's no Oswin or redemption Test (nor *Inside Out*'s
   Plunder on it), Drift track, hail, or broken rules in the leak. No allies, no Clashes.
-- **Level 1 only.**
+- **Level 1 heroes.** `--level N` grows them by core rules §9 without new talents, spells or armor, so it is an estimate.
 - **Single fights start fresh,** at full Grit and Ember with a session's chip draw. Use an adventure to see damage and
   chips carry over.
 

@@ -665,15 +665,26 @@ for (const [index, set] of gameSets().entries()) {
     const [reveal] = Object.entries(version.actions).find(([, a]) => a.steps?.some(s => s.do === 'set' && s.property === secret.once)) ?? []
     const found = combat.correct?.[kind]?.find(r => r.has === secret.has)
     if (!holder || !reveal) return
-    for (const [field, name] of [['secret', 'A foe with a secret'], ['revealed', 'A secret the GM showed']]) await make(out, field, async id => {
+    for (const [field, name] of [['secret', 'A foe with a secret'], ['revealed', 'A secret the GM showed'], ['kept', 'A hit before the secret is out']]) await make(out, field, async id => {
       await game(id, name, false)
       const live = `/games/${id}/live`
       let now = await begin(live, 'arrival')
-      const change = async body => { now = await send('gm', 'POST', live, { rev: now.rev, ...body }) }
+      const change = async (body, who = 'gm', draw) => { now = await send(who, 'POST', live, { rev: now.rev, ...body }, draw) }
       await change({ fight: { do: 'start', foes: [{ id: holder.id, count: 1 }], setup: {} } })
       const { id: entity } = now.fight.entities.find(e => e.values.some(v => v.label === secret.label))
       if (found) await change({ fight: { do: 'correct', entity, property: found.value, value: 2 } })
       if (field === 'revealed') await change({ fight: { do: 'act', entity, action: reveal } })
+      // And a player who hits it before anyone knows: what the roll says of it (VTTER-371).
+      const mine = characters.player[0]
+      if (field === 'kept' && strike) {
+        for (let n = 0; n < 40 && now.fight.active !== mine; n++) {
+          const { can } = now.fight
+          await change({ fight: can.draw.length ? { do: 'draw', hand: can.draw[0] } : can.begin.length ? { do: 'begin', entity: can.begin.includes(mine) ? mine : can.begin[0] }
+            : now.fight.active ? { do: 'endTurn' } : can.finish ? { do: 'finish' } : can.play.length ? { do: 'play', hand: can.play[0].hand, card: can.play[0].card } : { do: 'endRound' } })
+        }
+        await change({ fight: { do: 'act', entity: mine, action: strike, target: entity } }, 'player', 0.72)
+        for (let n = 0; n < 5 && now.fight.waiting?.options; n++) await change({ fight: { do: 'answer', value: now.fight.waiting.options[0] } }, 'player')
+      }
     })
   }
 }

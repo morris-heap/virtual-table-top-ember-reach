@@ -9,7 +9,7 @@
 
 import {
   type Rng, type Rules, type AttackResult, type DodgeResult, type Dice, roll, rollDice, plunderRoll, attackResult,
-  dodgeResult, parseDamage, foeDamageDice, rollDie, rollDiceSpec, storytellerAttack, diceStyleAttack, heroDamage,
+  dodgeResult, parseDamage, foeDamageDice, rollDie, rollDiceSpec, storytellerAttack, diceStyleAttack, heroDamage, stepDie,
 } from './rules.ts';
 import { type Card, Deck, cardValue, handSize, isFace, shuffle, ACE, JOKER, HAND_MAX } from './deck.ts';
 import {
@@ -26,7 +26,9 @@ export interface HeroData {
   attrs: Record<Attr, number>;
   attack: { name: string; toHit: number; attr: Attr; dice: number; die: number; bonus: number; ranged: boolean; magic: boolean; spell?: boolean };
   features: string[];
-  /** Only the skill ranks the scene Tests read. */
+  /** 1 unless grown by atLevel, which adds gritPerLevel for each level. */
+  level?: number; gritPerLevel?: number;
+  /** Only the skill ranks the scene Tests and Study read. */
   skills?: Record<string, number>;
 }
 
@@ -35,7 +37,9 @@ export interface BeastData {
   damage: string; resolve: number | null; willDc: number | null; traits: string[]; tags: string[];
 }
 
-export interface EncounterFoe { id: string; count: number; swarm?: number; wits?: number }
+/** VTTER-371: how heroes use a Boss's counter when it is one Action and a Test (the Pocketwarden's is his own). */
+export interface CounterTest { dc: number; attr: Attr; skill?: string }
+export interface EncounterFoe { id: string; count: number; swarm?: number; wits?: number; counter?: CounterTest }
 
 export interface Hero {
   d: HeroData; grit: number; wounds: number; perils: Record<Attr, number>; ember: number;
@@ -53,6 +57,8 @@ interface Foe {
   b: BeastData; key: string; grit: number; minions: number; startMinions: number; swarm: boolean;
   damage: number; dice: Dice[]; attacks: number; boss: boolean; quarry: boolean;
   prone: boolean; pocketBlocked: boolean;
+  /** VTTER-371: clues found, whether its counter is open now, and the round or turns that ends. */
+  clues: number; open: boolean; openUntil: number; counter?: CounterTest;
   /** Proposed Inside Out: phase 2 reached, the hero a shown big attack is aimed at, and the round it was last shown. */
   phase2: boolean; telegraph: Hero | null; shownRound: number;
   /** Rule C: the round this foe last took its turn. */
@@ -111,6 +117,8 @@ export interface CardTally {
   phase2Rounds: number;
   /** Rule C: bonus attacks from a group's extra cards. */
   bonusAttacks: number;
+  /** VTTER-371: Study Actions, fights where the counter was found and used, the rounds those came in, and damage a tough Boss shrugged off. */
+  studies: number; found: number; foundRounds: number; opened: number; openedRounds: number; shrugged: number;
 }
 
 const newCardTally = (): CardTally => ({
@@ -120,6 +128,7 @@ const newCardTally = (): CardTally => ({
   upends: 0, shakes: 0, pulls: 0, pockets: 0, reshuffles: 0, chipsAtEnd: 0, heroesAtEnd: 0,
   phase2s: 0, bigShown: 0, bigLanded: 0, bigDamage: 0, bigInterrupts: 0, bigBulwarked: 0, downsInPhase2: 0,
   phase2Rounds: 0, bonusAttacks: 0,
+  studies: 0, found: 0, foundRounds: 0, opened: 0, openedRounds: 0, shrugged: 0,
 });
 
 export interface Tally {
@@ -146,13 +155,32 @@ export function newTally(): Tally {
 
 export const HERO_LEVEL = 1;
 
+/**
+ * A level 1 hero grown to a higher level by core rules §9, so a higher-level Boss can be tried (VTTER-371): Grit growth,
+ * +1 to the attack's Attribute at 3, 6 and 9 (max +5), a weapon rank a level (3, or 4 from level 7), Proficiency at 5, and
+ * the Spark die ladder at 4 and 8 for weapons. New talents, spells and armor aren't added, so it is a floor.
+ */
+export function atLevel(d: HeroData, level: number): HeroData {
+  if (level <= 1) return d;
+  const a = d.attack;
+  const up = Math.min(5, d.attrs[a.attr] + Math.floor(level / 3)) - d.attrs[a.attr];
+  const prof = level >= 5 ? 1 : 0;
+  const rank = a.toHit - d.attrs[a.attr];
+  const ranks = Math.min(level >= 7 ? 4 : 3, rank + level - 1) - rank;
+  const step = a.spell ? { n: 1, sides: a.die } : stepDie(a.die, level >= 8 ? 2 : level >= 4 ? 1 : 0);
+  return {
+    ...d, level, grit: d.grit + (d.gritPerLevel ?? 0) * (level - 1), attrs: { ...d.attrs, [a.attr]: d.attrs[a.attr] + up },
+    attack: { ...a, toHit: a.toHit + up + prof + ranks, dice: a.dice * step.n, die: step.sides, bonus: a.spell ? a.bonus : a.bonus + up },
+  };
+}
+
 export function newParty(data: HeroData[]): Hero[] {
   return data.map((d) => ({
     d, grit: d.grit, wounds: 0, perils: Object.fromEntries(ATTRS.map((a) => [a, 0])) as Record<Attr, number>,
     ember: d.ember, down: false, dead: false, deathFails: 0, reaction: true, init: 0,
     sulfur: false, secondWindUsed: false, openingUsed: false, deadeye: false,
     pocketed: false, aflame: false, frightened: false, nextTestPeril: 0,
-    level: HERO_LEVEL, chips: [], hand: [], sleeve: null, sleeveAge: 0, dodgeBuff: 0, explodeAll: false,
+    level: d.level ?? HERO_LEVEL, chips: [], hand: [], sleeve: null, sleeveAge: 0, dodgeBuff: 0, explodeAll: false,
     jokerPlunder: 0, deathRolled: false, woundAt: [],
   }));
 }
@@ -227,6 +255,8 @@ export interface FightOptions {
   crewAllIn?: 'never' | 'early';
   /** Foes attack a random standing hero, or focus the one with the least Grit plus Wounds left. */
   targeting?: 'random' | 'focus';
+  /** VTTER-371: how many heroes, the best at it first, spend their Actions studying a tough Boss until they know its counter. */
+  study?: number;
 }
 export const DEFAULT_OPTIONS: FightOptions = { heatPolicy: 'plunder', dreadPolicy: 'none', dreadReserve: 0 };
 
@@ -292,13 +322,12 @@ export function fight(
     const boss = b.tier === 'boss';
     const { damage, attacks } = parseDamage(b.damage);
     const dice = v31 ? foeDamageDice(b.damage) : [];
-    const twice = boss && b.traits.some((t) => /attack twice/i.test(t));
     for (let i = 0; i < spec.count; i++) {
       const minions = swarm ? (spec.swarm ?? 5) : 1;
       foes.push({
         b, key: spec.id, grit: swarm ? minions : Math.max(1, Math.round(b.grit * rules.foeGritScale)),
-        minions, startMinions: minions, swarm, damage, dice, attacks: twice ? 2 : attacks, boss, quarry: false,
-        prone: false, pocketBlocked: false, phase2: false, telegraph: null, shownRound: 0, actedRound: 0,
+        minions, startMinions: minions, swarm, damage, dice, attacks: boss ? rules.bossAttacks : attacks, boss, quarry: false,
+        prone: false, pocketBlocked: false, clues: rules.cluesAtStart, open: false, openUntil: 0, counter: spec.counter, phase2: false, telegraph: null, shownRound: 0, actedRound: 0,
       });
     }
     if (v31) {
@@ -395,7 +424,43 @@ export function fight(
     tally.heals++;
   }
 
-  function damageFoe(f: Foe, dmg: number, extraMinion: boolean, magic: boolean) {
+  /** VTTER-371: a Boss that takes less until its counter is used. */
+  const tough = (f: Foe) => f.boss && rules.bossTough < 1 && !f.open;
+  const known = (f: Foe) => f.clues >= rules.cluesNeeded;
+  let everOpened = false;
+  function addClues(f: Foe, n: number) {
+    const before = known(f);
+    f.clues += n;
+    if (!before && known(f)) { ct.found++; ct.foundRounds += round; }
+  }
+  function openUp(f: Foe) {
+    f.open = true;
+    f.openUntil = round + 1;
+    if (!everOpened) { everOpened = true; ct.opened++; ct.openedRounds += round; }
+  }
+  const studyBonus = (h: Hero) => {
+    const s = h.d.skills ?? {};
+    return Math.max(h.d.attrs.wits + Math.max(s.notice ?? 0, s.insight ?? 0), h.d.attrs.spirit + (s.insight ?? 0));
+  };
+  /** Study (§6.2): an Action and a Test. True if the hero spent their Action on it. */
+  function studyBoss(h: Hero): boolean {
+    if (!opts.study) return false;
+    const f = alive().find((x) => tough(x) && !known(x));
+    if (!f) return false;
+    const best = targetable().sort((a, b) => studyBonus(b) - studyBonus(a)).slice(0, opts.study);
+    if (!best.includes(h)) return false;
+    ct.studies++;
+    const attr: Attr = h.d.attrs.spirit > h.d.attrs.wits ? 'spirit' : 'wits';
+    const d20 = roll(rng, 20);
+    if (d20 === 1) { fumbleDread(dread, tally); return true; }
+    const total = d20 + studyBonus(h) + plunderRoll(rng, -perilsFor(h, attr));
+    const strong = d20 === 20 || total >= rules.studyDc + 5;
+    if (strong) stoke(h);
+    if (strong || total >= rules.studyDc - 3) addClues(f, strong ? 2 : 1);
+    return true;
+  }
+
+  function damageFoe(f: Foe, dmg: number, extraMinion: boolean, magic: boolean, pierces = false) {
     if (f.swarm) {
       if (dmg >= 1) f.minions--;
       if (extraMinion) f.minions--;
@@ -404,6 +469,7 @@ export function fight(
       return;
     }
     if (f.key === 'mistmimic' && !magic) dmg = Math.floor(dmg / 2); // Fog-bodied
+    if (tough(f) && !pierces) { const full = dmg; dmg = Math.floor(dmg * rules.bossTough); ct.shrugged += full - dmg; }
     f.grit = Math.max(0, f.grit - dmg);
     // Proposed Inside Out: at a share of his Grit (half by default), at once and without using a turn (GM guide §2.1
     // phase change). With a second bar, he rises with fresh Grit when the first runs out; extra damage is lost.
@@ -413,6 +479,7 @@ export function fight(
         : f.grit > 0 && f.grit <= Math.floor(f.b.grit * rules.foeGritScale * rules.insideOutAt);
       if (enter) {
         f.phase2 = true; ct.phase2s++; phase2Round = round;
+        if (rules.bossTough < 1) addClues(f, 1); // a free clue the first time it changes phase (§6.2)
         if (rules.insideOutBar > 0) f.grit = rules.insideOutBar;
       }
     }
@@ -627,7 +694,8 @@ export function fight(
     // A foe's ability can't cancel a crew all in.
     if (!crew && target.key === 'pocketwarden' && !target.pocketBlocked && (a.ranged || isSpell) && dmg >= 8 && spendDread('Pocket It', 2, true)) dmg = 0;
 
-    damageFoe(target, dmg, strong && dmg > 0, a.magic);
+    const pierces = (rules.bossPierce !== 'none' && allInChips.length > 0) || (rules.bossPierce === 'crits' && (res === 'triumph' || shape.multiplier >= 2));
+    damageFoe(target, dmg, strong && dmg > 0, a.magic, pierces);
     if (strong) {
       stoke(h);
       if (allowFlurry && has(h, 'flurry')) {
@@ -657,25 +725,37 @@ export function fight(
   /** The Pocketwarden's counters (GM guide §3): pull a pocketed ally out, or upend him and shake them loose. */
   function bossCounter(h: Hero): boolean {
     if (!rules.bossCounters) return false;
+    const other = alive().find((f) => f.counter && tough(f) && known(f));
+    if (other) {
+      const c = other.counter!;
+      const bonus = (o: Hero) => o.d.attrs[c.attr] + (c.skill ? o.d.skills?.[c.skill] ?? 0 : 0);
+      if (targetable().sort((a, b) => bonus(b) - bonus(a))[0] !== h) return false;
+      if (test(h, bonus(h), c.attr, c.dc)) openUp(other);
+      return true;
+    }
     const pw = alive().find((f) => f.key === 'pocketwarden');
     const inPocket = heroes.filter((o) => o.pocketed && !o.dead);
-    if (!pw || !inPocket.length) return false;
+    // VTTER-371: a hero who knows the counter uses it to open him up, and only then to free someone.
+    const toOpen = !!pw && tough(pw) && known(pw);
+    if (!pw || (!inPocket.length && !toOpen)) return false;
     if (pw.prone) {
       // Shake him: an Action, no Test. Everything falls out, and he can't pocket until the end of his next turn.
       for (const o of inPocket) o.pocketed = false;
       pw.pocketBlocked = true;
+      if (tough(pw)) { openUp(pw); addClues(pw, 1); }
       ct.shakes++;
       return true;
     }
     // Only the party's best athlete tries.
     const best = targetable().sort((a, b) => athletics(b) - athletics(a))[0];
     if (best !== h) return false;
-    if (h.d.attrs.might >= 2) {
+    if (h.d.attrs.might >= 2 && (rules.bossTough === 1 || known(pw))) {
       const dc = pw.phase2 ? rules.insideOutUpendDc : 14;
       if (test(h, athletics(h), 'might', dc)) { pw.prone = true; ct.upends++; }
       return true;
     }
     // An ally in Reach can pull instead (Athletics DC 13).
+    if (!inPocket.length) return false;
     if (test(h, athletics(h), 'might', 13)) { inPocket[0].pocketed = false; ct.pulls++; }
     return true;
   }
@@ -751,6 +831,7 @@ export function fight(
       if (who) { h.ember--; heal(who, rollDice(rng, 2, 6) + h.d.attrs.spirit); return; }
     }
     if (bossCounter(h)) return;
+    if (studyBoss(h)) return;
 
     const target = pickTarget(h);
     if (!target) return;
@@ -930,11 +1011,17 @@ export function fight(
       if (over()) return;
       if (f.boss) ct.bossTurns++;
       f.prone = false; // standing up takes the Move
-      if (f.phase2 && insideOutTurn(f, card)) { f.pocketBlocked = false; continue; }
+      if (f.phase2 && insideOutTurn(f, card)) { endBossTurn(f); continue; }
       foeDread(f);
       for (let i = 0; i < f.attacks; i++) { if (!over()) foeAttack(f); }
-      if (f.boss) f.pocketBlocked = false;
+      if (f.boss) endBossTurn(f);
     }
+  }
+
+  /** What using its counter bought lasts to the end of a Boss's next turn (GM guide §2.3). */
+  function endBossTurn(f: Foe) {
+    f.pocketBlocked = false;
+    if (rules.bossOpenFor === 'turn') f.open = false;
   }
 
   /**
@@ -995,7 +1082,7 @@ export function fight(
       let n = 1;
       const drawsOne = members[0].swarm || (rules.groupsDrawOne && members.length > 1 && !members[0].boss);
       if (!drawsOne) n = Math.min(HAND_MAX, handSize(rng, g.wits).cards); // the app rolls it: no Dread either way
-      if (members[0].boss) n += Math.ceil(living / 2); // a Boss ignores the 3-card limit
+      if (members[0].boss) n += rules.bossCards * Math.ceil(living / 2); // a Boss ignores the 3-card limit
       g.hand = take(n);
       g.played = 0;
       ct.foeHands++; ct.foeCards += g.hand.length;
@@ -1176,6 +1263,7 @@ export function fight(
     }
     // 3 Dread: a Boss takes one extra turn at the end of the round (§6.8).
     const boss = alive().find((f) => f.boss);
+    if (boss && rules.bossOpenFor === 'round' && round >= boss.openUntil) boss.open = false;
     if (boss && !over() && spendDread('Boss extra turn', 3, true)) { if (v31) ct.bossExtraTurns++; foeTurn(boss.key); }
   }
 

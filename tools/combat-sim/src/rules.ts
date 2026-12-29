@@ -82,6 +82,20 @@ export interface Rules {
   insideOutAt: number;
   /** If above 0, phase 2 is a second bar instead: when his Grit runs out, he rises with this much Grit. */
   insideOutBar: number;
+  /** VTTER-371: the share of damage a Boss takes until its counter is used on it. 1 is no such rule. */
+  bossTough: number;
+  /** How long using the counter opens a Boss up: the rest of the fight, to the end of the next round, or of its next turn. */
+  bossOpenFor: 'fight' | 'round' | 'turn';
+  /** What gets past the half damage before then: nothing, all in and the crew all in, or those and every critical (a red gamble included). */
+  bossPierce: 'none' | 'allin' | 'crits';
+  /** Clues that reveal a counter, those the party walks in with, and the DC to study a Boss (§6.2). */
+  cluesNeeded: number;
+  cluesAtStart: number;
+  studyDc: number;
+  /** Not a rule: attacks a Boss makes on each turn. 0 is what its block says. */
+  bossAttacks: number;
+  /** Not a rule: cards a Boss draws on top of its hand for every two heroes. 1 is the rule. */
+  bossCards: number;
   /** Attacks that miss Defense by 1–3 are Glancing hits for half damage (§6.4). */
   glancingAttacks: boolean;
   /** Spells that miss by 1–3 still work, with Strain (§5.1). */
@@ -123,6 +137,14 @@ export const BASE: Rules = {
   insideOutExtra: false,
   insideOutAt: 0.5,
   insideOutBar: 0,
+  bossTough: 1,
+  bossOpenFor: 'fight',
+  bossPierce: 'none',
+  cluesNeeded: 3,
+  cluesAtStart: 0,
+  studyDc: 16,
+  bossAttacks: 2,
+  bossCards: 1,
   glancingAttacks: true,
   spellsSucceedAtCost: true,
   glancingDodges: true,
@@ -155,7 +177,12 @@ export const V049: Rules = {
   ...V035, name: 'v0.49', blindChips: true, blueActions: 1, oneChipARoll: true, whiteGambleDie: true, bigDraw: 2, sessionDraw: 2, heroesPerDread: 0.5,
 };
 
+/** v0.50: v0.49 with Tough Bosses, open for the fight once their counter is used, one attack a turn, and a 4d8 big attack (§6.12). */
+export const V050: Rules = { ...V049, name: 'v0.50', bossTough: 0.5, bossPierce: 'allin', bossAttacks: 1, insideOutDamage: '4d8' };
+
 export const VARIANTS: Record<string, Rules> = {
+  'v0.50': V050,
+  'v0.50-dice': { ...V050, name: 'v0.50-dice', gmStyle: 'dice' },
   'v0.49': V049,
   'v0.49-dice': { ...V049, name: 'v0.49-dice', gmStyle: 'dice' },
   'v0.35': V035,

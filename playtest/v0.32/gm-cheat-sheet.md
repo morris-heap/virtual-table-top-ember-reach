@@ -1,4 +1,4 @@
-# GM Cheat Sheet (rules v0.49)
+# GM Cheat Sheet (rules v0.50)
 
 **You roll nothing** (the Storyteller style). Foes have fixed numbers; the players roll against them, roll their
 damage, and roll your foes' hand Tests. Call for a Test only when failure would matter. On a success at a cost or a
@@ -35,7 +35,7 @@ runs out.
 | **A group of identical foes** | 1, then a Wits Test (DC 12, with the group's Wits): +1 on a success, +1 more on a Strong success | Every foe acts **once** a round: split the group across its cards (one card: all on it). Each card after the first adds **one bonus attack** by any member |
 | **A lone foe** (not a Boss) | The same | Its turn, plus a bonus attack for each extra card |
 | **A Minion swarm** | Always **1** | One attack a round |
-| **A Boss** | Its hand, **plus 1 for every two heroes** (round up), no 3-card limit | A **full turn** on every card |
+| **A Boss** | Its hand, **plus 1 for every two heroes** (round up), no 3-card limit | A **full turn** on every card: a Move and **one attack** |
 
 - **A foe's turn** is its attacks, a Move and 1 Fast action: open a door, drink a potion, never an attack.
 - **A player rolls each foe group's hand Test** for you. Lay each group's cards **face up**, so everyone can see the order.
@@ -98,6 +98,8 @@ then it's yours to award again.
 - **Mental attacks:** d20 + Will vs the foe's Will DC.
 - **Studying a foe:** an Action and an Insight, Notice, Arcana or Nature Test, vs **16** for a Boss and **12** for any other. A Success (or at a
   cost) earns the party 1 clue, a Strong success 2. **3 clues** and you tell them its **counter**. Hollis: Insight or Notice. A good guess works at once.
+- **A Boss is Tough:** it takes **half damage** (round down) until a hero **uses** its counter, then full damage for the rest of
+  the fight. Only an all in or a crew all in gets past it. Tell the table on the first hit.
 - **Combos:** two heroes with the same J, Q, K or A play them together as one turn; the quickstart has the suit table.
   Award a chip for a good one.
 - **A blue chip** cancels a hit, or gets a Down hero up. Remind them. Taking a Wound earns no chip.
@@ -185,7 +187,8 @@ Note these as they happen in the [session log](session-log.md); your answers go 
   hoarded for the boss? Did you award a Mythic chip?
 - **Damage dice:** did rolling foe damage slow the table? Did any critical feel unfair?
 - **The Pocketwarden:** count the rounds, his cards each round, and how many heroes go Down. Did they work out how to
-  upend him, and how? How many clues did they earn, and did anyone spend an Action to study him? Did they try to bring him back?
+  upend him, and how? How many clues did they earn, and did anyone spend an Action to study him? Did they try to bring him back? Did half damage
+  feel like a hint or a wall?
 - **Inside Out:** when did it start? Did the table see the big attack coming and plan around it (dodge, Bulwark, an
   interrupt)? Did it feel fair?
 - **Pockets:** was being inside fun or just waiting? Climb out or rummage?
