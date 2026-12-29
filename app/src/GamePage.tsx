@@ -318,7 +318,9 @@ export function PlayView({ game, table, maps, onChange }: {
   const openSheet = (next: TurnSheetFor) => { letGo(); setSheetFor(next) }
   const spot = about ? { tokens: [taking!.entity, ...('fighter' in about ? [about.fighter] : [])].flatMap(id => tokens[id] ?? []), lid: small ? cover : null, ...(small || !('fighter' in about) ? {} : { onAt: setAnchor }) } : undefined
   const facing = asPlayer || taking ? undefined : mapAgainst(moves ?? null, aiming, pickedToken)
-  const theAim = combat.aim ?? adding.aim ?? aim
+  // On a small screen your turn's own bar says what to tap, so nothing lies over the map (VTTER-375).
+  const stripAim = small && taking && aiming.action && aim?.onMap ? aim : undefined
+  const theAim = combat.aim ?? adding.aim ?? (stripAim ? { ...stripAim, says: null } : aim)
   const turn: TurnLights = {
     ...lights, ...(theAim ? { aim: theAim } : {}), ...(adding.joins ? { joins: adding.joins } : {}), ...(facing ? { against: facing } : {}),
     ...(taking ? { taking: { token: tokens[taking.entity], open: about !== null, release, ...(spot ? { spot } : {}) } } : {}),
@@ -407,7 +409,7 @@ export function PlayView({ game, table, maps, onChange }: {
       people={peopleOn && people.length > 0
         ? goTo => <People people={people} faces={faces} seats={(table.live?.characters ?? []).map(c => c.characterId)} onOpen={id => { setWho(id); goTo('sheet') }} />
         : undefined}
-      clearStage={hand?.key ?? (placing ? `placing ${toPlace?.n ?? 'who joins'}` : prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : about ? `turn ${JSON.stringify(about)}` : aim?.whole ? `aim ${aiming.action?.action ?? 'where they go'}` : callShown ? 'a call' : picking ? 'who fights' : undefined)}
+      clearStage={hand?.key ?? (placing ? `placing ${toPlace?.n ?? 'who joins'}` : prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : about ? `turn ${JSON.stringify(about)}` : aim?.onMap ? `aim ${aiming.action?.action ?? 'where they go'}` : callShown ? 'a call' : picking ? 'who fights' : undefined)}
       unread={unread}
       panels={{
         sheet: open => <><PlaySheet game={game} table={table} open={open} who={who} onWho={setWho} faces={faces} running={!!running} byHand={byHand && diceMotion} onRoll={rollCheck} />{running && <SheetRests view={running} own={own} busy={table.busy} change={table.change} />}<MyCharacter game={game} onChange={onChange} /></>,
@@ -443,14 +445,14 @@ export function PlayView({ game, table, maps, onChange }: {
         content: (
           <>
             <Hand view={fight ?? null} table={held} own={own} byHand={throwsOwn}>{has.tokens && <TokenStacks game={game} table={held} fight={fight} aiming={aiming} />}</Hand>
-            {moves && !taking && <FightMoves view={moves} table={held} byHand={throwsOwn} aim={aiming} listed={!(small && strip)} />}
+            {moves && !taking && <FightMoves view={moves} table={held} byHand={throwsOwn} aim={aiming} offMap={aim?.offMap} listed={!(small && strip)} />}
           </>
         ),
       } : undefined}
       strip={moves && (taking || (small && strip)) ? (
         <>
           <TurnStrip
-            view={moves} busy={held.busy} send={sendMove} own={own} aiming={aiming} aimsOnMap={!!aim?.whole} onMap={taking !== null && tokens[taking.entity] !== undefined}
+            view={moves} busy={held.busy} send={sendMove} own={own} aiming={aiming} offMap={aim?.offMap} aim={stripAim} onMap={taking !== null && tokens[taking.entity] !== undefined}
             onOpen={openSheet}
           />
           {about && (

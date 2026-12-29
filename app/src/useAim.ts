@@ -144,8 +144,12 @@ export interface MapAim {
   cells: number[]
   /** A tap picks a hex, not someone. */
   placing: boolean
-  /** Everyone it may be aimed at is on the map, so a small screen can put the list away. */
-  whole: boolean
+  /** There is somewhere on the map to tap for it, so a small screen can put away what covers the map. */
+  onMap: boolean
+  /** Who it may be aimed at that has no token on the map to tap: the only ones a list has to name (VTTER-375). */
+  offMap: string[]
+  /** The hexes of whoever acts and those they may tap, which the map comes close on. */
+  near?: number[]
   onHex: (hex: number) => void
   /** The pointer is over a hex, or drags the area there: what is being placed follows it. */
   onOver?: (hex: number, carried: boolean) => void
@@ -162,7 +166,7 @@ export function mapPlace(view: FightView | null, send: (fight: FightBody) => voi
   if (w?.kind !== 'place') return undefined
   const token = view!.tokens?.[w.who]
   return {
-    says: null, marks: token === undefined ? {} : { [token]: 'picked' }, why: {}, reach: w.hexes, cells: [], placing: true, whole: true,
+    says: null, marks: token === undefined ? {} : { [token]: 'picked' }, why: {}, reach: w.hexes, cells: [], placing: true, onMap: true, offMap: [],
     onHex: hex => { if (w.hexes.includes(hex)) send({ do: 'answer', value: hex }) }, onToken: () => {}, cancel: () => send({ do: 'answer', value: STAY }),
   }
 }
@@ -176,6 +180,9 @@ export function mapAim(view: FightView | null, aiming: Aiming, ranges: Parameter
   const nameOf = (id: string) => view.entities.find(e => e.id === id)?.name ?? id
   const placing = action.area !== undefined && needsHex(action.area)
   const isWall = action.area?.kind === 'strip'
+  const targets = action.targets ?? []
+  const there = targets.flatMap(t => field.at[t] ?? [])
+  const from = field.at[action.entity]
   const catches = !isWall && area && 'caught' in area && (area.caught.length ? `It catches ${area.caught.map(nameOf).join(', ')}.` : 'Nobody is in that area.')
   return {
     says: aiming.refused || (area && 'why' in area ? `${area.why}.` : isWall ? wallSays(action, aiming) : loose ? `${action.label}: ${turns(action.area!) ? 'turn it, then ' : ''}tap a hex to set it down.${catches ? ` ${catches}` : ''}` : '') || catches
@@ -183,7 +190,9 @@ export function mapAim(view: FightView | null, aiming: Aiming, ranges: Parameter
     marks: marks(view, action, aiming.picked),
     why: Object.fromEntries((action.far ?? []).flatMap(f => (tokens[f.id] === undefined ? [] : [[tokens[f.id]!, f.why]]))),
     reach: reached(field, action), cells: area && 'cells' in area ? area.cells : [], placing,
-    whole: action.targets?.length !== 0 && (action.targets ?? []).every(t => tokens[t] !== undefined),
+    onMap: placing || there.length > 0, offMap: targets.filter(t => field.at[t] === undefined),
+    // An area around whoever acts is seen by how far it goes, not by everyone it could catch if they stood in it.
+    ...(placing || !there.length ? {} : { near: [...(action.area ? reached(field, action) : there), ...(from === undefined ? [] : [from])] }),
     onHex: aiming.place,
     ...(placing ? { onOver: aiming.hover } : {}),
     onToken: token => aiming.pick(Object.keys(tokens).find(e => tokens[e] === token) ?? null),

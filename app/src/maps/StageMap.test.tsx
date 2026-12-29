@@ -221,7 +221,7 @@ describe('tokens on the stage', () => {
 
 describe('aiming on the map (VTTER-240)', () => {
   const aim = (more = {}) => ({
-    says: 'Attack: tap who it is aimed at.', marks: { 'e:rat': 'in' as const }, why: {}, reach: [], cells: [], placing: false, whole: true,
+    says: 'Attack: tap who it is aimed at.', marks: { 'e:rat': 'in' as const }, why: {}, reach: [], cells: [], placing: false, onMap: true, offMap: [],
     onHex: vi.fn(), onToken: vi.fn(), cancel: vi.fn(), ...more,
   })
   const turn = (a: ReturnType<typeof aim>) => ({ acting: [], lit: [], onPicked: vi.fn(), aim: a })

@@ -264,10 +264,27 @@ describe('tapping someone', () => {
     await tapToken('e:w')
     press('Boom', sheet()!)
     expect(change).not.toHaveBeenCalled()
-    // One of them has no token, so they are listed too.
-    fireEvent.click(within(strip()).getByRole('button', { name: /^Fox/ }))
-    press('Go', strip())
+    // Only the one with no token is named (VTTER-375); the map has the rest, and Go.
+    expect(within(strip()).queryByRole('button', { name: /^Wolf/ })).toBeNull()
+    fireEvent.click(within(strip()).getByText(/^Fox/))
+    await act(async () => map!.aim!.go!())
     expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'c1', action: 'Boom', targets: ['w', 'x'] } })
+  })
+
+  it('says what to tap in the bar on a phone, so the map is clear, and gives back what is left on Cancel (VTTER-375)', async () => {
+    phone = true
+    const { change } = await open()
+    await tapToken('e:w')
+    press('Boom', sheet()!)
+    expect(map!.aim).toMatchObject({ says: null, marks: { 'e:w': 'picked' } })
+    expect(within(strip()).getByRole('status')).toHaveTextContent('Boom: tap everyone it is aimed at.')
+    expect(within(strip()).queryByRole('button', { name: 'Power: left' })).toBeNull()
+    press('Cancel', strip())
+    expect(within(strip()).getByRole('button', { name: 'Power: left' })).toBeEnabled()
+    await tapToken('e:w')
+    press('Boom', sheet()!)
+    press('Go', strip())
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'c1', action: 'Boom', targets: ['w'] } })
   })
 
   it('opens your own moves on yourself, without the one the map makes, and names who has no token', async () => {

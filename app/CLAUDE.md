@@ -93,6 +93,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   the fight view (`targets`, `far`, `unsure`); only an area is worked out here, as a preview, and the API decides.
   An area shows its hexes from the start (`firstPlace`) and follows the mouse until a tap sets it down, with the map zoomed in on its reach until then or the person moves it (VTTER-372, [decision](../docs/decisions/2026-12-28-cones-and-feet.md)); only one set down is sent.
   A wall takes two picks, where it starts and then the way it runs ([decision](../docs/decisions/2026-12-28-walls-that-stay.md)). Those that stand are the view's `walls`, drawn by `MapCanvas` and never by the saved map.
+  With a map up nobody on it is listed (VTTER-375, [decision](../docs/decisions/2026-12-29-pick-on-the-map.md)): `MapAim`'s `offMap` is who has no token to tap, the only ones
+  `AimList` names. On a small screen `TurnStrip` says the aim, so nothing lies over the map.
 - **Undo** (VTTER-337): the button in `FightControls` shows the live view's `undo` and sends its number back. What can be undone is the API's to say.
 - **A fight runs itself** (VTTER-360, [decision](../docs/decisions/2026-12-28-combat-runs-itself.md)): the API ends rounds and fights and draws hands. Never send one of those from an effect.
   The view's `ended` says how the last fight ended, and `autoDraw` is there only where the choice is yours.

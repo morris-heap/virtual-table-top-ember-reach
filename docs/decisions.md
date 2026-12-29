@@ -88,6 +88,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-29 | [Who an action is aimed at is picked on the map (VTTER-375)](decisions/2026-12-29-pick-on-the-map.md) | With a map up you tap a token in range. Only fighters with no token there are listed, folded away. On a small screen nothing lies over the map meanwhile. |
 | 12-29 | [One bar for a turn, and chips the dice decide (VTTER-374)](decisions/2026-12-29-one-turn-bar.md) | Players never set their own Grit, Ember, Wounds or chips. What a chip does is on the chip, with no take-backs. Turn, cards and chips share one bar, with a red End turn. |
 | 12-29 | [Taunt reaches Near, and the crew agrees (VTTER-374)](decisions/2026-12-29-taunt-reaches-near.md) | Core rules v0.51. Taunt takes in every foe within Near, for the same cost. A crew all in needs every player's yes before any chip is taken. |
 | 12-29 | [People is a button on the stage (VTTER-373)](decisions/2026-12-29-people-button.md) | For everyone, whatever the stage shows. It opens the portraits over the table and never changes the side panel. There is no People tab. |
