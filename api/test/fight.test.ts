@@ -530,6 +530,8 @@ describe('a whole fight across five devices', () => {
   it('runs the boss fight to its end, the players rolling their own dodges, the table in step all along', async () => {
     const w = world(21, { four: true })
     await w.fight(GM, START)
+    // Sized for two and no longer Tough (VTTER-371), so the fight is over sooner.
+    for (const action of ['size-down', 'size-down', 'use-counter']) expect((await w.fight(GM, { do: 'act', entity: 'pocketwarden', action })).status).toBe(200)
     let playerRolls = 0
     let refusedRoll = false
     const phases = new Set<string>()

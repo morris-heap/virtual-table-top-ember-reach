@@ -1,4 +1,4 @@
-# Emberreach Quickstart (rules v0.49)
+# Emberreach Quickstart (rules v0.50)
 
 *The Reach is pure chaos: islands drift, rivers run through the sky, and sea beasts swallow fleets. A rare few are
 born with an **Ember**, a soul that burns brighter than other people's. You are one of them. When Embers gather, they
@@ -163,7 +163,7 @@ When a foe attacks you, **you roll**:
 | Miss by 4 or more | You take **full damage** |
 | A natural 1 | A **critical**: double damage, and the foe's critical effect |
 
-**You roll the foe's damage** too: the GM tells you the dice (*2d4*, *2d8 + 2*). Fear and other attacks on the mind
+**You roll the foe's damage** too: the GM tells you the dice (*2d4*, *3d8*). Fear and other attacks on the mind
 use **d20 + Will** vs the foe's **Will DC** instead.
 
 ### Grit, Wounds and going Down

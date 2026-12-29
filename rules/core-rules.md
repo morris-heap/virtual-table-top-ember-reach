@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.49)
+# Emberreach — Core Rules (v0.50)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -561,6 +561,7 @@ A big foe has a **counter**: the one thing that turns the fight against it. You 
 - **Before the fight,** talk to people, scout or do some research. Each can earn clues the same way.
 - **In the fight,** you earn **1 clue** with no Test the first time the foe changes phase, and **1** if someone hits its counter by luck.
 - **Guess.** Clues only inform you. If you work the counter out early, use it at once.
+- **Use it.** Knowing a Boss's counter does nothing by itself. Using it stops the Boss being **Tough** (§6.12).
 
 ### 6.3 Zones, not squares
 
@@ -632,6 +633,7 @@ The battlefield is split into **zones** (rooms, a bridge, a balcony).
 - **Success at a cost (Glancing hit):** deal **half damage** (round down). On-hit effects
   (talents like *Shove* or *Pinning Shot*, *Opening*, poison) don't trigger. Spending a red
   chip turns it into a clean hit (§6.7).
+- **Against a Boss:** it is **Tough**, and takes half damage until a hero uses its counter (§6.12).
 - **Against a swarm:** a Strong success also drops **one Minion outright**, on top of your damage (see the GM guide).
 
 **Damage dice.** Your weapon sets the base die (§7.1). When your **Spark** is part of the attack (a Spark Technique,
@@ -786,14 +788,15 @@ has the bigger hand. The totals change no roll: they help you choose.
 
 Push in **every chip you hold** (at least 3) on one attack.
 
-- **On a hit:** add **+1 exploding damage die per chip**. A critical doesn't double them.
+- **On a hit:** add **+1 exploding damage die per chip**. A critical doesn't double them. A Tough Boss takes full damage (§6.12).
 - **On a miss:** every chip goes to the GM, as Dread.
 - **In a Clash** (§6.13), you and the GM agree before the roll whether a failed all in also takes you Down.
 
 **Crew all in.** **Once per adventure,** the whole crew can go all in together, on **one attack by one of you**. Every
 player pushes in **every chip they hold**, and each needs **at least 3**, a hero who is Down included. Agree before the roll.
 
-- **On a hit:** add **+1 exploding damage die per chip**, the attacker's weapon die. A critical doesn't double them.
+- **On a hit:** add **+1 exploding damage die per chip**, the attacker's weapon die. A critical doesn't double them. A
+  Tough Boss takes full damage (§6.12).
 - **On a miss:** the GM takes every chip.
 - A foe's ability can't cancel this attack.
 - It is one attack, never a combo (§6.14).
@@ -916,6 +919,9 @@ raising numbers across the board.
 
 The GM guide has the full rules ([§2.3](gm-guide.md#23-bosses-rivals-and-swarms)). In short:
 
+- **Bosses are Tough.** A Boss takes **half damage** (round down) from everything until a hero **uses its counter**. From
+  then on it takes full damage for the rest of the fight. Before that, only an **all in** or a **crew all in** (§6.7) deals
+  full damage. A critical is still halved. The GM tells you the first time your damage is halved.
 - **Boss phases.** At half Grit, a Boss enters a new phase: it transforms, changes the battlefield,
   or reveals its Spark. The change happens immediately and doesn't use up its turn.
 - **Rivals.** A recurring Ember-bearer rival advances alongside the party, with their own Spark and
@@ -1057,8 +1063,8 @@ one pins a foe while the other strikes. Combos are rare and special.
 the round.
 
 *(Design note: at level 1 (weapon d8 + 2), a normal hit averages about 6.5. A Jacks Hearts combo adds about 4.5. In an Aces Hearts
-and Clubs combo the finisher's hit averages about 66 (the natural 20 doubles it), over half of the Pocketwarden's 105
-Grit.)*
+and Clubs combo the finisher's hit averages about 66 (the natural 20 doubles it). That is almost a third of the Pocketwarden's 220
+Grit, or half of that while he is Tough.)*
 
 **Foes** combo only when a trait allows it: *Packbound* for beasts that hunt together, *Drilled* for trained soldiers. A
 villain's own crew of Ember-bearers forms a Flame, so they combo freely, like heroes. Breaking the pack or downing the
@@ -1372,13 +1378,10 @@ Full Spark entries are in the Spark Catalogue ([sparks](sparks.md)).
 - **GM styles:** playtest whether double-damage criticals hit low-level heroes too hard in the Dice-rolling style. *(The
   simulator confirms the two styles' odds match exactly. At level 1 a foe crits on 5% of attacks, and 0–31% of Downs
   in a fight come from a critical, depending on the fight.)*
-- **Bosses:** should the extra Boss turn (a blue Dread chip) stack with the bigger Boss hand? *(Simulator, VTTER-202: the
-  Pocketwarden makes about 5 attacks a round against 4 heroes, not 8, because he falls mid-round, and a GM who
-  gambles Dread on his attacks can rarely afford the extra turn: 0.03–0.09 a round.)*
-- **A longer phase 2:** the Pocketwarden's *Inside Out* lasts about 1.5 rounds, so its big attack is shown about once
-  a fight. Starting it at 60% Grit, or a second bar of 25 Grit, didn't stretch it to 2–3 rounds, because the whole fight
-  is about 2 rounds. A longer phase 2 needs a longer fight: more Grit with less damage a round, or less hero damage
-  (GM guide §3, [simulator report](../tools/combat-sim/results/2026-12-15-pocketwarden-inside-out.md)).
+- **Bosses:** should the extra Boss turn (a blue Dread chip) stack with the bigger Boss hand? *(Simulator, VTTER-202: a GM
+  who gambles Dread on his attacks can rarely afford the extra turn: 0.03–0.09 a round.)*
+- **Tough Bosses:** playtest whether the table reads the halved damage as a hint, and whether a party that never finds the
+  counter still enjoys the fight. *(Simulator, VTTER-371: finding it saves about a round.)*
 - **Combos and sleeves (simulator, VTTER-202):** with 4 heroes a matching pair comes up in 33–44% of rounds, close to
   "1 round in 3". A sleeved card interrupts 0.02–0.14 times a round.
 - **Chips:** do Heat and Dread stay close enough at a real table to be worth weighing? Which of the four blue effects gets

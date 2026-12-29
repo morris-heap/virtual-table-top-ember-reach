@@ -572,11 +572,11 @@
         - text: Defense
         - spinbutton "Defense": "14"
         - text: Grit
-        - spinbutton "Grit": "105"
+        - spinbutton "Grit": "220"
         - text: Attack DC
         - spinbutton "Attack DC": "13"
         - text: Damage
-        - textbox "Damage": 2d8 + 2
+        - textbox "Damage": 3d8
         - text: Will DC (optional)
         - spinbutton "Will DC (optional)": "13"
         - text: Resolve (optional)
@@ -584,7 +584,7 @@
         - text: Moves
         - textbox "Moves": "2"
         - text: Counter
-        - textbox "Counter": "Upend him: knock him Prone, then someone in Reach shakes him. The heart and anyone he pocketed fall out, and he can't pocket anything until the end of his next turn."
+        - textbox "Counter": "Upend him: knock him Prone, then someone in Reach shakes him. The heart and anyone he pocketed fall out, and he can't pocket anything until the end of his next turn. He isn't Tough any more, for the rest of the fight."
         - text: Studied with
         - textbox "Studied with": Insight or Notice
         - group "Attributes (Wits sets a foe's hand)":
@@ -603,7 +603,7 @@
         - text: Clues (one per line)
         - textbox "Clues (one per line)": Things slip out of his coat whenever he stumbles. He never bends down, not even for something he wants. He holds his coat shut when he is jostled.
         - text: Traits (one per line)
-        - textbox "Traits (one per line)": "Ember-bearer with a broken Oath. Not Soulless. He draws his hand plus 1 card for every two heroes, rounded up, and every card is a full turn. Two attacks. On each of his turns he can Move and attack twice. Inside Out. At half Grit (52) every zone becomes Difficult, and once a round he shows a big attack that lands on his next turn, on top of his two attacks: 3d8 + 2 damage. Clash. A hero who holds a Grudge against him can call one. Knock him Prone. Any hero can try with an Action: Athletics, DC 14 (DC 16 Inside Out). Shake him. Before he stands, a hero in Reach spends an Action. No Test. He can't pocket anything until the end of his next turn. Climb out: an Athletics or Grace Test, DC 13. Rummage: a Wits Test, DC 12."
+        - textbox "Traits (one per line)": "Ember-bearer with a broken Oath. Not Soulless. He draws his hand plus 1 card for every two heroes, rounded up, and every card is a full turn. One attack. On each of his turns he can Move and attack once. Tough. He takes half damage until a hero shakes him, then full damage for the rest of the fight. Only an all in gets past it. 220 Grit is for 4 heroes: 55 for each. Inside Out. At half Grit (110) every zone becomes Difficult, and once a round he shows a big attack that lands on his next turn, on top of his attack: 4d8 damage. Clash. A hero who holds a Grudge against him can call one. Knock him Prone. Any hero can try with an Action: Athletics, DC 14 (DC 16 Inside Out). Shake him. Before he stands, a hero in Reach spends an Action. No Test. Climb out: an Athletics or Grace Test, DC 13. Rummage: a Wits Test, DC 12."
         - text: Dread abilities (one per line)
         - textbox "Dread abilities (one per line)": (red) Pocket It. Cancel one arrow or spell that hit him. He throws it back with his next attack. (red) Pocket a hero. A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage.
     - button "Create enemy"

@@ -232,7 +232,7 @@
           "title": "The Pocketwarden",
           "type": "boss",
           "readAloud": "The cavern is heaped with things: anchors, chimney pots, a rowboat, a goose. In the middle is a round hollow in the rock, the size of a cart, and nothing in it. Frost covers everything. Beside the hollow sits a man in a very long coat. He pats one pocket, gently. \"Tended,\" he says. \"It's tended.\"",
-          "gmNotes": "The boss, about 60 minutes. Reminders across the top of the table bring these rules up as they matter.\n\nHOLLIS broke his Oath, \"I will never leave the heart untended\", to save Oswin, and chaos has been taking him since. He is not Soulless. His Spark is Bottomless: his pockets have no bottom.\n\nJunk drifts are Difficult. Chains swing a character from the ledge to the hollow, over the junk (Athletics DC 12).\n\nHIS TURNS. Each round he draws his hand, plus 1 card for every two characters, rounded up. Every card is a full turn: a Move and two attacks. A blue Dread chip buys one more turn at the end of the round. Each attack is whatever he pulls out (d6): 1 an anchor, 2 a rowboat, 3 a very angry goose, 4 a church bell, 5 a chimney pot, 6 forty spoons.\n\nUPEND HIM (the counter). Knock him Prone with an Action: Athletics DC 14. Then, before he stands, a character in Reach spends an Action to shake him, with no Test. Everything comes out: the heart, and anyone he pocketed. He can't pocket anything until the end of his next turn, and standing costs him his Move.\n\nIN A POCKET. No damage, and no effect on anything outside. On their turn they climb out (Athletics or Grace, DC 13) or rummage (Wits, DC 12: a rope, a lantern, a goat). An ally in Reach of Hollis can pull them out with an Action (Athletics DC 13).\n\nTHE HEART. Once it's out, a character in Reach of it can spend an Action on a Spirit Test, DC 14: each success deals him 10 radiant damage. The Tether gives a Plunder. He can give up one attack to pocket it again.\n\nINSIDE OUT, at half Grit (52), at once and with no extra Grit. Read: \"Every pocket he has turns out at once. The cavern floor heaves with junk, and something enormous is coming out last.\" Every zone becomes Difficult. Knocking him Prone now takes DC 16. Once a round, on one of his cards, name the biggest thing he's pulling out and who it's aimed at. It lands on his next turn, on top of his two attacks: 3d8 + 2.\n\nAT DRIFT 6, a hailstone lands at the start of each round. Roll a d4 for where: 1 the ledge, 2–3 a junk drift, 4 the hollow. Everyone there dodges vs DC 12 or takes 2d6. If it lands by Hollis, he pockets it and throws it next.\n\nROUND 3: if the crack in Scene 3 wasn't sealed, show the Mistmimic's token, \"Another man in a long coat\".\n\nA CLASH, run by hand. A character who holds a Grudge against him can call one. Warn the player first: nothing crosses the Ring, so every one of his turns lands on them, and nobody outside can topple him, shake him or bring Oswin close. A level 1 character will very likely lose. Yielding is a free action.\n\nSpark moments: Null can pocket something from the Pocketwarden. Gnaw can chew through the rowboat he hides behind. Shrimpfist can punch a hailstone in half. Soup can turn one to cold soup. Idle can slow one, or Hollis mid-throw.\n\nHE REMEMBERS. With the heart out and Oswin in Reach of Hollis, an Action and a Presence Test, DC 14 (Plunder once he is Inside Out), makes Hollis recognize him, and the fight ends. Read: \"The old man looks at Oswin for a long time. 'You got big,' he says. He takes the heart out of the air in both hands, as if it might spill, and sets it back in its hollow. Then he sits down beside it, where he can see it.\" His Oath is reignited.\n\nHE FALLS, at 0 Grit. Every pocket empties at once. Read: \"Anchors, boots, a church bell and a great many spoons come pouring out. The heart rolls home on its own. The old warden lies still among the goats.\"\n\nEITHER WAY, read: \"Warmth rolls up the shaft. Somewhere overhead the frost starts to drip. The ground gives one last long shudder, and then it's still. When you climb back out, the hail front is sliding past the island's edge, close enough to hear, and Brindlecross is settling back into its slow, gentle drift.\" At Drift 6, half the harbour is smashed, but nobody died.\n\nEveryone goes up to level 2 and shares out your Dread chips. Each player rolls a d8 for one thing from his pockets (the rewards, in order), or takes the Ember Charm.",
+          "gmNotes": "The Boss, about an hour.\n\nHOLLIS broke his Oath, \"I will never leave the heart untended\", to save Oswin, and chaos has been taking him since. He is not Soulless. His Spark is Bottomless: his pockets have no bottom.\n\nJunk drifts are Difficult. Chains swing a character from the ledge to the hollow, over the junk (Athletics DC 12).\n\nHIS TURNS. Each round he draws his hand, plus 1 card for every two characters, rounded up. Every card is a full turn: a Move and one attack. A blue Dread chip buys one more turn at the end of the round. His attack is whatever he pulls out (d6): 1 an anchor, 2 a rowboat, 3 a very angry goose, 4 a church bell, 5 a chimney pot, 6 forty spoons.\n\nTOUGH. He takes half damage until someone shakes him, then full damage. Only an all in gets past it. Say so on the first hit. For 3 or 5 characters, size him first, under Any time.\n\nUPEND HIM (the counter). Knock him Prone with an Action: Athletics DC 14. Then, before he stands, a character in Reach spends an Action to shake him, with no Test. Everything comes out: the heart, and anyone he pocketed. He can't pocket anything until the end of his next turn, and standing costs him his Move.\n\nIN A POCKET. No damage, and no effect on anything outside. On their turn they climb out (Athletics or Grace, DC 13) or rummage (Wits, DC 12). An ally in Reach of Hollis can pull them out with an Action (Athletics DC 13).\n\nTHE HEART. Once it's out, a character in Reach can spend an Action on a Spirit Test, DC 14: a success deals him 10 radiant damage. The Tether gives a Plunder. He can give up his attack to pocket it.\n\nINSIDE OUT, at half Grit, at once and with no extra Grit. Read: \"Every pocket he has turns out at once. The cavern floor heaves with junk, and something enormous is coming out last.\" Every zone becomes Difficult. Knocking him Prone now takes DC 16. Once a round, name the biggest thing he pulls out and who it's aimed at. It lands on his next turn, on top of his attack: 4d8.\n\nAT DRIFT 6, a hailstone lands at the start of each round. Roll a d4 for where: 1 the ledge, 2–3 a junk drift, 4 the hollow. Everyone there dodges vs DC 12 or takes 2d6. If it lands by Hollis, he pockets it and throws it next.\n\nROUND 3: if the crack in Scene 3 wasn't sealed, show the Mistmimic's token, \"Another man in a long coat\".\n\nA CLASH, run by hand. A character who holds a Grudge against him can call one. Warn the player first: nothing crosses the Ring, so every one of his turns lands on them, and nobody outside can topple him, shake him or bring Oswin close. A level 1 character will very likely lose. Yielding is a free action.\n\nSpark moments: Null can pocket something from the Pocketwarden. Gnaw can chew through the rowboat he hides behind. Shrimpfist can punch a hailstone in half. Soup can turn one to cold soup. Idle can slow one.\n\nHE REMEMBERS. With the heart out and Oswin in Reach of Hollis, an Action and a Presence Test, DC 14 (Plunder once he is Inside Out), makes Hollis recognize him, and the fight ends. Read: \"The old man looks at Oswin for a long time. 'You got big,' he says. He takes the heart out of the air in both hands, as if it might spill, and sets it back in its hollow. Then he sits down beside it, where he can see it.\" His Oath is reignited.\n\nHE FALLS, at 0 Grit. Every pocket empties at once. Read: \"Anchors, boots, a church bell and a great many spoons come pouring out. The heart rolls home on its own. The old warden lies still among the goats.\"\n\nEITHER WAY, read: \"Warmth rolls up the shaft. Somewhere overhead the frost starts to drip. The ground gives one last long shudder, and then it's still. When you climb back out, the hail front is sliding past the island's edge, close enough to hear, and Brindlecross is settling back into its slow, gentle drift.\" At Drift 6, half the harbour is smashed, but nobody died.\n\nEveryone goes up to level 2 and shares out your Dread chips. Each player rolls a d8 for one thing from his pockets (the rewards, in order), or takes the Ember Charm.",
           "checks": [
             {
               "id": "swing-the-chains",
@@ -390,8 +390,8 @@
         },
         {
           "id": "his-turn",
-          "title": "His turn: a Move and two attacks",
-          "text": "Each attack is whatever he pulls out (d6, or pick): 1 an anchor, 2 a rowboat, 3 a very angry goose, 4 a church bell, 5 a chimney pot, 6 forty spoons.\nA red Dread chip can Pocket a hero instead: one character in Reach dodges vs DC 13 or goes in. One at a time, and no damage.",
+          "title": "His turn: a Move and one attack",
+          "text": "His attack is whatever he pulls out (d6, or pick): 1 an anchor, 2 a rowboat, 3 a very angry goose, 4 a church bell, 5 a chimney pot, 6 forty spoons.\nA red Dread chip can Pocket a hero instead: one character in Reach dodges vs DC 13 or goes in. One at a time, and no damage.",
           "when": {
             "foe": {
               "id": "pocketwarden",
@@ -402,7 +402,7 @@
         {
           "id": "upend-him",
           "title": "The counter: upend him",
-          "text": "A character knocks him Prone with an Action: Upend, Athletics DC 14 (DC 16 once he is Inside Out). Then, before he stands, one in Reach spends an Action to shake him, with no Test. The app offers both once you use Show counter, under Any time: do it at 3 clues, when the Grubbins have told them, or when a player guesses it. Study earns clues in the fight (DC 16, Insight or Notice). If they had some already, set Clues to its counter under By hand.",
+          "text": "A character knocks him Prone with an Action: Upend, Athletics DC 14 (DC 16 once he is Inside Out). Then, before he stands, one in Reach spends an Action to shake him, with no Test. The app offers both once you use Show counter, under Any time: do it at 3 clues, when the Grubbins have told them, or when a player guesses it. Study earns clues in the fight (DC 16, Insight or Notice). If they had some already, set Clues to its counter under By hand.\nUntil he is shaken he is Tough: he takes half damage, and only an all in gets past it. Tell them so on the first hit. The app does the halving.",
           "when": {
             "foe": {
               "id": "pocketwarden",
@@ -413,7 +413,7 @@
         {
           "id": "shake-him",
           "title": "He is Prone: shake him",
-          "text": "A character in Reach can spend an Action to shake him, with no Test. Melee attacks against him get a Plunder while he's down. Standing costs him his Move.",
+          "text": "A character in Reach can spend an Action to shake him, with no Test. From then on he takes full damage. Melee attacks against him get a Plunder while he's down. Standing costs him his Move.",
           "when": {
             "foe": {
               "id": "pocketwarden",
@@ -425,7 +425,7 @@
         {
           "id": "pockets-emptied",
           "title": "His pockets are empty",
-          "text": "The heart is out, and so is anyone he pocketed: under By hand, clear Pocketed on them. He can't pocket anything until the end of his next turn.",
+          "text": "The heart is out, and so is anyone he pocketed. He isn't Tough any more: tell them he takes full damage from now on.\nUnder By hand, clear Pocketed on them. He can't pocket anything until the end of his next turn.",
           "when": {
             "foe": {
               "id": "pocketwarden",
@@ -436,7 +436,7 @@
         {
           "id": "the-heart-is-out",
           "title": "The heart is out",
-          "text": "A character in Reach of it can spend an Action on a Spirit Test, DC 14: a success deals him 10 radiant damage. The Tether gives a Plunder. He can give up one attack to pocket it again: then untick \"The heart is out\" under By hand.\nHe remembers: when Oswin is in Reach of him, tick \"Oswin is in Reach\" under By hand. Then a character's turn offers Redeem, a Presence Test, DC 14, with a Plunder once he is Inside Out. A success ends the fight.",
+          "text": "A character in Reach of it can spend an Action on a Spirit Test, DC 14: a success deals him 10 radiant damage. The Tether gives a Plunder. He can give up his attack to pocket it again: then untick \"The heart is out\" under By hand.\nHe remembers: when Oswin is in Reach of him, tick \"Oswin is in Reach\" under By hand. Then a character's turn offers Redeem, a Presence Test, DC 14, with a Plunder once he is Inside Out. A success ends the fight.",
           "when": {
             "foe": {
               "id": "pocketwarden"
@@ -491,7 +491,7 @@
         {
           "id": "show-the-big-attack",
           "title": "Show his big attack",
-          "text": "Once a round, on one of his cards, use Show big attack. Name the biggest thing he's pulling out and who it's aimed at. It lands on his next turn, on top of his two attacks: 3d8 + 2.",
+          "text": "Once a round, on one of his cards, use Show big attack. Name the biggest thing he's pulling out and who it's aimed at. It lands on his next turn, on top of his attack: 4d8.",
           "when": {
             "foe": {
               "id": "pocketwarden",
@@ -506,7 +506,7 @@
         {
           "id": "big-attack-coming",
           "title": "Something enormous is coming",
-          "text": "He is pulling the biggest thing in the cavern out of his pockets, aimed at whoever is Marked. It lands on his next turn, on top of his two attacks. Get ready to dodge it, guard against it, or act before he does.",
+          "text": "He is pulling the biggest thing in the cavern out of his pockets, aimed at whoever is Marked. It lands on his next turn, on top of his attack. Get ready to dodge it, guard against it, or act before he does.",
           "to": "everyone",
           "when": {
             "foe": {
@@ -520,7 +520,7 @@
         {
           "id": "big-attack-lands",
           "title": "The big attack lands now",
-          "text": "Use Land big attack on whoever is Marked, as well as his two attacks: 3d8 + 2 damage. They dodge vs DC 13.",
+          "text": "Use Land big attack on whoever is Marked, as well as his attack: 4d8 damage. They dodge vs DC 13.",
           "when": {
             "foe": {
               "id": "pocketwarden",
@@ -676,13 +676,13 @@
             "presence": 3
           },
           "defense": 14,
-          "grit": 105,
+          "grit": 220,
           "attackDc": 13,
-          "damage": "2d8 + 2",
+          "damage": "3d8",
           "willDc": 13,
           "resolve": null,
           "moves": "2",
-          "counter": "Upend him: knock him Prone, then someone in Reach shakes him. The heart and anyone he pocketed fall out, and he can't pocket anything until the end of his next turn.",
+          "counter": "Upend him: knock him Prone, then someone in Reach shakes him. The heart and anyone he pocketed fall out, and he can't pocket anything until the end of his next turn. He isn't Tough any more, for the rest of the fight.",
           "studiedWith": "Insight or Notice",
           "clues": [
             "Things slip out of his coat whenever he stumbles.",
@@ -692,12 +692,12 @@
           "traits": [
             "Ember-bearer with a broken Oath. Not Soulless.",
             "He draws his hand plus 1 card for every two heroes, rounded up, and every card is a full turn.",
-            "Two attacks. On each of his turns he can Move and attack twice.",
-            "Inside Out. At half Grit (52) every zone becomes Difficult, and once a round he shows a big attack that lands on his next turn, on top of his two attacks: 3d8 + 2 damage.",
+            "One attack. On each of his turns he can Move and attack once.",
+            "Tough. He takes half damage until a hero shakes him, then full damage for the rest of the fight. Only an all in gets past it. 220 Grit is for 4 heroes: 55 for each.",
+            "Inside Out. At half Grit (110) every zone becomes Difficult, and once a round he shows a big attack that lands on his next turn, on top of his attack: 4d8 damage.",
             "Clash. A hero who holds a Grudge against him can call one.",
             "Knock him Prone. Any hero can try with an Action: Athletics, DC 14 (DC 16 Inside Out).",
             "Shake him. Before he stands, a hero in Reach spends an Action. No Test.",
-            "He can't pocket anything until the end of his next turn.",
             "Climb out: an Athletics or Grace Test, DC 13.",
             "Rummage: a Wits Test, DC 12."
           ],

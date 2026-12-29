@@ -102,10 +102,10 @@ describe('every foe and NPC we ship has six Attributes inside its cap (GM guide 
   })
 })
 
-describe('The Pocketwarden built-in matches GM guide v0.10 (VTTER-180)', () => {
+describe('The Pocketwarden built-in matches the GM guide (VTTER-180, VTTER-371)', () => {
   const hollis = pocketwarden.enemies.find(e => e.id === 'pocketwarden')!
-  it('is a Boss with Grit 105, 2d8 + 2 damage and Inside Out at half Grit', () => {
-    expect(hollis).toMatchObject({ tier: 'boss', grit: 105, defense: 14, attackDc: 13, willDc: 13, damage: '2d8 + 2' })
+  it('is a Boss with Grit 220, 3d8 damage and Inside Out at half Grit', () => {
+    expect(hollis).toMatchObject({ tier: 'boss', grit: 220, defense: 14, attackDc: 13, willDc: 13, damage: '3d8' })
     const half = Math.floor(hollis.grit * core.boss.phaseAtGritFraction)
     expect(hollis.traits.some(t => t.startsWith('Inside Out') && t.includes(`(${half})`))).toBe(true)
   })

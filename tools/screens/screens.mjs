@@ -307,6 +307,10 @@ export function screens(ids) {
       add(`game-foe-${field}`, 'game', s[field], `/games/${s[field]}`, BOTH, { click: ['Table'] })
       add(`game-foe-${field}-phone`, 'game', s[field], `/games/${s[field]}`, BOTH, { view: PHONE, click: ['Table'] })
     }
+    // A hit on that foe before anyone knows, as its card in the chat (VTTER-371), and what the GM can do to it at any time.
+    add('game-foe-kept-chat', 'game', s.kept, `/games/${s.kept}`, BOTH, { click: ['Chat'] })
+    add('game-foe-kept-phone-chat', 'game', s.kept, `/games/${s.kept}`, ['player'], { view: PHONE, click: ['Chat'] })
+    add('game-foe-kept', 'game', s.kept, `/games/${s.kept}`, ['gm'], { click: ['GM', 'Fight'] })
     add('game-foe-secret-by-hand', 'game', s.secret, `/games/${s.secret}`, ['gm'], { click: ['GM', 'Fight', BY_HAND] })
     // A wall that stands on the map (VTTER-372), and the list of tokens that says what it is.
     add('game-turn-standing', 'game', s.standing, `/games/${s.standing}`, ['gm', 'player'], { click: [TOKENS] })

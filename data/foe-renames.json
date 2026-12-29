@@ -166,8 +166,8 @@
     "The Hollow Queen": {
       "name": "Queen of the Upside Lake",
       "lines": {
-        "Boss turns. After each hero's turn, the Hollow Queen makes one attack or moves.": "Boss turns. After each hero's turn, the Queen makes one attack or moves.",
-        "Drowned Court. Below 30 Grit, the room floods knee-deep. Moving costs double.": "Upside Court. Below 30 Grit, the lake pours up into the room knee-deep. Moving costs double.",
+        "Boss turns. After each hero's turn, the Hollow Queen makes one attack or moves.": "Boss turns. She draws her hand plus 1 card for every two heroes, rounded up. On each card she can Move and attack once.",
+        "Drowned Court. Below 30 Grit, the room floods knee-deep. Moving costs double.": "Upside Court. At half Grit, the lake pours up into the room knee-deep. Moving costs double.",
         "(2) Raise the Drowned. Summon 4 Bone Pilgrims.": "(red) Raise the Drowned. Summon 4 Afterwalkers."
       }
     },
@@ -297,8 +297,8 @@
     "The Ash Sovereign": {
       "name": "The Unraveler",
       "lines": {
-        "Boss turns. After each hero's turn, the Ash Sovereign makes one attack or moves.": "Boss turns. After each hero's turn, the Unraveler makes one attack or moves.",
-        "Phases. At 60 and 30 Grit the throne room changes: first falling embers (2 damage a round in Reach), then darkness (all Tests Peril beyond Reach).": "Phases. At 60 and 30 Grit it unpicks the room: first gravity (everything in Reach is flung about, 2 damage a round), then light (all Tests Peril beyond Reach).",
+        "Boss turns. After each hero's turn, the Ash Sovereign makes one attack or moves.": "Boss turns. It draws its hand plus 1 card for every two heroes, rounded up. On each card it can Move and attack once.",
+        "Phases. At 60 and 30 Grit the throne room changes: first falling embers (2 damage a round in Reach), then darkness (all Tests Peril beyond Reach).": "Phases. At two thirds and at one third of its Grit it unpicks the room: first gravity (everything in Reach is flung about, 2 damage a round), then light (all Tests Peril beyond Reach).",
         "(1) Call the Court. Summon 4 Pale Reavers.": "(white) Call the Court. Summon 4 Will-Readers.",
         "(2) Final Ember. Every hero dodges vs DC 16 or takes 14 fire damage (half on a success at a cost).": "(red) Final Rule. Every hero dodges vs DC 16 or takes 14 damage (half on a success at a cost)."
       }
@@ -306,7 +306,7 @@
     "Throne Revenant": {
       "name": "The Sore Loser",
       "lines": {
-        "Boss turns. After each hero's turn, the Revenant makes one attack or moves.": "Boss turns. After each hero's turn, the Sore Loser makes one attack or moves.",
+        "Boss turns. After each hero's turn, the Revenant makes one attack or moves.": "Boss turns. He draws his hand plus 1 card for every two heroes, rounded up. On each card he can Move and attack once.",
         "Undying. At 0 Grit it rises once with 30 Grit, unless a hero spends an Action on the Ember Seal (Spirit Test DC 16).": "Rematch. At 0 Grit it rises once with 30 Grit, unless a hero spends an Action on the Flamekeepers' seal (Spirit Test DC 16).",
         "(1) Command. One hero rolls Will vs Will DC 16 or attacks an ally.": "(white) Royal Command. One hero rolls Will vs Will DC 16 or attacks an ally."
       }

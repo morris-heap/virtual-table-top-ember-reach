@@ -10,7 +10,7 @@ import tokens from '../../../../data/gamesets/emberreach/tokens.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
 import creation from '../../../../data/creation.json'
 import pregens from '../../../../data/pregens.json'
-import published from '../../../../data/gamesets/emberreach/versions/0.35.48.json'
+import published from '../../../../data/gamesets/emberreach/versions/0.35.49.json'
 import bestiary from '../../../../data/bestiary.json'
 import { act, newBattle, offers, read, setCondition, setValue } from './battle.ts'
 import { publishVersion } from '../../../../tools/importer/src/gameset/publish.ts'
@@ -151,7 +151,7 @@ describe('the numbers come from the GameSet\'s files', () => {
   it('has the Pocketwarden as the bestiary does', () => {
     const boss = bestiary.enemies.find((e) => e.id === 'pocketwarden')!
     const row = draft.tables.foe.rows.pocketwarden
-    expect([row.defense, row.grit, row.attackDc, row.willDc, `${row.damageDice} + ${row.damageBonus}`])
+    expect([row.defense, row.grit, row.attackDc, row.willDc, row.damageBonus ? `${row.damageDice} + ${row.damageBonus}` : row.damageDice])
       .toEqual([boss.defense, boss.grit, boss.attackDc, boss.willDc, boss.damage])
   })
 })
@@ -258,12 +258,11 @@ describe('a turn (§6.2)', () => {
     expect(rolls(take(stunned, 'foe', 'foe-attack', { target: 'hero', rng: faces([14, 20], [1, 4]) })).map((r) => r.dice)).toEqual([[14], [1]])
   })
 
-  it('gives the Boss two attacks on each turn', () => {
+  it('gives the Boss one attack on each turn', () => {
     const state = emit(fight('foe', { foeRow: 'pocketwarden' }), 'start-of-turn', 'foe')
-    expect(value(state, 'foe', 'actions')).toBe(2)
+    expect(value(state, 'foe', 'actions')).toBe(1)
     const once = take(state, 'foe', 'foe-attack', { target: 'hero', rng: faces([20, 20]) })
-    const twice = take(once, 'foe', 'foe-attack', { target: 'hero', rng: faces([20, 20]) })
-    expect(offered(twice, 'foe')).not.toContain('foe-attack')
+    expect(offered(once, 'foe')).not.toContain('foe-attack')
   })
 
   it('burns an Aflame character as their turn starts, until put out', () => {
@@ -741,24 +740,26 @@ describe('Supply and rests (§8.1, §8.2)', () => {
 
 describe('the Pocketwarden (GM guide §3 and §5)', () => {
   /** `known` is whether the GM has shown his counter; null is a stat block with none written down. */
-  const boss = (grit = 105, hero: Record<string, Value> = {}, known: boolean | null = true) => fight('hero', {
+  const row = draft.tables.foe.rows.pocketwarden
+  const boss = (grit = row.grit, hero: Record<string, Value> = {}, known: boolean | null = true) => fight('hero', {
     hero: { might: 3, athletics: 2, ...hero }, foe: { grit, ...(known === null ? {} : { counter: 'Upend him', counterKnown: known }) }, foeRow: 'pocketwarden',
   })
+  const half = row.maxGrit / 2
 
   it('turns Inside Out at half Grit, once', () => {
-    const state = take(boss(55), 'hero', 'attack', { target: 'foe', rng: faces([14, 20], [2, 8]) })
-    expect([value(state, 'foe', 'phase'), value(state, 'foe', 'grit')]).toEqual([2, 50])
+    const state = take(boss(half + 2), 'hero', 'attack', { target: 'foe', rng: faces([14, 20], [2, 8]) })
+    expect([value(state, 'foe', 'phase'), value(state, 'foe', 'grit')]).toEqual([2, half])
     expect(state.log.filter((l) => l.kind === 'note' && l.entity === 'foe')).toHaveLength(1)
   })
 
-  it('shows a big attack, which lands on his next turn for 3d8 + 2', () => {
-    let state = emit(boss(52, { grit: 40, maxGrit: 40 }), 'changed:grit', 'foe')
+  it('shows a big attack, which lands on his next turn for 4d8', () => {
+    let state = emit(boss(half, { grit: 40, maxGrit: 40 }), 'changed:grit', 'foe')
     state.turn.active = 'foe'
     state = take(state, 'foe', 'show-big-attack', { target: 'hero' })
     expect(offered(state, 'foe')).not.toContain('land-big-attack')
     state = emit(state, 'start-of-turn', 'foe')
-    state = take(state, 'foe', 'land-big-attack', { target: 'hero', rng: faces([2, 20], [5, 8], [5, 8], [5, 8]) })
-    expect([value(state, 'hero', 'grit'), has(state, 'hero', 'marked'), value(state, 'foe', 'actions')]).toEqual([23, false, 2])
+    state = take(state, 'foe', 'land-big-attack', { target: 'hero', rng: faces([2, 20], [5, 8], [5, 8], [5, 8], [5, 8]) })
+    expect([value(state, 'hero', 'grit'), has(state, 'hero', 'marked'), value(state, 'foe', 'actions')]).toEqual([20, false, 1])
   })
 
   it('is upended and shaken, and everything falls out', () => {
@@ -766,11 +767,11 @@ describe('the Pocketwarden (GM guide §3 and §5)', () => {
     expect(has(state, 'foe', 'prone')).toBe(true)
     state.turn.active = 'ally'
     state = take(state, 'ally', 'shake', { target: 'foe' })
-    expect([state.game.heartOut, has(state, 'foe', 'emptied')]).toEqual([true, true])
+    expect([state.game.heartOut, has(state, 'foe', 'emptied'), value(state, 'foe', 'tough')]).toEqual([true, true, false])
   })
 
   it('is not upended while his counter is unknown, and is once the GM shows it', () => {
-    const state = boss(105, { }, false)
+    const state = boss(undefined, {}, false)
     expect(offered(state, 'hero')).not.toContain('upend')
     state.turn.active = 'foe'
     const shown = take(state, 'foe', 'show-counter')
@@ -778,11 +779,11 @@ describe('the Pocketwarden (GM guide §3 and §5)', () => {
     expect(offered(shown, 'hero')).toContain('upend')
     expect(offered(shown, 'foe')).not.toContain('show-counter')
     // A fight begun before counters were written down has nothing to show, so it goes on as it did.
-    expect(offered(boss(105, {}, null), 'hero')).toContain('upend')
+    expect(offered(boss(undefined, {}, null), 'hero')).toContain('upend')
   })
 
   it('needs DC 16 to knock down once Inside Out', () => {
-    const state = take(emit(boss(50), 'changed:grit', 'foe'), 'hero', 'upend', { target: 'foe', rng: faces([10, 20]) })
+    const state = take(emit(boss(half), 'changed:grit', 'foe'), 'hero', 'upend', { target: 'foe', rng: faces([10, 20]) })
     // 10 + 5 against 16: a Success at a cost still lands it.
     expect([rolls(state)[0]!.against, value(state, 'hero', 'degree')]).toEqual([16, 'cost'])
   })
@@ -854,7 +855,7 @@ describe('chips on a dodge, and the villain\'s Mythic chip (§6.7)', () => {
     const state = setValue(engine, fight('hero', { foe: { grit: 3 }, foeRow: 'pocketwarden' }), openSpace, null, 'gmMythic', 1, faces()).state
     const rng = () => faces([15, 20], [8, 8])
     const risen = take(state, 'hero', 'attack', { target: 'foe', rng: rng(), answers: ['rise'] })
-    expect([of(risen, 'foe').inPlay, value(risen, 'foe', 'grit'), risen.game.gmMythic]).toEqual([true, 52, 0])
+    expect([of(risen, 'foe').inPlay, value(risen, 'foe', 'grit'), risen.game.gmMythic]).toEqual([true, Math.floor(draft.tables.foe.rows.pocketwarden.maxGrit / 2), 0])
     expect(of(take(state, 'hero', 'attack', { target: 'foe', rng: rng(), answers: ['fall'] }), 'foe').inPlay).toBe(false)
   })
 

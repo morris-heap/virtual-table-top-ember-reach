@@ -88,6 +88,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-29 | [Sturdier Bosses (VTTER-371)](decisions/2026-12-29-sturdier-bosses.md) | Core rules v0.50. A Boss takes half damage until its counter is used; only an all in gets past that. One attack a turn; Grit is set per hero. |
 | 12-29 | [Chips drawn blind and used by colour (VTTER-369)](decisions/2026-12-29-chips-by-colour.md) | Core rules v0.49. Every chip is drawn blind, none for a Wound. Colour says what it does, never a price in points. One chip a roll. Heat is how many chips the players hold. |
 | 12-28 | [Earning a foe's counter (VTTER-370)](decisions/2026-12-28-earning-a-counter.md) | Core rules v0.48. 3 party clues, earned by Study, the story or the fight, never by a chip. A counter and its clues are the GM's alone until shown. The word is counter, for foes and Sparks. |
 | 12-28 | [Walls that stay on the map (VTTER-372)](decisions/2026-12-28-walls-that-stay.md) | Core rules v0.47. A wall is a row of hexes that lasts some rounds or the scene; everyone sees it. It holds back moves only, and never refuses the GM. It isn't in the saved map. |
@@ -176,7 +177,7 @@ Emberreach rules above apply to Emberreach only.
 | 12-15 | [How doors are drawn (VTTER-208)](decisions/2026-12-15-door-look.md) | A door is a light panel above the walls, a double door two panels, a locked door has a keyhole. Looks only. |
 | 12-15 | [Map editor refinements (VTTER-207)](decisions/2026-12-15-map-editor-refinements.md) | A shut door blocks movement. Locks, linked portals, hazards, patrol Routes and stat-less Wildlife. Variants are looks only. |
 | 12-15 | [Every foe acts once a round; a cheaper Hard budget (VTTER-202)](decisions/2026-12-15-foe-groups-act-once.md) | Every foe acts exactly once a round; a group's extra cards buy bonus attacks. A Hard encounter costs budget × 1.25. |
-| 12-15 | [The Pocketwarden's numbers and *Inside Out* (VTTER-202)](decisions/2026-12-15-pocketwarden-inside-out.md) | Grit 105, 2d8 + 2 damage. Phase 2 *Inside Out* at half Grit, with a shown big attack once a round. |
+| 12-15 | [The Pocketwarden's numbers and *Inside Out* (VTTER-202)](decisions/2026-12-15-pocketwarden-inside-out.md) | Phase 2 *Inside Out* at half Grit, with a shown big attack once a round. *Grit, damage and attacks amended 12-29 (VTTER-371).* |
 | 12-14 | [The Ember deck sets turns (VTTER-204)](decisions/2026-12-14-ember-deck-turns.md) | Cards replace initiative: draw 1 to 3, one card is one whole turn at its rank, and one sleeved card can interrupt. |
 | 12-14 | [Face-card combos (VTTER-204)](decisions/2026-12-14-face-card-combos.md) | Two characters holding the same J, Q, K or A play one combo turn, each card adding its suit's effect. Foes combo only with a listed trait. |
 | 12-14 | [Chips are Heat (VTTER-204)](decisions/2026-12-14-chips-are-heat.md) | Personal chips, cap 5 + level, that carry over. Dread gambles and All in. *Bets, worth and let it ride replaced 12-29.* |

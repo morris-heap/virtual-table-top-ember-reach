@@ -1,4 +1,4 @@
-# Emberreach — GM Guide (v0.19)
+# Emberreach — GM Guide (v0.20)
 
 ## 1. The GM's job
 
@@ -53,7 +53,7 @@ each DC as a bonus of DC − 10, and it acts on one of that hero's cards each ro
 | **Minion** | 1 hit | Act in groups of 3–6 as a single **swarm** that draws 1 card and makes one attack per round |
 | **Standard** | 8–20 | One attack per turn. All identical foes are one group with one hand; each foe takes one turn a round, and each card after the first gives the group one bonus attack (core rules §6.1) |
 | **Elite** | 25–45 | Two attacks per turn, or one attack plus a Dread ability. A lone Elite is a group of one: one turn a round, plus a bonus attack for each extra card |
-| **Boss** | 60+ | Draws its hand plus 1 card for every two heroes, rounded up, with no 3-card limit (core rules §6.1); a blue Dread chip adds a turn at the end of the round (core rules §6.8). New phase at half Grit, at once and without using a turn |
+| **Boss** | 55 per hero at levels 1–2, 80 per hero from level 3 | One attack per turn, and Tough (§2.3). Draws its hand plus 1 card for every two heroes, rounded up, with no 3-card limit (core rules §6.1); a blue Dread chip adds a turn at the end of the round (core rules §6.8). New phase at half Grit, at once and without using a turn |
 
 **Attributes.** A foe's highest Attribute depends on its tier: **Minion +1, Standard +2, Elite +3, Boss +4**. Its
 lowest is −1. An NPC uses the Standard cap. A foe or NPC with none listed uses 0. **Wits matters most:** a group's hand
@@ -106,11 +106,35 @@ a Success at a cost *(provisional)*.
 - **Turns.** A Boss draws its hand, plus **1 card for every two heroes** (round up). It ignores the 3-card limit and
   takes a full turn on every card. Spend a **blue Dread chip** to give it one more turn at the end of the round (core rules §6.1,
   §6.8).
+- **One attack a turn.** On each turn a Boss can Move and attack **once**. It gets its many attacks from its many cards.
+- **Tough.** A Boss takes **half damage** (round down) from everything until a hero **uses its counter**. Knowing the
+  counter isn't enough. From then on it takes **full damage for the rest of the fight**.
+  - Before that, only an **all in** or a **crew all in** deals full damage. A critical is halved like any other hit.
+  - **Tell the table the first time** you halve their damage: "It hardly seems to feel that." It's their hint that there is
+    something to find.
+  - A Boss with no counter written takes full damage from the start, so write one.
 - **Phases.** At **half Grit** the Boss enters a new phase: it transforms, changes the battlefield, or reveals its Spark.
   The change happens **at once** and uses no turn. It gains no Grit unless its block says so, and it changes phase
   **once** unless its block lists more.
 - **Telegraph the new phase.** Give the table something it can see coming and plan around, such as an attack shown a
   turn early, a rising tide, or a door about to close.
+
+**A Boss's numbers.** Aim for a fight of **4 to 5 rounds**. Multiply the Grit by the number of heroes. Take the
+DCs from §2.2, and at low levels add a point or two to the Defense there:
+
+| Party level | Grit per hero | For 4 heroes | Damage of one attack |
+|---|---|---|---|
+| 1–2 | 55 | 220 | 3d8 |
+| 3–5 | 80 | 320 | 3d8 + 2 |
+| 6–10 | 80 | 320 | 3d8 + 3, or 3d8 + 4 |
+
+- **Another party size.** The Bosses written in this guide and in the app are for **4 heroes**. For 3 or 5, use the Grit per
+  hero. In a fight in the app, *Size for one more character* and *Size for one fewer* do it, until the Boss is hurt.
+  Leave the damage alone: a smaller party already faces fewer cards. Allies don't count.
+- **A big attack,** shown a turn early, does one die more (**4d8**).
+
+*(Design note: from the [combat simulator](../tools/combat-sim/results/2026-12-29-sturdier-bosses.md). The Pocketwarden's row
+is tested in full. From level 3 the heroes are estimates, and levels 6–8 are filled in between them.)*
 
 **Counters.** Every Boss and rival has a **counter**: one thing the heroes can do that changes the fight. Any other foe has one only if
 its block says so. Heroes earn it (core rules §6.2). No chip reveals it.
@@ -123,9 +147,10 @@ its block says so. Heroes earn it (core rules §6.2). No chip reveals it.
   nothing, and 2.5 with one clue in hand. Put one or two in the scenes that lead there.
 - **Give 1 clue for free** the first time the foe changes phase, and 1 if someone hits the counter by luck.
 - **Let a good guess work.** Clues inform the players and never unlock anything.
-- **Make it matter.** A counter lasts until the end of the foe's next turn unless its block says otherwise.
+- **Make it matter.** What a counter does lasts until the end of the foe's next turn unless its block says otherwise. Using
+  it on a Boss also stops the Boss being **Tough**, and that lasts for the rest of the fight.
 
-The starter adventure's Boss has his in his block (§3). These are the bestiary's other Bosses:
+The starter adventure's Boss has his in his block (§3). These are the bestiary's other Bosses. Each has 320 Grit, for 4 heroes:
 
 | Boss | Study with | Clues | Counter | Until the end of its next turn |
 |---|---|---|---|---|
@@ -215,25 +240,27 @@ Defense 14 · Grit 40 · Attack DC 14, 2d6 + 1 sting + 1d4 + 2 · Moves 2, flies
 
 ### The Pocketwarden (Boss, level 1–2 party; a Flamekeeper and Ember-bearer with a broken Oath)
 
-Defense 14 · Grit 105 · Attack DC 13, 2d8 + 2 damage · Will DC 13 · Moves 2\
+Defense 14 · Grit 220 · Attack DC 13, 3d8 damage · Will DC 13 · Moves 2\
 *Attributes:* Might +3 · Grace +1 · Wits +2 · Lore +1 · Spirit +4 · Presence +3\
 *Spark:* **Bottomless** (Oddmark). His pockets have no bottom. This Spark is his alone, not one a hero can pick.
 *Traits:*
 - **Not Soulless.** He is alive, only chaos-addled.
-- **Two attacks.** On each of his turns (each card) he can Move and attack **twice**, including a turn bought with Dread. His
+- **For 4 heroes.** Give him 165 Grit against 3 and 275 against 5 (§2.3).
+- **Tough.** He takes half damage until a hero upends and shakes him (§2.3).
+- **One attack.** On each of his turns (each card) he can Move and attack **once**, including a turn bought with Dread. His
   attacks are whatever he pulls out (roll a d6, or pick): **1** an anchor, **2** a rowboat, **3** a very angry goose,
   **4** a church bell, **5** a chimney pot, **6** forty spoons.
-- **Phase 2: Inside Out.** At half Grit (52) he turns his pockets inside out, at once and without using a turn. He
+- **Phase 2: Inside Out.** At half Grit (110) he turns his pockets inside out, at once and without using a turn. He
   gains no Grit.
   - Every zone becomes **Difficult** terrain.
   - **Once a round** he shows a **big attack** face up, aimed at one hero (pull out the biggest thing in the cavern).
-    It lands on his **next turn**, on top of his two attacks: **3d8 + 2** damage. The heroes see it coming: they can
+    It lands on his **next turn**, on top of his attack: **4d8** damage. The heroes see it coming: they can
     dodge it, Bulwark it, or interrupt with a sleeved card that outranks his.
   - Knocking him Prone takes **Athletics DC 16**.
   - Oswin's redemption Test (§5, Scene 5) gets a **Plunder**.
 - **Counter: upend him.** Knock him Prone (any hero can try: an Action, Athletics DC 14, or DC 16 Inside Out), then a
   hero in Reach spends an Action to shake him, with no Test. The island's heart and any pocketed hero fall out, and he
-  can't pocket anything until the end of his next turn.
+  can't pocket anything until the end of his next turn. He isn't Tough any more, for the rest of the fight.
   - **Study with** Insight or Notice (DC 16).
   - **Clues:** things slip out of his coat whenever he stumbles · he never bends down, not even for something he wants · he holds his
     coat shut when he is jostled.
@@ -339,10 +366,11 @@ hailstone, Null pockets something from the Pocketwarden. A Spark moment needs no
   there dodges vs DC 12 or takes 2d6. In Hollis's zone, he pockets it and throws it next.
 - **The heart** can't be touched until he's shaken. Then a hero in Reach of it can spend their Action on a **Spirit
   Test (DC 14)**: each success deals 10 radiant damage to Hollis, and the Tether gives a Plunder. Hollis can give up
-  one attack to pocket it again.
+  his attack to pocket it again.
 - **Redemption:** once the heart is out and Oswin is in Reach of Hollis, a hero can spend an Action on a **DC 14
   Presence Test** to make Hollis recognize him (with a Plunder once he is *Inside Out*). On a success the fight ends,
   his Oath is reignited (core rules §8.3) and he is the shrine's guardian again.
+- **Tough:** he takes half damage until they upend and shake him (§2.3, §3). Say so on the first hit.
 - **Inside Out** (half Grit): every zone turns Difficult, and once a round he shows a big attack a turn before it lands
   (§3). Give the table time to plan around it.
 - **A Clash** puts all of his cards on one hero and shuts everyone else out, so warn the player first.

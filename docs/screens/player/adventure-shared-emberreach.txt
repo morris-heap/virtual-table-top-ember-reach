@@ -93,7 +93,7 @@
           - listitem: "Trait: Ringing Shell. Takes double damage from Shatter and other thunder effects."
       - listitem:
         - text: The Pocketwarden Boss
-        - paragraph: "Defense 14 · Grit 105 · Attack DC 13 · Damage 2d8 + 2 · Will DC 13 · Moves 2 · Counter Upend him: knock him Prone, then someone in Reach shakes him. The heart and anyone he pocketed fall out, and he can't pocket anything until the end of his next turn. · Studied with Insight or Notice"
+        - paragraph: "Defense 14 · Grit 220 · Attack DC 13 · Damage 3d8 · Will DC 13 · Moves 2 · Counter Upend him: knock him Prone, then someone in Reach shakes him. The heart and anyone he pocketed fall out, and he can't pocket anything until the end of his next turn. He isn't Tough any more, for the rest of the fight. · Studied with Insight or Notice"
         - paragraph: "Attributes: Might +3 · Grace +1 · Wits +2 · Lore +1 · Spirit +4 · Presence +3"
         - list:
           - listitem: "Clue: Things slip out of his coat whenever he stumbles."
@@ -102,12 +102,12 @@
         - list:
           - listitem: "Trait: Ember-bearer with a broken Oath. Not Soulless."
           - listitem: "Trait: He draws his hand plus 1 card for every two heroes, rounded up, and every card is a full turn."
-          - listitem: "Trait: Two attacks. On each of his turns he can Move and attack twice."
-          - listitem: "Trait: Inside Out. At half Grit (52) every zone becomes Difficult, and once a round he shows a big attack that lands on his next turn, on top of his two attacks: 3d8 + 2 damage."
+          - listitem: "Trait: One attack. On each of his turns he can Move and attack once."
+          - listitem: "Trait: Tough. He takes half damage until a hero shakes him, then full damage for the rest of the fight. Only an all in gets past it. 220 Grit is for 4 heroes: 55 for each."
+          - listitem: "Trait: Inside Out. At half Grit (110) every zone becomes Difficult, and once a round he shows a big attack that lands on his next turn, on top of his attack: 4d8 damage."
           - listitem: "Trait: Clash. A hero who holds a Grudge against him can call one."
           - listitem: "Trait: Knock him Prone. Any hero can try with an Action: Athletics, DC 14 (DC 16 Inside Out)."
           - listitem: "Trait: Shake him. Before he stands, a hero in Reach spends an Action. No Test."
-          - listitem: "Trait: He can't pocket anything until the end of his next turn."
           - listitem: "Trait: Climb out: an Athletics or Grace Test, DC 13."
           - listitem: "Trait: Rummage: a Wits Test, DC 12."
         - list:
