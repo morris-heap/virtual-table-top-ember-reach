@@ -34,6 +34,9 @@ const { GameSettings, PlayView } = await import('./GamePage.tsx')
 const log = vi.mocked(gamesApi.log)
 
 /** Which media queries match: an upright phone, a phone on its side, or neither. */
+// jsdom draws no modal dialogs.
+HTMLDialogElement.prototype.showModal = function () { this.open = true }
+HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event('close')) }
 let matching: string[] = []
 const listeners = new Set<() => void>()
 const resize = (...queries: string[]) => act(() => { matching = queries; listeners.forEach(f => f()) })
@@ -167,12 +170,40 @@ describe('who gets what', () => {
   })
 })
 
+describe('the People button on the stage (VTTER-373)', () => {
+  const button = () => within(screen.getByRole('region', { name: 'Stage' })).getByRole('button', { name: 'People' })
+
+  it.each([['a map', { map: true, rev: 1 }], ['nothing', { map: false, rev: 0 }]])('is there for everyone with %s on the stage', async (_, stage) => {
+    for (const role of ['player', 'gm'] as const) {
+      await open(game(role), live({ stage }))
+      expect(button()).toBeVisible()
+      cleanup()
+    }
+  })
+
+  it.each([[[]], [[PHONE]], [[SHORT]]])('leaves the open panel and what is typed in it alone (%s)', async queries => {
+    matching = queries
+    await open(game('player'), live())
+    fireEvent.click(tab('Chat'))
+    const box = within(panel('Chat')!).getByRole('textbox')
+    fireEvent.change(box, { target: { value: 'half a thought' } })
+    fireEvent.click(button())
+    const list = screen.getByRole('dialog', { name: 'People' })
+    expect(list).toHaveTextContent('Bryn')
+    fireEvent.keyDown(list, { key: 'Escape' })
+    fireEvent.click(within(list).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog', { name: 'People' })).toBeNull()
+    expect(panel('Chat')).toBeVisible()
+    expect(box).toHaveValue('half a thought')
+  })
+})
+
 describe('a computer: one panel, with its tabs over it (VTTER-344)', () => {
   const isOn = (name: string) => tab(name).getAttribute('aria-pressed') === 'true'
 
   it('starts on the sheet and shows only the panel whose tab is on, which pressing again never closes', async () => {
     await open(game('gm'), live())
-    const names = ['Sheet', 'Dice', 'Chat', 'Table', 'People', 'GM']
+    const names = ['Sheet', 'Dice', 'Chat', 'Table', 'GM']
     expect(within(screen.getByRole('group', { name: 'Panels' })).getAllByRole('button').map(b => b.textContent)).toEqual(names)
     expect(panel('Sheet')).toBeVisible()
     for (const name of [...names, 'GM']) {
@@ -482,7 +513,7 @@ describe('a made-up GameSet with no cards, tokens or fights', () => {
       const plain = live({ gameSet: 'plainset', fight: undefined, characters: [{ characterId: 'c1', canEdit: true, max: {}, state: { hull: 2 } }] })
       const { container } = await open(game('player', 'plainset'), plain)
       expect(container.querySelector('.ts-top, .ts-own')).toBeNull()
-      expect(within(screen.getByRole('group', { name: 'Panels' })).getAllByRole('button').map(b => b.textContent)).toEqual(['Sheet', 'Chat', 'Table', 'People'])
+      expect(within(screen.getByRole('group', { name: 'Panels' })).getAllByRole('button').map(b => b.textContent)).toEqual(['Sheet', 'Chat', 'Table'])
       expect(screen.queryByRole('group', { name: 'Your dice' }) ?? screen.queryByRole('button', { name: 'Open your dice' })).toBeNull()
       if (queries[0] === PHONE) fireEvent.click(tab('Sheet'))
       expect(screen.getByLabelText('Ash Hull 2')).toBeVisible()

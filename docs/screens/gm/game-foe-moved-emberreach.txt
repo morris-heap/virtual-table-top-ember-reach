@@ -58,6 +58,7 @@
     - status
     - button "End combat"
     - button "Call a check"
+    - button "People"
     - button "Others"
     - button "Players' view"
   - group "Panels":
@@ -65,7 +66,6 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - group "Sheet":
     - region "Bram Ashguard's sheet":

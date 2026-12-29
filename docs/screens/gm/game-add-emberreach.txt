@@ -73,12 +73,12 @@
               - text: Grubbin 3 Not shown yet
       - group: Add foes who aren't here yet
     - status
+    - button "People"
   - group "Panels":
     - button "Sheet" [pressed]
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - group "Sheet":
     - region "Bram Ashguard's sheet":

@@ -74,12 +74,12 @@
       - button "Cancel"
       - group: Pick from a list
     - status
+    - button "People"
   - group "Panels":
     - button "Sheet" [pressed]
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - group "Sheet":
     - region "Bram Ashguard's sheet":

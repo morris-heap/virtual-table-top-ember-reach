@@ -16,13 +16,13 @@
     - status
     - button "Start combat"
     - button "Call a check"
+    - button "People"
     - button "Players' view"
   - group "Panels":
     - button "Sheet"
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM" [expanded]
   - group "GM":
     - button "Close panel": ×

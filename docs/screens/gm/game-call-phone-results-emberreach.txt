@@ -25,6 +25,7 @@
     - button "Start combat"
     - button "Choose who"
     - button "Call a check" [expanded]
+    - button "People"
     - button "Players' view"
     - dialog "Who has rolled":
       - heading "Who has rolled" [level=2]
@@ -43,7 +44,6 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - 'button "Heat 6 Dread: 2 white, 1 red, 1 blue"'
   - list "Who is at the table":

@@ -65,6 +65,7 @@
     - status
     - button "End combat"
     - button "Call a check"
+    - button "People"
     - button "Others"
     - button "Players' view"
   - group "Panels":
@@ -72,7 +73,6 @@
     - button "Dice"
     - button "Chat"
     - button "Table" [pressed]
-    - button "People"
     - button "GM"
   - group "Table":
     - region "Table":

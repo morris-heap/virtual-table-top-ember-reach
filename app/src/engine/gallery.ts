@@ -1,4 +1,4 @@
-// Everyone whose portrait a member may look at (VTTER-350), for the People tab: foes, characters and NPCs. Pure. It only sorts
+// Everyone whose portrait a member may look at (VTTER-350), for the People button on the stage: foes, characters and NPCs. Pure. It only sorts
 // what the API sent this member, so it can't show a player anyone the GM hasn't. It names no game.
 import type { Game, LiveView } from '../api/types.ts'
 import { characterNames } from './live.ts'

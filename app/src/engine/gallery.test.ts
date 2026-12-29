@@ -1,4 +1,4 @@
-// Who the People tab holds (VTTER-350).
+// Who the People button shows (VTTER-350).
 import { describe, expect, it } from 'vitest'
 import type { Game, LiveView } from '../api/types.ts'
 import { galleryOf } from './gallery.ts'

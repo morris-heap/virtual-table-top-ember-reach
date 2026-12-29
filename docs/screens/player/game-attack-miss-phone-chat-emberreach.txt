@@ -28,12 +28,12 @@
       - text: Foes on every side
     - button "Open your dice": Dice
     - status
+    - button "People"
   - group "Panels":
     - button "Sheet"
     - button "Dice"
     - button "Chat" [expanded]
     - button "Table"
-    - button "People"
   - group "Chat":
     - button "Close panel": ×
     - region "Table log":

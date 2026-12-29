@@ -181,10 +181,10 @@ describe('the GM panel', () => {
   it('is the GM’s alone: a fifth tab on a phone, and nothing at all for a player', async () => {
     matching = [PHONE]
     await open(game('player'), live())
-    expect(tabs().getAllByRole('button').map(b => b.textContent)).toEqual(['Sheet', 'Dice', 'Chat', 'Table', 'People'])
+    expect(tabs().getAllByRole('button').map(b => b.textContent)).toEqual(['Sheet', 'Dice', 'Chat', 'Table'])
     cleanup()
     await open(game('gm'), gmLive())
-    expect(tabs().getAllByRole('button').map(b => b.textContent)).toEqual(['Sheet', 'Dice', 'Chat', 'Table', 'People', 'GM'])
+    expect(tabs().getAllByRole('button').map(b => b.textContent)).toEqual(['Sheet', 'Dice', 'Chat', 'Table', 'GM'])
   })
 
   it('never shows a player anything of the GM’s, in any panel', async () => {

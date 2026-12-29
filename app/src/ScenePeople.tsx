@@ -1,6 +1,6 @@
 // Who is in the scene (VTTER-224): the NPCs the GM has shown, with their portraits. The GM sees everyone the scene lists and
 // shows or hides each one, and takes back anyone the players met earlier (VTTER-350); the API sends a player only those
-// shown, so nothing here filters them. A player finds those met earlier in the People tab.
+// shown, so nothing here filters them. A player finds those met earlier behind the People button on the stage.
 import { useId } from 'react'
 import type { LivePerson } from './api/types.ts'
 import CastFace from './CastFace.tsx'

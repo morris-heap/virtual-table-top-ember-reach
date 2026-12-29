@@ -38,18 +38,10 @@
     - status
     - button "End combat"
     - button "Call a check"
-    - button "Players' view"
-  - group "Panels":
-    - button "Sheet"
-    - button "Dice"
-    - button "Chat"
-    - button "Table"
-    - button "People" [expanded]
-    - button "GM"
-  - group "People":
-    - button "Close panel": ×
-    - region "People":
+    - button "People"
+    - dialog "People":
       - heading "People" [level=2]
+      - button "Close"
       - region "Foes":
         - heading "Foes" [level=3]
         - list:
@@ -68,3 +60,15 @@
           - listitem:
             - button "Maren"
             - text: Friendly
+    - button "Players' view"
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "GM"
+  - 'button "Heat 4 Dread: 1 white, 1 red Cards: A♣ Your move"'
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · Robin Hart":
+      - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'

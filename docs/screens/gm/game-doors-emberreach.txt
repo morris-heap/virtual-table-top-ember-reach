@@ -101,6 +101,7 @@
     - button "Start combat"
     - button "Choose who"
     - button "Call a check"
+    - button "People"
     - button "Others"
     - button "Players' view"
   - group "Panels":
@@ -108,7 +109,6 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - group "Sheet":
     - region "Bram Ashguard's sheet":

@@ -43,6 +43,7 @@
       - button "Clear"
       - button "Fold your dice away": ▾
     - status
+    - button "People"
     - button "Others"
     - group "The Game Master asks":
       - paragraph: Roll Notice (Wits + Notice)
@@ -58,7 +59,6 @@
     - button "Dice"
     - button "Chat" [pressed]
     - button "Table"
-    - button "People"
   - group "Chat":
     - region "Table log":
       - heading "Table log" [level=2]

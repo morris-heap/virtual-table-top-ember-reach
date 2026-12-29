@@ -36,12 +36,12 @@
       - group: Pick from a list
       - group: Add foes who aren't here yet
     - status
+    - button "People"
   - group "Panels":
     - button "Sheet"
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - 'button "Heat 4 Dread: 2 red Cards: 7♠ Your move"'
   - list "Who is at the table":

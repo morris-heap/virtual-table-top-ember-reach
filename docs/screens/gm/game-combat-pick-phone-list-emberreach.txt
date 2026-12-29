@@ -41,12 +41,12 @@
               - checkbox "Bloatmice 3"
               - text: Bloatmice 3 Not shown yet
     - status
+    - button "People"
   - group "Panels":
     - button "Sheet"
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - 'button "Heat 2 Dread: 2 red"'
   - list "Who is at the table":

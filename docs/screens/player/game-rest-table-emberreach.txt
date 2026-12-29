@@ -43,6 +43,7 @@
       - button "Clear"
       - button "Fold your dice away": ▾
     - status
+    - button "People"
     - button "Others"
     - group "A rest is on offer":
       - paragraph: Short rest
@@ -54,7 +55,6 @@
     - button "Dice"
     - button "Chat"
     - button "Table" [pressed]
-    - button "People"
   - group "Table":
     - region "Table":
       - heading "Table" [level=2]

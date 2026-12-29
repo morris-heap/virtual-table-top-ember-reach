@@ -1023,7 +1023,14 @@ button.play-row[aria-expanded="true"] { background: var(--accent-soft); }
 .cast-portrait .cs-portrait-actions { flex: 1 1 220px; }
 .cast-face.close-up { display: block; width: 100%; height: auto; max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px); border-radius: 10px; object-fit: contain; }
 span.cast-face.close-up { display: grid; width: min(100%, calc((100vh - 96px) * .75)); aspect-ratio: 3 / 4; margin: 0 auto; font-size: 5rem; }
-/* The People tab (VTTER-350): portraits to pick, and the one picked, whole and as big as there is room for. */
+/* The People button (VTTER-373): portraits to pick, over the table, and the one picked, whole and as big as there is room for. */
+.people-over { width: min(760px, calc(100vw - 16px)); max-width: none; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); margin: auto; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); overflow: clip; }
+.people-over[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.people-over::backdrop { background: rgba(0, 0, 0, .5); }
+.people-over-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--border); }
+.people-over-head h2 { margin: 0; }
+.people-over-head button { flex: none; min-height: 44px; }
+.people-over-in { display: grid; align-content: start; gap: 16px; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
 .gallery { display: grid; gap: 8px; }
 .gallery :is(h3, p) { margin: 0; }
 .gallery-pick { display: grid; justify-items: center; gap: 6px; max-width: 100%; padding: 4px; border: 0; border-radius: 10px; background: none; overflow-wrap: anywhere; }
@@ -1369,12 +1376,17 @@ main.table .account { flex-wrap: nowrap; }
 .stage-empty { position: absolute; inset: 0; display: grid; place-content: center; padding: 16px; text-align: center; }
 .stage-map, .stage .map-canvas { position: absolute; inset: 0; height: auto; min-height: 0; border-radius: 0; }
 .stage-map figcaption { position: absolute; top: 8px; left: 8px; padding: 4px 10px; border-radius: 999px; background: var(--panel); color: var(--muted); font-size: .85rem; pointer-events: none; }
-.stage-pick { position: absolute; z-index: 2; top: 8px; left: 8px; max-width: min(260px, calc(100% - 16px)); min-height: 44px; padding: 6px 10px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
-/* The GM's look at what players see (VTTER-233). */
+.stage-pick { position: absolute; z-index: 2; top: 8px; left: 8px; max-width: min(260px, calc(100% - 160px)); min-height: 44px; padding: 6px 10px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+/* The stage's own buttons: People for everyone (VTTER-373), and the GM's look at what players see (VTTER-233). */
 .stage-view { position: absolute; z-index: 2; top: 8px; right: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 10px; max-width: calc(100% - 16px); }
-.stage-view .account-btn { min-height: 44px; }
-.stage-view span { padding: 6px 12px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600; }
-.stage:has(.stage-view) .stage-pick { max-width: min(260px, calc(100% - 160px)); }
+.stage-view > .account-btn, .stage-start .account-btn { min-height: 44px; }
+.stage-people { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; }
+.stage-people b { font-weight: inherit; }
+:is(.ts-phone, .ts-side) .stage-people { padding: 0; }
+:is(.ts-phone, .ts-side) .stage-people b { display: none; }
+@media (max-width: 1400px) { .stage-view:has(.stage-start) .stage-people { padding: 0; } .stage-view:has(.stage-start) .stage-people b { display: none; } }
+@media (max-width: 900px) { .stage-view .stage-people { padding: 0; } .stage-people b { display: none; } }
+.stage-view > span { padding: 6px 12px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600; }
 /* How a fight ended (VTTER-360), clear of the dice above it and the tray below. */
 .fight-ended { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 16px); pointer-events: none; }
 .fight-ended .notice { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); pointer-events: auto; }
@@ -1454,19 +1466,24 @@ main.table .account { flex-wrap: nowrap; }
 .stage-call .check-form { padding-top: 0; }
 .stage-call .check-form > .form-actions { position: sticky; bottom: -12px; margin: 0 -14px -12px; padding: 8px 14px 12px; background: var(--panel); }
 /* The stage's own buttons beside the picker of its map: one under the other where there is no room for both. */
-.stage:has(.stage-view .primary) .stage-pick { max-width: min(260px, calc(100% - 310px)); }
-:is(.ts-phone, .ts-side) .stage-view:has(.primary) { max-width: 140px; }
-:is(.ts-phone, .ts-side) .stage:has(.stage-view .primary) .stage-pick { max-width: min(260px, calc(100% - 160px)); }
+.ts-wide .stage:has(.stage-view .primary) .stage-pick { max-width: min(220px, calc(100% - 164px)); }
+.ts-wide .stage-pick ~ .stage-view:has(.primary) { max-width: max(140px, calc(100% - 244px)); }
+.ts-phone .stage-view:has(.primary) { max-width: 184px; }
+.ts-phone .stage-view:has(> [role="status"]) { max-width: 240px; }
 /* The GM starts a fight from the stage (VTTER-352): one button, with who is in it beside it, and then the pick, while the map
    under it takes the taps. What starts it stays in sight over a long list. */
 .stage-start { display: flex; gap: 4px; }
 .stage-view .stage-who { width: 44px; padding: 0; }
-.stage-view .stage-who span { padding: 0; background: none; color: inherit; }
-:is(.ts-phone, .ts-side) .stage-view:has(.stage-who) { max-width: 184px; }
 /* On its side a phone has room for two rows and no more: a third is over the zoom buttons. */
-.ts-side .stage-view:has(.stage-start) { max-width: 270px; pointer-events: none; }
+.ts-side .stage-view:has(.primary) { max-width: 270px; pointer-events: none; }
+.ts-side .stage-people { order: -1; }
+/* With the dice tray open there, the zoom buttons reach the top right corner. Alone, People keeps out of it. */
+.ts-side .stage:not(:has(.stage-pick)) .stage-view:has(> .stage-people:only-child) { right: auto; left: 8px; }
+.ts-side .stage:not(:has(.stage-pick)):has(.stage-view > .stage-people:only-child) .stage-map figcaption { left: 60px; }
+.ts-side .stage-pick ~ .stage-view > .stage-people:only-child { margin-right: 102px; }
 .ts-side .stage-view > * { pointer-events: auto; }
-:is(.ts-phone, .ts-side) .stage:has(.stage-view .stage-who) .stage-pick { max-width: min(260px, calc(100% - 204px)); }
+.ts-phone .stage:has(.stage-view .stage-who) .stage-pick { max-width: min(260px, calc(100% - 204px)); }
+.ts-side .stage:has(.stage-view .stage-who) .stage-pick { max-width: min(260px, calc(100% - 256px)); }
 .stage-combat { position: absolute; z-index: 4; top: 60px; left: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: min(376px, calc(100% - 16px)); max-height: calc(100% - 68px - var(--tray, 0px)); overflow: auto; padding: 10px 14px; background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
 .stage-combat > :is(p, .field, fieldset, details[open]) { flex: 1 0 100%; min-width: 0; }
 .stage-combat p { margin: 0; }
@@ -1509,7 +1526,9 @@ main.table .account { flex-wrap: nowrap; }
 .check-result.tone-triumph, .check-result.tone-strong, .roll-card-result.tone-triumph, .roll-card-result.tone-strong, .roll-card-result.tone-success { border-color: var(--good); }
 .check-result.tone-cost, .roll-card-result.tone-cost { border-color: var(--warn); }
 .check-result.tone-failure, .check-result.tone-fumble, .roll-card-result.tone-failure, .roll-card-result.tone-fumble { border-color: var(--bad); }
-.stage-pick ~ .stage-roll { top: 60px; }
+:is(.stage-pick ~ .stage-roll, .ts-phone .stage-roll) { top: 60px; }
+/* Sideways there is no height to go under the People button, so a roll's card stays beside it. */
+.ts-side .stage-roll { max-width: calc(100% - 120px); }
 .stage-roll ul { list-style: none; margin: 0; padding: 4px 0; display: grid; gap: 6px; }
 .stage-roll li, .stage-roll-one { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .stage-roll-one { gap: 4px; }

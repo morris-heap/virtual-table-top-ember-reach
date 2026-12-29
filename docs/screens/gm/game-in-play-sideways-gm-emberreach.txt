@@ -38,6 +38,7 @@
     - status
     - button "End combat"
     - button "Call a check"
+    - button "People"
     - button "Players' view"
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
@@ -48,7 +49,6 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM" [expanded]
   - group "GM":
     - group "Go to":

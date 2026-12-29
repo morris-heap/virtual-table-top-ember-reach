@@ -16,10 +16,10 @@ describe('the layout', () => {
   })
 
   it('has a tab for each panel this member has, in one order (VTTER-344)', () => {
-    const player = { table: 1, gallery: 1, chat: 1, sheet: 1, dice: 1 }
-    expect(tabsOf({ ...player, gm: 1 }).map(t => t.id)).toEqual(['sheet', 'dice', 'chat', 'table', 'gallery', 'gm'])
-    expect(tabsOf({ ...player, gm: undefined }).map(t => t.id)).toEqual(['sheet', 'dice', 'chat', 'table', 'gallery'])
-    expect(tabsOf({ ...player, dice: undefined }).map(t => t.id)).toEqual(['sheet', 'chat', 'table', 'gallery'])
+    const player = { table: 1, chat: 1, sheet: 1, dice: 1 }
+    expect(tabsOf({ ...player, gm: 1 }).map(t => t.id)).toEqual(['sheet', 'dice', 'chat', 'table', 'gm'])
+    expect(tabsOf({ ...player, gm: undefined }).map(t => t.id)).toEqual(['sheet', 'dice', 'chat', 'table'])
+    expect(tabsOf({ ...player, dice: undefined }).map(t => t.id)).toEqual(['sheet', 'chat', 'table'])
   })
 
   it('starts on the sheet, and an upright phone with nothing over the stage', () => {

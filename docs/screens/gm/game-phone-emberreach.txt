@@ -17,13 +17,13 @@
     - 'img "The Emberreach logo: a flame inside a six-sided frame"'
     - button "Open your dice": Dice
     - status
+    - button "People"
     - button "Players' view"
   - group "Panels":
     - button "Sheet"
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - 'button "Heat 2 Dread: none"'
   - list "Who is at the table":

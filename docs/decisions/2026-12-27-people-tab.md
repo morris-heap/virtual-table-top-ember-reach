@@ -14,6 +14,8 @@
    everyone, shown or not, and sees who is hidden from players.
 6. **A new NPC or foe portrait is saved larger**, up to 1024 pixels high, within the same file size. Older ones open at the size they have.
 
+*Amended 2026-12-29 ([VTTER-373](2026-12-29-people-button.md)): a button on the stage opens the portraits, and there is no People tab.*
+
 **Why:** Cameron asked on 2026-12-24 for portraits players can look at whenever they want, and up close. A notice on the main screen when an NPC is
 revealed was in the ticket; Heath chose the tab alone for now, to be refined in later tickets.
 

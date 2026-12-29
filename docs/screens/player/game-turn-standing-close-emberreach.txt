@@ -49,13 +49,13 @@
       - button "Clear"
       - button "Fold your dice away": ▾
     - status
+    - button "People"
     - button "Others"
   - group "Panels":
     - button "Sheet" [pressed]
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
   - group "Sheet":
     - region "Vesh Quickcinder's sheet":
       - heading "Vesh Quickcinder" [level=2]

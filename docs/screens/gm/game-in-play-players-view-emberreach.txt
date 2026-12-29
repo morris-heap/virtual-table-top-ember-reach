@@ -47,6 +47,7 @@
       - text: The first map
     - status
     - status: You see what players see.
+    - button "People"
     - button "Others"
     - button "Back to your view"
   - group "Panels":
@@ -54,7 +55,6 @@
     - button "Dice"
     - button "Chat"
     - button "Table" [pressed]
-    - button "People"
     - button "GM"
   - group "Table":
     - region "Table":

@@ -70,12 +70,12 @@
               - text: Grubbin
               - 'spinbutton "How many: Grubbin"': "2"
     - status
+    - button "People"
   - group "Panels":
     - button "Sheet" [pressed]
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - group "Sheet":
     - region "Bram Ashguard's sheet":

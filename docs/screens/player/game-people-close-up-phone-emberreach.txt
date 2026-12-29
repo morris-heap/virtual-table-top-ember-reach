@@ -31,16 +31,10 @@
       - text: The first map
     - button "Open your dice": Dice
     - status
-  - group "Panels":
-    - button "Sheet"
-    - button "Dice"
-    - button "Chat"
-    - button "Table"
-    - button "People" [expanded]
-  - group "People":
-    - button "Close panel": ×
-    - region "People":
+    - button "People"
+    - dialog "People":
       - heading "People" [level=2]
+      - button "Close"
       - region "Foes":
         - heading "Foes" [level=3]
         - list:
@@ -58,6 +52,16 @@
         - list:
           - listitem:
             - button "Maren"
-      - dialog "Maren":
-        - heading "Maren" [level=2]
-        - button "Close"
+    - dialog "Maren":
+      - heading "Maren" [level=2]
+      - button "Close"
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+  - 'button "A card up your sleeve. Chips: 4 Heat 4 Dread: 1 white, 1 red Cards: 9♥, 8♠"'
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you: open the sheet"'

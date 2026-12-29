@@ -18,6 +18,7 @@
       - text: The first map
     - button "Open your dice": Dice
     - status
+    - button "People"
     - group "The Game Master asks":
       - paragraph: Roll Notice (Wits + Notice)
       - text: Before you roll
@@ -32,7 +33,6 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
   - 'button "Chips: 6 Heat 6 Dread: 2 white, 1 blue"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master

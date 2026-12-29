@@ -31,13 +31,13 @@
       - text: The first map
     - status
     - status: You see what players see.
+    - button "People"
     - button "Back to your view"
   - group "Panels":
     - button "Sheet"
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - 'button "Heat 4 Dread: 1 white, 1 red Cards: A♣ Your move"'
   - list "Who is at the table":
