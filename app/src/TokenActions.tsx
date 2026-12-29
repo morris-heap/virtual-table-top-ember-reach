@@ -1,6 +1,6 @@
 // The live table's token actions (VTTER-217): what a character does with what they hold, and what the GM does with the
-// pot. Every word comes from the GameSet's token rules (api/src/tokens.ts), so this names no game's. Dice are rolled at
-// the table: these buttons say what happened, and the API moves the tokens to match.
+// pot. Every word comes from the GameSet's token rules (api/src/tokens.ts), so this names no game's. All of them are the GM's,
+// to put right by hand what dice at the table did (VTTER-374): a player taps a token instead (TokenStacks.tsx).
 import { useState } from 'react'
 import { BET_RESULTS, gainId, GAMBLE_RESULTS, potPays, priceOf, spendPays, type TokenAction, type TokensDef } from '../../api/src/tokens.ts'
 import type { LiveCharacter, LiveView } from './api/types.ts'
@@ -185,7 +185,7 @@ export function PotActions({ def, live, names, busy, act }: {
           {held && <button type="button" disabled={busy || bagEmpty} onClick={() => act({ action: 'award' })}>{award.potLabel}</button>}
         </p>
       )}
-      {crew && hitter && (
+      {crew && hitter && !(crew.action && live.fight) && (
         <p>
           <select aria-label={`${crew.label}: who attacks`} value={hitter} onChange={e => setAttacker(e.target.value)}>
             {live.characters.map(c => <option key={c.characterId} value={c.characterId}>{nameOf(c.characterId)} attacks</option>)}

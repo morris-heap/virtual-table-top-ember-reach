@@ -2,7 +2,7 @@
 // run by the table engine on one character alone, from its sheet and live values, as a fight would run it. The GameSet's
 // adventure.json (`rests`, `rolls`) says which actions. Pure, with an injected RNG, and nothing here names any one game.
 import { act, newBattle, offers, resume } from './battle.ts'
-import { characterRow, type Fight, type FightRules, fightEngine, fightLive, type LiveShapes, type LiveValue } from './fight.ts'
+import { characterRow, type Fight, type FightRules, fightEngine, fightLive, type LiveShapes, type LiveValue, whyNot } from './fight.ts'
 import { RuleError } from './run.ts'
 import { openSpace } from './space.ts'
 import type { Answer, LogEntry, Question, Rng } from './types.ts'
@@ -22,6 +22,29 @@ export type AloneOutcome =
 
 const YOU = 'you'
 
+/** The most tries at an action to find what its questions lead to. */
+const WAYS_TRIED = 60
+
+/**
+ * The ways the action can go by what it asks (VTTER-374): each list of answers that ends differently, so nothing is asked where every
+ * answer comes to the same. The dice are held still while it looks. A number asked for is not looked into.
+ */
+export function waysAlone(rules: FightRules, c: AloneCharacter, action: string, shapes: LiveShapes): string[][] {
+  const ends = new Map<string, string[]>()
+  const next: string[][] = [[]]
+  for (let tried = 0; next.length && tried < WAYS_TRIED; tried++) {
+    const answers = next.shift()!
+    const out = actAlone(rules, c, { action }, shapes, () => 0.5, { answers, draws: [] })
+    if ('ask' in out) {
+      if (out.ask.kind === 'option') next.push(...out.ask.options.map((o) => [...answers, o]))
+      continue
+    }
+    const end = JSON.stringify(out.live)
+    if (!ends.has(end)) ends.set(end, answers)
+  }
+  return [...ends.values()]
+}
+
 /** A fight with nobody else in it. */
 function alone(rules: FightRules, c: AloneCharacter): Fight {
   const { table } = rules.def.characters
@@ -37,6 +60,9 @@ export function canAlone(rules: FightRules, c: AloneCharacter, action: string): 
   const fight = alone(rules, c)
   return offers(fightEngine(rules, fight), fight.state, openSpace, YOU).some((o) => o.action === action)
 }
+
+/** Why the rules don't let the character take each of these now, for the ones they don't (VTTER-374). */
+export const whyAlone = (rules: FightRules, c: AloneCharacter, actions: readonly string[]): Record<string, string> => whyNot(rules, alone(rules, c), YOU, actions)
 
 const settled = (q: Question, answers: AloneAction['answers']): Answer | undefined => {
   if (!('as' in q) || !answers || !Object.hasOwn(answers, q.as)) return undefined

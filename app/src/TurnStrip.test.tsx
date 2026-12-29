@@ -64,11 +64,11 @@ const press = (name: string | RegExp, where: HTMLElement = document.body) => fir
 const tapToken = (token: string | null) => act(async () => map!.onPicked(token))
 
 describe('the strip', () => {
-  it('says whose turn it is and what is left, with no End turn button, and puts the hand away', async () => {
+  it('says whose turn it is and what is left, and keeps the hand and tokens beside it, once', async () => {
     const { show } = await open()
-    expect(within(strip()).getAllByRole('button').map(b => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Power: left', 'Thrust: left', 'Your hand'])
-    expect(screen.queryByRole('group', { name: 'Your hand' })).toBeNull()
-    expect(screen.queryByRole('button', { name: /end the turn/i })).toBeNull()
+    expect(within(strip()).getAllByRole('button').map(b => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Power: left', 'Thrust: left'])
+    expect(screen.getAllByRole('group', { name: 'Your hand' })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /^Put away/ })).toBeNull()
     const v = fight()
     await show({ ...v, turn: { ...v.turn!, spends: [{ ...v.turn!.spends[0]!, left: 0 }, v.turn!.spends[1]!] } })
     expect(within(strip()).getByRole('button', { name: 'Power: spent' })).toBeDisabled()
@@ -97,12 +97,38 @@ describe('the strip', () => {
     expect(sheet()).toBeNull()
   })
 
-  it('opens the hand from the strip, which puts away again', async () => {
-    await open()
-    press('Your hand')
-    expect(screen.getByRole('group', { name: 'Your hand' })).toBeInTheDocument()
-    press(/^Put away/)
-    expect(screen.queryByRole('group', { name: 'Your hand' })).toBeNull()
+  it('ends the turn at once with End turn, whatever is left, for whoever may (VTTER-374)', async () => {
+    const { change } = await open(fight({}, { stop: true }))
+    expect(within(strip()).getByRole('button', { name: 'Power: left' })).toBeEnabled()
+    press('End turn', strip())
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'endTurn' } })
+    cleanup()
+    await open(fight())
+    expect(screen.queryByRole('button', { name: 'End turn' })).toBeNull()
+  })
+
+  it('says what is on a roll once it is there, with nothing to take it back, and offers it only where the tokens don\'t (VTTER-374)', async () => {
+    const { change, show } = await open()
+    press('Power: left')
+    press('A dare', within(sheet()!).getByRole('group', { name: 'Dare it' }))
+    expect(change).toHaveBeenLastCalledWith({ fight: { do: 'act', entity: 'c1', action: 'Dare' } })
+    const v = fight()
+    const on = { ...v.turn!.beside!, options: v.turn!.beside!.options.map(o => ({ ...o, on: true, can: false })) }
+    await show({ ...v, turn: { ...v.turn!, beside: on } })
+    const beside = within(sheet()!).getByRole('group', { name: 'Dare it' })
+    expect(beside).toHaveTextContent('Dare it: A dare')
+    expect(within(beside).queryByRole('button')).toBeNull()
+    // Not among what can be done: the tokens' own menu has it.
+    await show({ ...v, can: { ...v.can, actions: v.can.actions.filter(a => a.action !== 'Dare') } })
+    expect(within(sheet()!).queryByRole('group', { name: 'Dare it' })).toBeNull()
+  })
+
+  it('asks a player to join in before anything of theirs is taken (VTTER-374)', async () => {
+    const { change } = await open(fight({ turn: null, active: 'w', waiting: { kind: 'agree', entity: 'w', text: 'Stake it all?', yes: 'Join in', no: 'Not now', cancel: false } } as never, { actions: [] }))
+    const buttons = screen.getAllByRole('button').map(b => b.textContent)
+    expect(buttons).toEqual(expect.arrayContaining(['Join in', 'Not now']))
+    press('Join in')
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'agree', yes: true } })
   })
 
   it('offers what still belongs to the turn, and Done, when nothing else is left', async () => {
@@ -146,7 +172,7 @@ describe('tapping something left (VTTER-354)', () => {
   it('lists everything it can go on, needing a target or not, and aims what is picked: two taps and a target', async () => {
     const { change } = await open()
     press('Power: left')
-    expect(listed()).toEqual(['Close', 'Jab: ClawRoll 2d6, deal d4', 'Scan', 'A dare', expect.stringMatching(/^Claw/), 'Boom', 'NetNobody in reach', 'Cheer', 'Dare', expect.stringMatching(/^Your .*cards/), 'Skip your Power'])
+    expect(listed()).toEqual(['Close', 'Jab: ClawRoll 2d6, deal d4', 'Scan', 'A dare', expect.stringMatching(/^Claw/), 'Boom', 'NetNobody in reach', 'Cheer', 'Dare', 'Skip your Power'])
     press(/^Jab/, sheet()!)
     expect(sheet()).toBeNull()
     expect(change).not.toHaveBeenCalled()

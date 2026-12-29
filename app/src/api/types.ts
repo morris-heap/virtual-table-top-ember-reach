@@ -390,6 +390,8 @@ export interface LiveCharacter {
   characterId: string
   /** True for your own character, and for every character if you are the GM. */
   canEdit: boolean
+  /** On your own character: the properties only the GM sets by hand (VTTER-374). */
+  gmSets?: string[]
   /** The sheet maximum of each property held to one, by property id (null: none). */
   max: Record<string, number | null>
   state: Record<string, LiveValue>
@@ -418,7 +420,7 @@ export interface LiveView extends Partial<import('../../../api/src/story.ts').St
   stage: { map: boolean; rev: number; /** Goes up when something hidden on the map is found, so the page reads it again (VTTER-209). */ found?: number; sceneId?: string | null; mapId?: string | null; image?: boolean; slides?: { count: number; at: number; shown: boolean } }
   characters: LiveCharacter[]
   /** What is left in the bag, what the pot holds by colour, and how many the GM holds apart (VTTER-217), and what was used this adventure (VTTER-281). Only with tokens. */
-  tokens?: { bag: Record<string, number>; lost: Record<string, number>; apart: number; used?: import('../../../api/src/tokens.ts').Once[] }
+  tokens?: { bag: Record<string, number>; lost: Record<string, number>; apart: number; used?: import('../../../api/src/tokens.ts').Once[]; /** Why your own character can't do each thing its tokens are for now, by its key (VTTER-374). One not here can be done. */ menu?: { characterId: string; why: Record<string, string>; /** What it asks outside a fight, by its key: the lists of answers to pick from. */ ways?: Record<string, string[][]> } }
   lastChange: { playerId: string; what: string; at: string } | null
   /** The tokens on the stage map (VTTER-112), as you may see them. Only with a map up. */
   pieces?: import('../../../api/src/live-pieces.ts').PieceView[]
@@ -520,7 +522,7 @@ export type TableStep = Exclude<import('../../../api/src/play.ts').PlayStep, 'en
 export type LiveChange =
   | { table: Record<string, LiveValue> }
   | { character: { id: string; set: Record<string, LiveValue> } }
-  | { tokens: import('../../../api/src/tokens.ts').TokenAction }
+  | { tokens: import('../../../api/src/tokens.ts').TokenAction | import('../../../api/src/tokens.ts').TokenUse }
   /** GM only. Without `mapId` the stage shows the scene's own map; null clears it; a map id is the GM's pick. */
   | { stage: { sceneId: string | null; mapId?: string | null; /** Ends the scene the table is in first (VTTER-156). */ end?: boolean } }
   /** GM only (VTTER-156): end the scene, or make one up at the table, reword it or delete it. */

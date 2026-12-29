@@ -12,7 +12,7 @@ import CastFace from './CastFace.tsx'
 import { memberName } from './engine/game.ts'
 import { liveDefinition } from './engine/live.ts'
 import { characterColour } from './engine/pieces.ts'
-import { tableRows, type TableLine, type TableRow } from './engine/others.ts'
+import { potOf, tableRows, type TableLine, type TableRow } from './engine/others.ts'
 import { GameSettingLines } from './GameSettingFields.tsx'
 import { Prop } from './LiveTable.tsx'
 import { Holds } from './Others.tsx'
@@ -38,6 +38,8 @@ export default function TablePanel({ game, table, faces = {}, portraits = NO_POR
   const { live, error, connected } = table
   const rows = tableRows(game, live)
   const gm = game.role === 'gm'
+  // It is on the bar across the top.
+  const pot = potOf(live)?.prop.id
   return (
     <section className="panel table-panel" aria-labelledby="party-title">
       <div className="panel-head">
@@ -55,7 +57,7 @@ export default function TablePanel({ game, table, faces = {}, portraits = NO_POR
                 {rows.map(r => <Row key={r.key} row={r} live={live} holds={holds} onOpen={onOpen} face={faces[r.characterId ?? ''] ?? portraits.fighters[r.lines[0]?.id]} onStale={portraits.stale} />)}
               </ul>
             )}
-            {liveDefinition(live.gameSet).table.filter(p => !rows.some(r => r.pot === p.id)).map(p => (
+            {liveDefinition(live.gameSet).table.filter(p => p.id !== pot).map(p => (
               <div key={p.id} className="live-stat-line"><Prop p={p} value={live.table[p.id]} max={null} who="" edit={false} characters={live.characters} set={() => {}} /></div>
             ))}
           </>

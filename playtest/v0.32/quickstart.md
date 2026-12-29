@@ -1,4 +1,4 @@
-# Emberreach Quickstart (rules v0.50)
+# Emberreach Quickstart (rules v0.51)
 
 *The Reach is pure chaos: islands drift, rivers run through the sky, and sea beasts swallow fleets. A rare few are
 born with an **Ember**, a soul that burns brighter than other people's. You are one of them. When Embers gather, they
@@ -232,7 +232,7 @@ can't be gambled.
   chip** (a critical doesn't double them). On a miss, the GM takes them all.
 - **Crew all in:** once per adventure, **every player** pushes in every chip they hold (at least 3 each) on **one attack by
   one of you**. On a hit, every chip adds an exploding damage die. On a miss, the GM takes them all. No foe's ability can
-  cancel it.
+  cancel it. Any of you can call for it, and everyone has to agree.
 
 **Mythic chips.** The GM holds two and awards them for legendary moments. A Mythic chip doesn't count toward your 6.
 Spend it for one of: **Legend's moment** (your roll becomes a Triumph), **Made whole** (heal all your Wounds,

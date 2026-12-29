@@ -1,4 +1,4 @@
-// What everyone at the table holds (VTTER-264): one row for each character, then each group of foes, then the pot. Pure. The
+// What everyone at the table holds (VTTER-264): one row for each character, then each group of foes. The pot is on the bar across the top (VTTER-374). Pure. The
 // API decides what this member is sent; these only gather it. Which rows and stacks there are comes from the GameSet: its token
 // rules, and the hands a fight's view holds. So a game with neither has no rows, and nothing here names a colour or a pot.
 import { tokensDefinition } from '../../../api/src/tokens.ts'
@@ -14,7 +14,7 @@ export interface HoldRow {
   name: string
   /** The person who plays it, or `you`. */
   by?: string
-  /** This member's own: their character, or for the GM the foes and the pot. */
+  /** This member's own: their character, or for the GM the foes. */
   own: boolean
   /** Its sheet opens from its name. */
   characterId?: string
@@ -79,17 +79,13 @@ export function rowsOf(game: Pick<Game, 'members'>, live: LiveView | null): Hold
   const others = (fight?.hands ?? []).filter(h => !characters.some(r => r.hand === h) && membersOf(h).some(inPlay)).map((hand): HoldRow => ({
     key: `holds ${hand.key}`, name: hand.names, own: hand.mine, who: membersOf(hand), hand, ...when(membersOf(hand)),
   }))
-  const pot = potOf(live)
-  return [
-    ...characters, ...others,
-    ...(pot ? [{ key: 'holds pot', name: 'Game Master', own: pot.edit, who: [], tokens: { label: pot.prop.label, stacks: pot.stacks, total: pot.total, max: null } }] : []),
-  ]
+  return [...characters, ...others]
 }
 
 /** One fighter or character on a row: what it has, what is on it, and whether it is out of the fight. */
 export interface TableLine { id: string; name: string; values: { label: string; text: string }[]; marks: string[]; out: boolean }
 
-/** One row of the Table panel (VTTER-312): a character, foes who act together, or the pot. */
+/** One row of the Table panel (VTTER-312): a character, or foes who act together. */
 export interface TableRow {
   key: string
   name: string
@@ -102,15 +98,13 @@ export interface TableRow {
   lines: TableLine[]
   /** The cards and tokens it holds. */
   hold?: HoldRow
-  /** The table's own value this row shows, for the pot. */
-  pot?: string
 }
 
 const lower = (s: string) => s.toLowerCase()
 
 /**
  * Everyone at the table, once each: every character, then the fighters who are nobody's character, those whose turns come
- * together on one row, then the pot. A fight's own word for a value or a condition adds to the character's; it never repeats it.
+ * together on one row. A fight's own word for a value or a condition adds to the character's; it never repeats it.
  */
 export function tableRows(game: Pick<Game, 'members'>, live: LiveView | null): TableRow[] {
   if (!live) return []
@@ -149,14 +143,7 @@ export function tableRows(game: Pick<Game, 'members'>, live: LiveView | null): T
       key: hold?.key ?? e.id, name: hold?.name ?? e.name, hostile: e.side !== live.fight!.sides[0], active: e.active, hold, when: hold?.when, lines: [lineOf(e)],
     })
   }
-  const pot = potOf(live)
-  return [
-    ...characters, ...foes,
-    ...(pot ? [{
-      key: 'holds pot', name: 'Game Master', hostile: false, active: false, pot: pot.prop.id, hold: held.find(r => r.key === 'holds pot'),
-      lines: [{ id: 'pot', name: 'Game Master', values: [{ label: pot.prop.label, text: String(pot.total) }], marks: [], out: false }],
-    }] : []),
-  ]
+  return [...characters, ...foes]
 }
 
 /** The key of the row that holds the first of these fighters to have one. */

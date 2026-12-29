@@ -243,6 +243,16 @@ describe('checkCombat', () => {
     expect(problems((g) => change(withList(g))).join('\n')).toMatch(found)
   })
 
+  it('takes what everyone must agree to (VTTER-374)', () => {
+    expect(problems((g) => {
+      Object.assign(g.combat, { agree: { rally: { ask: '{who} asks', yes: 'Yes', no: 'No' } } })
+    })).toEqual([])
+    const wrong = (agree: object, more: object = {}) => problems((g) => { Object.assign(g.combat, { agree, ...more }) }).join('\n')
+    expect(wrong({ flee: { ask: 'a', yes: 'b', no: 'c' } })).toMatch(/agree\.flee: no action "flee"/)
+    expect(wrong({ rally: { ask: 'a', yes: 'b' } })).toMatch(/agree\.rally\.no/)
+    expect(wrong({ rally: { ask: 'a', yes: 'b', no: 'c' } }, { gmActions: ['rally'] })).toMatch(/only the GM's/)
+  })
+
   it.each<[string, (t: ReturnType<typeof withTurns>) => void, RegExp]>([
     ['a table the version hasn\'t got', ({ turns }) => { turns.ghost = { spend: [{ value: 'hull', label: 'Hull' }] } }, /turns\.ghost: "ghost" is no Entity table/],
     ['a value the table hasn\'t got', ({ crew }) => { crew.spend[0]!.value = 'luck' }, /spend\.0\.value/],

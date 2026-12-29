@@ -19,7 +19,7 @@ import {
 import { emptyValue, liveDefinition } from './live-props.ts'
 import { endScene, IMPROVISED_ID, runScene, scenesView, setStage, type ImprovisedScene, type SceneContext } from './scenes.ts'
 import {
-  canMoveInFight, choosesDraw, closeFight, dropTokens, fightChangeName, fightEndView, fightFollowsTable, FightError, fightFoes, fightGoesOn, fightMarks, fightSetupView, fightViewFor, foesToBring, joinFightTokens, joiningView, markFightTokens, moveInFight, RuleError, runFightChange, stridesInFight, type FightCast,
+  canMoveInFight, choosesDraw, closeFight, dropTokens, fightRulesOf, liveShapes, fightChangeName, fightEndView, fightFollowsTable, FightError, fightFoes, fightGoesOn, fightMarks, fightSetupView, fightViewFor, foesToBring, joinFightTokens, joiningView, markFightTokens, moveInFight, RuleError, runFightChange, stridesInFight, type FightCast,
 } from './fight.ts'
 import { doorsView, lockTried, runDoor } from './doors.ts'
 import { takeDown, wallsPass, wallsView } from './walls.ts'
@@ -29,6 +29,7 @@ import { applyPieceChange, applyPiecesRequest, mapPieces, NotYours, pieceRulesOf
 import { addableTypes, type PieceMap } from '../../app/src/engine/pieces.ts'
 import { versionOf } from '../../app/src/engine/about.ts'
 import { gameOfPage, REPORT_LIMITS } from '../../app/src/engine/report.ts'
+import type { DieKind } from '../../app/src/engine/polyhedra.ts'
 import { playStats } from '../../app/src/engine/playSheet.ts'
 import { findSheetRules } from '../../app/src/engine/sheetScreen.ts'
 import { adventureIds, friendShelf, looseEnds, ownShelf } from './mythos-shelf.ts'
@@ -41,12 +42,13 @@ import { onlineIds, type PresenceRecord } from './presence.ts'
 import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
 import { parseReport, type ReportRecord } from './report.ts'
 import { checksView, GM_CHECKS, NotYourRoll, runCheck, tableRules } from './table-checks.ts'
-import { fightAllies, isGmStory, NotYourCharacter, peopleAttitude, runStory, storyView } from './story.ts'
+import { aloneOf, changesText, fightAllies, isGmStory, NotYourCharacter, peopleAttitude, runStory, storyView } from './story.ts'
 import { drawLine, gainLines, rollLine, toLogView, type LogEntryType, type LogRecord, type RollCard } from './table-log.ts'
 import { afterInSagas, friendSagaView, gameSetOfAdventure, parseSaga, sagaOnShelf, sagaView, type OwnAdventure, type SagaDraft, type SagaOrder, type SagaRecord, type SagaSummary } from './saga.ts'
 import { leftPlayOnSave } from './left-play.ts'
 import { forgetUndo, keepUndo, undoLast, undoView } from './undo.ts'
-import { applyTokens, bagLeft, checkPot, earnedTokens, emptyPot, GM_ACTIONS, ONCE, potHolds, tokensDefinition, type Counts, type TokenAction } from './tokens.ts'
+import { applyTokens, bagLeft, checkPot, earnedTokens, emptyPot, ONCE, potHolds, tokensDefinition, type Counts, type TokenAction, type TokensDef } from './tokens.ts'
+import { tokenMenu, tokenWays, useToken, type TokenHolder } from './token-menu.ts'
 import { parseSheet, sharedSheet, tableCharacter, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
 import { applyWriteBack, isEmpty, writeBackKey, writeBackOf, type WriteBackChange, type WriteBackPatch } from './write-back.ts'
 
@@ -967,6 +969,10 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     lost: Object.fromEntries(tokens.prop.colours.map(c => [c.id, Object.values(extra.lost).reduce((n, l) => n + (l[c.id] ?? 0), 0)])),
     apart: extra.apart,
   }
+  // What the caller's own character can do with each token, and why not (VTTER-374): told to nobody else.
+  const mine = characters.find(c => c.memberId === userId)
+  const menu = tokens && mine && state.characters[mine.characterId]
+    ? menuFor(tokens, holderOf(mine, state, tokens, gs), state.fight, gs) : undefined
   const on = await stagePieces(state, game, characters, deps)
   // The fight under way, as this member may see it (VTTER-36); with none, what the GM may start one with.
   const fight = fightViewFor(gs, state, userId, gm, on)
@@ -1014,7 +1020,7 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     ...(choosesDraw(gs) ? { autoDraw: state.autoDraw?.includes(userId) ?? false } : {}),
     ...(ended ? { ended } : {}),
     ...(fightSetup ? { fightSetup } : {}),
-    ...(tokenView ? { tokens: tokenView } : {}),
+    ...(tokenView ? { tokens: { ...tokenView, ...(menu ? { menu } : {}) } } : {}),
     rev: state.rev,
     // Where the adventure is, and those this Game has played (VTTER-230): the same for every member.
     play: playView(play),
@@ -1029,6 +1035,8 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     characters: characters.map(h => ({
       characterId: h.characterId,
       canEdit: (gm || h.memberId === userId) && open('character'),
+      // What the GameSet leaves to the rules and the GM (VTTER-374), for a player's own character.
+      ...(!gm && h.memberId === userId ? { gmSets: lockedProps(gs).map(p => p.id) } : {}),
       max: maximaOf(h.sheet, gs),
       // What the Game's settings add, such as a number only one GM style uses (VTTER-220).
       numbers: settingNumbers(settings, h.sheet, gs),
@@ -1268,7 +1276,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     const fightCast = change.fight.do === 'start' || change.fight.do === 'enter' ? await gameCast(game, deps) : null
     let { fight } = change
     let from = current
-    let on = ['act', 'roll', 'answer', 'throw', 'enter'].includes(fight.do) || (fight.do === 'start' && fight.tokens) ? await stagePieces(current, game, characters, deps) : null
+    let on = ['act', 'roll', 'answer', 'agree', 'throw', 'enter'].includes(fight.do) || (fight.do === 'start' && fight.tokens) ? await stagePieces(current, game, characters, deps) : null
     // Foes put on the map as they join (VTTER-353) are then named by their tokens, like any other there.
     if (fight.do === 'enter' && fight.place && gm && current.fight) {
       if (!on) throw new ValidationError('There is no map with tokens on the stage')
@@ -1511,20 +1519,44 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     }
   } else if (change.kind === 'tokens') {
     const req = change.tokens
-    if (GM_ACTIONS.includes(req.action)) {
+    if (req.action !== 'use') {
+      // Tokens given, taken or won by hand are the GM's to say (VTTER-374): a player's come and go by the rules.
       if (!gm) throw new HttpError(403, 'Only the Game Master does that')
+      if (req.action === 'crewAllIn' && current.fight && tokensDefinition(gameSetOfGame(game))?.crewAllIn?.action) throw new ValidationError('In a fight, each player is asked first')
+      tokenLine = moveTokens(next, req, game, characters, live.rng)
+      events = [tokenLine]
     } else {
-      const about = characters.find(h => 'characterId' in req && h.characterId === req.characterId)
+      const about = characters.find(h => h.characterId === req.characterId)
       if (!about) throw new HttpError(404, 'That character is not at this table')
       if (about.memberId !== owner && !gm) throw new HttpError(403, "Only the character's player or the Game Master can change it")
+      const gs = gameSetOfGame(game)
+      const def = tokensDefinition(gs)!
+      const { name } = about.sheet
+      try {
+        const out = useToken(def, req, { ...holderOf(about, current, def, gs), name }, live.rng ?? cryptoRng, fightRulesOf(gs), current.fight, liveShapes(gs))
+        if (out.live) {
+          const mine = current.characters[about.characterId]!
+          next.characters[about.characterId] = { ...mine, values: { ...mine.values, ...out.live } }
+          const said = changesText(liveDefinition(gs).character.filter(p => p.type !== 'tokens'), mine.values, next.characters[about.characterId]!.values)
+          tokenLine = `${name}: ${out.what}${said ? `. ${said}` : ''}`
+        } else tokenLine = moveTokens(next, { action: req.from, characterId: req.characterId, id: req.id }, game, characters, live.rng)
+        if (out.cards.length) {
+          const dice = out.cards.flatMap(card => card.dice.map(d => ({ kind: `d${d.sides}` as DieKind, faces: d.faces })))
+          next.throws = [...(current.throws ?? []), { n: current.rev + 1, by: owner, who: name, dice, label: out.cards[0]!.what, total: out.cards[0]!.total }].slice(-KEPT_THROWS)
+        }
+        events = [...out.cards, tokenLine]
+      } catch (e) {
+        if (e instanceof RuleError) throw new ValidationError(e.message)
+        throw e
+      }
     }
-    tokenLine = moveTokens(next, req, game, characters, live.rng)
-    events = [tokenLine]
   } else {
     const character = characters.find(h => h.characterId === change.characterId)
     if (!character) throw new HttpError(404, 'That character is not at this table')
     if (character.memberId !== owner && !gm) throw new HttpError(403, "Only the character's player or the Game Master can change it")
     const gs = gameSetOfGame(game)
+    const theirs = gm ? undefined : lockedProps(gs).find(p => change.set[p.id] !== undefined)
+    if (theirs) throw new HttpError(403, `Only the Game Master sets ${theirs.label}. It changes by itself as you play.`)
     const elsewhere = apartElsewhere(current.characters, change.characterId, gs)
     // What the pot holds apart is out of the hands too.
     const tokens = tokensDefinition(gs)
@@ -1596,7 +1628,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
       label: gmName ?? ((unseen ? gmEvents.find(e => typeof e === 'string') : undefined) || said || 'A change only you saw'),
       told: unseen ? undefined : said,
     }
-    replace(keepUndo(current, next, { n: next.rev, label, told, unseen, ...(change.kind === 'fight' ? { fight: change.fight.do } : {}) }))
+    replace(keepUndo(current, next, { n: next.rev, label, told, unseen, ...(change.kind === 'fight' ? { fight: change.fight.do === 'agree' && !change.fight.yes ? 'cancel' : change.fight.do } : {}) }))
   }
   if (!(await live.store.save(game.ownerId, game.id, next))) {
     // Someone else's change landed between our read and our write. Show them the state as it is now.
@@ -1607,6 +1639,23 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
   await logEvents(deps, game, owner, me, gmEvents, true)
   return json(await liveView(next, game, characters, owner, deps), 200, cors)
 }
+
+/** The live properties only the GM sets by hand, by the GameSet's `setBy` (VTTER-374). */
+const lockedProps = (gameSet: string) => liveDefinition(gameSet).character.filter(p => p.setBy === 'gm')
+
+/** What a character's tokens can do now, for their own player alone (VTTER-374). */
+function menuFor(def: TokensDef, who: TokenHolder, fight: LiveState['fight'], gameSet: string) {
+  const rules = fightRulesOf(gameSet)
+  const why = tokenMenu(def, who, rules, fight)
+  // A fight asks for itself.
+  const ways = rules && !fight ? tokenWays(def, who, why, rules, liveShapes(gameSet)) : {}
+  return { characterId: who.characterId, why, ...(Object.keys(ways).length ? { ways } : {}) }
+}
+
+/** A character as the token menu reads it (VTTER-374). */
+const holderOf = (c: TableCharacter, state: LiveState, def: TokensDef, gameSet: string): TokenHolder => ({
+  characterId: c.characterId, held: state.characters[c.characterId]!.values[def.prop.id] as Counts, alone: aloneOf(c, state.characters[c.characterId]!, gameSet),
+})
 
 /** A token action on the table (VTTER-217): what every hand, the pot and what is kept beside it hold after it. */
 function runTokens(action: TokenAction, state: LiveState, game: GameRecord, characters: TableCharacter[], rng?: () => number) {

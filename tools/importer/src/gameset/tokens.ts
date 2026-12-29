@@ -13,6 +13,8 @@ export interface TokensContext {
   /** Its sheet.json and roller.json, where it has them. */
   sheet?: unknown
   roller?: unknown
+  /** The version's actions by id, where the GameSet has a version: what a token does is one of them. */
+  actions?: Obj
 }
 
 export function checkTokens(file: unknown, context: TokensContext, say: Say): void {
@@ -38,6 +40,19 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
     if (v === undefined) return
     const o = object(v, at, ['background', 'text'])
     for (const k of ['background', 'text']) if (!/^#[0-9a-f]{3,8}$/i.test(String(o[k]))) say(`${at}.${k}`, 'is a #hex colour')
+  }
+  /** What applies a use of a token (VTTER-374): an action of the version, or words where it can't be used. */
+  const USE = ['action', 'hint', 'away', 'byTable']
+  const action = (v: unknown, at: string) => {
+    text(v, at)
+    if (context.actions && !Object.hasOwn(context.actions, String(v))) say(at, `no action "${String(v)}" in the version`)
+  }
+  const use = (o: Obj, at: string) => {
+    if (o.action !== undefined) action(o.action, `${at}.action`)
+    for (const k of ['hint', 'away']) if (o[k] !== undefined) text(o[k], `${at}.${k}`)
+    if (o.byTable !== undefined && o.byTable !== true) say(`${at}.byTable`, 'is true, or left out')
+    if (o.action === undefined && (o.away !== undefined || o.byTable !== undefined)) say(at, 'needs an action to have an "away" or a "byTable"')
+    if (o.away !== undefined && o.byTable !== undefined) say(at, 'has an "away" or a "byTable", not both')
   }
   const unique = (ids: unknown[], at: string) => { if (new Set(ids).size !== ids.length) say(at, 'an id is listed twice') }
 
@@ -102,10 +117,12 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
     return g.property
   })
   unique(onGain, 'onGain')
-  const spend = object(file.spend, 'spend', ['label', 'items'])
+  const spend = object(file.spend, 'spend', ['label', 'heading', 'items'])
   text(spend.label, 'spend.label')
+  if (spend.heading !== undefined) text(spend.heading, 'spend.heading')
   unique(list(spend.items, 'spend.items').map((v, n) => {
-    const s = object(v, `spend.items.${n}`, ['id', 'cost', 'colour', 'effect'])
+    const s = object(v, `spend.items.${n}`, ['id', 'cost', 'colour', 'effect', ...USE])
+    use(s, `spend.items.${n}`)
     text(s.id, `spend.items.${n}.id`)
     // A price is a worth to add up, or one token of a colour or a dearer one.
     if ((s.cost === undefined) === (s.colour === undefined)) say(`spend.items.${n}`, 'has a cost or a colour, not both')
@@ -115,18 +132,26 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
     return s.id
   }), 'spend.items')
 
-  const bet = object(file.bet, 'bet', ['label', 'results', 'spendLabel', 'colours'])
+  const bet = object(file.bet, 'bet', ['label', 'heading', 'away', 'none', 'results', 'spendLabel', 'colours'])
   text(bet.label, 'bet.label')
   text(bet.spendLabel, 'bet.spendLabel')
+  for (const k of ['heading', 'away', 'none']) if (bet[k] !== undefined) text(bet[k], `bet.${k}`)
   words(bet.results, 'bet.results', ['won', 'rode', 'lost'])
   const bettable = isObject(bet.colours) ? bet.colours : (say('bet.colours', 'is an object'), {})
   for (const [c, v] of Object.entries(bettable)) {
     colour(c, `bet.colours.${c}`, all)
-    const b = object(v, `bet.colours.${c}`, ['text', 'spendOnly'])
+    const b = object(v, `bet.colours.${c}`, ['text', 'spendOnly', 'action', 'also'])
+    if (b.action !== undefined) action(b.action, `bet.colours.${c}.action`)
+    for (const [n, raw] of (b.also === undefined ? [] : list(b.also, `bet.colours.${c}.also`)).entries()) {
+      const more = object(raw, `bet.colours.${c}.also.${n}`, ['action', 'label'])
+      action(more.action, `bet.colours.${c}.also.${n}.action`)
+      text(more.label, `bet.colours.${c}.also.${n}.label`)
+    }
     text(b.text, `bet.colours.${c}.text`)
   }
 
-  const allIn = object(file.allIn, 'allIn', ['label', 'min', 'text', 'results'])
+  const allIn = object(file.allIn, 'allIn', ['label', 'min', 'text', 'results', 'action', 'away'])
+  use(allIn, 'allIn')
   text(allIn.label, 'allIn.label')
   whole(allIn.min, 'allIn.min', 1)
   text(allIn.text, 'allIn.text')
@@ -150,7 +175,8 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
 
   // Everyone at the table stakes everything on one attack, once an adventure (VTTER-281).
   if (file.crewAllIn !== undefined) {
-    const crew = object(file.crewAllIn, 'crewAllIn', ['label', 'min', 'text', 'results'])
+    const crew = object(file.crewAllIn, 'crewAllIn', ['label', 'min', 'text', 'results', 'action', 'away'])
+    use(crew, 'crewAllIn')
     text(crew.label, 'crewAllIn.label')
     whole(crew.min, 'crewAllIn.min', 1)
     text(crew.text, 'crewAllIn.text')
@@ -185,7 +211,8 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
     const m = object(file[name], name, ['label', 'items'])
     text(m.label, `${name}.label`)
     const items = list(m.items, `${name}.items`).map((v, n) => {
-      const i = object(v, `${name}.items.${n}`, ['id', 'label', 'text'])
+      const i = object(v, `${name}.items.${n}`, ['id', 'label', 'text', ...(name === 'menu' ? USE : [])])
+      use(i, `${name}.items.${n}`)
       for (const k of ['id', 'label', 'text']) text(i[k], `${name}.items.${n}.${k}`)
       return i.id
     })

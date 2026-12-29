@@ -3,7 +3,8 @@
 // (data/gamesets/<id>/tokens.json, through shipped.json, and the live property it names), so this file names none of
 // them. Pure, with an injectable RNG: shared by the API and the app.
 //
-// Dice aren't rolled here. A bet's result is said by the person who rolled, and this moves the tokens to match.
+// Dice aren't rolled here. In a fight and on a check the dice settle a bet; anywhere else the Game Master says how it went, and this
+// moves the tokens to match. A player only ever takes a use from the menu (VTTER-374, token-menu.ts).
 import shipped from '../../data/gamesets/shipped.json'
 import { checkTokens } from '../../tools/importer/src/gameset/tokens.ts'
 import { emptyTokens, liveDefinition, tokenCount, tokenWorth, DEFAULT_GAMESET, type LiveDefinition, type LiveProp } from './live-props.ts'
@@ -23,9 +24,14 @@ export const emptyPot = (): Pot => ({ lost: {}, apart: 0 })
 export const ONCE = ['draw', 'crewAllIn'] as const
 export type Once = (typeof ONCE)[number]
 
-export interface MenuItem { id: string; label: string; text: string }
+/**
+ * How a use is taken (VTTER-374): the fight action that does it, why it can't be used away from a fight, or that away from one the
+ * token is taken and the table applies it. One with only a `hint` is offered by itself, when it matters.
+ */
+export interface Usage { action?: string; hint?: string; away?: string; byTable?: boolean }
+export interface MenuItem extends Usage { id: string; label: string; text: string }
 /** What a character may spend on: for tokens worth `cost` together, or for one of `colour` or a dearer one. */
-export interface SpendItem { id: string; cost?: number; colour?: string; effect: string }
+export interface SpendItem extends Usage { id: string; cost?: number; colour?: string; effect: string }
 /** A way to take tokens: one of a colour, or, with no colour, `count` (1 if left out) drawn at random from the bag. */
 export interface Gain { id?: string; colour?: string; count?: number; label: string }
 /** What a request and the roller name a gain by. */
@@ -46,7 +52,7 @@ export interface TokensDef {
     spend?: { label: string; items: PotSpend[] }
   }
   award?: { label: string; potLabel: string }
-  crewAllIn?: { label: string; min: number; text: string; results: Record<'won' | 'lost', string> }
+  crewAllIn?: Usage & { label: string; min: number; text: string; results: Record<'won' | 'lost', string> }
   /** How many of each colour the bag starts with. */
   bag: Counts
   sessionDraw: number
@@ -56,12 +62,17 @@ export interface TokensDef {
   total?: { label: string }
   /** A token taken by itself, for each one a live property goes up by. */
   onGain?: { property: string; colour: string; label: string }[]
-  spend: { label: string; items: SpendItem[] }
-  bet: { label: string; spendLabel: string; results: Record<BetResult, string>; colours: Record<string, { text: string; spendOnly?: boolean }> }
-  allIn: { label: string; min: number; text: string; results: Record<'won' | 'lost', string> }
+  spend: { label: string; heading?: string; items: SpendItem[] }
+  bet: {
+    label: string; heading?: string; spendLabel: string; results: Record<BetResult, string>
+    /** Why none can be made away from a fight, and what is said of a colour that is never bet. */
+    none?: string; away?: string
+    colours: Record<string, { text: string; spendOnly?: boolean; action?: string; also?: { action: string; label: string }[] }>
+  }
+  allIn: Usage & { label: string; min: number; text: string; results: Record<'won' | 'lost', string> }
   /** What the pot may stake on a foe's roll. Each costs its colour's worth; one that is only spent is never won or kept. */
   gamble?: { label: string; spendLabel: string; results: Record<GambleResult, string>; colours: Record<string, { text: string; spendOnly?: boolean }> }
-  menu: { label: string; items: MenuItem[] }
+  menu: { label: string; heading?: string; items: MenuItem[] }
   villainMenu: { label: string; items: MenuItem[] }
   loot?: { label: string }
   session: { label: string }
@@ -207,8 +218,8 @@ export type TokenAction =
   | { action: 'potSpend'; id: string }
   | { action: 'crewAllIn'; characterId: string; result: 'won' | 'lost' }
 
-/** The actions only the GM may take; the rest are the character's player's or the GM's. */
-export const GM_ACTIONS: TokenAction['action'][] = ['session', 'gamble', 'villain', 'loot', 'award', 'potGain', 'potSpend', 'crewAllIn']
+/** A use taken from a token's own menu (VTTER-374): the one thing a player may ask of their tokens. The dice decide the rest. */
+export interface TokenUse { action: 'use'; characterId: string; from: 'spend' | 'menu'; id: string; /** What it asks, answered in order, such as which of two things it heals. */ answers?: string[] }
 
 export interface TokenTable {
   /** Every character's tokens in the Game, those swapped out included. */

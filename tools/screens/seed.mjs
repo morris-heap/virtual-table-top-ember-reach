@@ -122,8 +122,9 @@ const defaultSet = data('map.json').defaultGameSet
 const { mapsPerUser } = data('map.json').limits
 
 /** A fight on the map with foes on every side, at the turn of the character the player `brings`, or of whoever `turnOf` picks from the fight. */
-async function ontoTheirTurn(out, id, name, turnOf, brings = characters.player[0]) {
+async function ontoTheirTurn(out, id, name, turnOf, brings = characters.player[0], gmBrings) {
   await out.newGame(id, name, false)
+  if (gmBrings) await send('gm', 'PUT', `/games/${id}/character`, { characterId: gmBrings })
   if (brings !== characters.player[0]) await send('player', 'PUT', `/games/${id}/character`, { characterId: brings })
   const live = `/games/${id}/live`
   let now = await begin(live, 'arrival')
@@ -257,7 +258,7 @@ for (const [index, set] of gameSets().entries()) {
     }
     const tokens = liveDefinition(set.id).character.find(p => p.type === 'tokens')
     const id0 = characters.player[0]
-    if (tokens) await change('player', { character: { id: id0, set: { [tokens.id]: Object.fromEntries(tokens.colours.map((c, i) => [c.id, Math.max(0, 3 - i * 2)])) } } })
+    if (tokens) await change('gm', { character: { id: id0, set: { [tokens.id]: Object.fromEntries(tokens.colours.map((c, i) => [c.id, Math.max(0, 3 - i * 2)])) } } })
     // And the table's own tokens, such as a pot everyone sees, where the GameSet has any.
     const pot = liveDefinition(set.id).table.find(p => p.type === 'tokens')
     if (pot) await change('gm', { table: { [pot.id]: Object.fromEntries(pot.colours.map((c, i) => [c.id, i < 2 ? 1 : 0])) } })
@@ -357,7 +358,7 @@ for (const [index, set] of gameSets().entries()) {
       const characterId = characters.player[0]
       const call = { label: check.label, attribute, skill, dc, kind: 'single', characterIds: [characterId], ups: 0, downs: 1 }
       const tokens = liveDefinition(set.id).character.find(p => p.type === 'tokens')
-      if (tokens) await post('player', { character: { id: characterId, set: { [tokens.id]: Object.fromEntries(tokens.colours.map(c => [c.id, 1])) } } })
+      if (tokens) await post('gm', { character: { id: characterId, set: { [tokens.id]: Object.fromEntries(tokens.colours.map(c => [c.id, 1])) } } })
       try {
         const { rev } = await post('gm', { check: { do: 'call', call } })
         await post('player', { check: { do: 'roll', n: rev, characterId } })
@@ -481,6 +482,23 @@ for (const [index, set] of gameSets().entries()) {
       const to = Array.from({ length: hexCount(map) }, (_, h) => h).find(h => !closed.has(h) && distance(map, at, h) === 1 && !table.pieces.some(p => p.at === h))
       if (to !== undefined) await change(who, { move: { piece: token, to } })
     })
+    // And a turn with tokens of every colour, for what each does (VTTER-374), and one with everybody asked to stake theirs, the GM playing
+    // a character too. A version from before that has no such question, and shows the turn as it was.
+    const tokens = liveDefinition(set.id).character.find(p => p.type === 'tokens')
+    const full = tokens && { [tokens.id]: { ...Object.fromEntries(tokens.colours.map((c, i) => [c.id, i ? 1 : 3])), ...(tokens.apart ? { [tokens.apart.id]: 1 } : {}) } }
+    if (tokens) await make(out, 'holding', async id => {
+      const { change } = await ontoTheirTurn(out, id, 'Something of everything')
+      await change('gm', { character: { id: characters.player[0], set: full } })
+    })
+    const together = Object.keys(data('gamesets/fights.json').gameSets[set.id].combat.agree ?? {})[0]
+    if (tokens) await make(out, 'together', async id => {
+      const { change } = await ontoTheirTurn(out, id, 'Everyone in', undefined, characters.player[0], characters.gm?.[0])
+      for (const c of [characters.player[0], characters.gm?.[0]].filter(Boolean)) await change('gm', { character: { id: c, set: full } })
+      const now = await change('gm', { character: { id: characters.player[0], set: full } })
+      const a = together && now.fight.can.actions.find(x => x.action === together) ? now : await send('player', 'GET', `/games/${id}/live`)
+      const can = a.fight.can.actions.find(x => x.action === together)
+      if (can) await change('player', { fight: { do: 'act', entity: can.entity, action: together, target: can.targets[0] } })
+    })
     // And what a player may know of a foe only while something tells them (VTTER-359): their other character's turn, having
     // taken the action that tells. A version from before that has none, and shows the turn as it was.
     await make(out, 'told', async id => {
@@ -510,7 +528,7 @@ for (const [index, set] of gameSets().entries()) {
         const { change } = await ontoTheirTurn(out, id, 'Where they go', undefined, who)
         // One of each token, since it may need more than a fight starts them with.
         const tokens = liveDefinition(set.id).character.find(p => p.type === 'tokens')
-        if (tokens) await change('player', { character: { id: who, set: { [tokens.id]: Object.fromEntries(tokens.colours.map(c => [c.id, 1])) } } })
+        if (tokens) await change('gm', { character: { id: who, set: { [tokens.id]: Object.fromEntries(tokens.colours.map(c => [c.id, 1])) } } })
         let now = await change('player', { fight: { do: 'act', entity: who, action: goes[0] } })
         // What it is paid with is asked first, where it costs something they choose.
         for (let n = 0; n < 5 && now.fight.waiting?.options; n++) now = await change('player', { fight: { do: 'answer', value: now.fight.waiting.options[0] } })

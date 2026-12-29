@@ -56,7 +56,8 @@ seeing only what is theirs to see: never a foe's hidden cards, a foe's numbers o
   one attack from the sheet at a made-up foe, with dice rolled on the device, because nothing is saved and nobody else
   sees it.
 - **Some actions are the GM's alone** (`gmActions` in `combat.json`, VTTER-281): a player isn't offered them, and gets a
-  403 for asking. Emberreach's are the crew all in and the loot.
+  403 for asking. Emberreach's are the loot, the rests and
+  handing out chips. The crew all in was one until VTTER-374; now every player agrees to it (`agree`).
 - **A turn ends when it is spent** (`turns` in `combat.json`, VTTER-310). After each request the engine asks whether anything the turn has can
   still be used, and if not ends it and puts the card away in the same change. `skip` gives up one thing. The view's `turn` says what is left, and
   goes only to whoever may take the turn. A player's token move in a fight takes the action the GameSet names for it, and both are saved
@@ -143,3 +144,5 @@ seeing only what is theirs to see: never a foe's hidden cards, a foe's numbers o
 - *Built 2026-12-23 (VTTER-231):* **an adventure's own prompts** show over the table when they matter
   ([decision](../decisions/2026-12-23-adventure-prompts.md)). They are worked out on read from the live state and never stored in it.
 - Sessions and resuming an adventure are VTTER-230; a fight already resumes from the live item.
+- *Built 2026-12-29 (VTTER-374):* **an action may need everyone's yes** (`agree` in `combat.json`): each other player is asked, nothing is
+  paid or rolled until all agree, and one *no* drops it. A turn's own strip has an End turn, for whoever may take the turn.

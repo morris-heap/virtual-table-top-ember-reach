@@ -253,7 +253,7 @@ export function moveCounter(story: Story, counter: NonNullable<StoryAdventure['c
 
 // --- Rests, and rolls between fights ---
 
-const aloneOf = (c: StoryCharacter, live: CharacterLive, gameSet: string): AloneCharacter => ({
+export const aloneOf = (c: Pick<StoryCharacter, 'sheet'>, live: CharacterLive, gameSet: string): AloneCharacter => ({
   sheet: c.sheet as unknown as Record<string, unknown>, maxima: maximaOf(c.sheet, gameSet), live: live.values,
 })
 

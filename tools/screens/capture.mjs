@@ -8,7 +8,7 @@ import { CLOCK, PEOPLE, tokenFor } from './people.mjs'
 import { screens } from './screens.mjs'
 
 const AT_ONCE = 6
-const CLICK_MS = 5000
+const CLICK_MS = 10_000
 const VIEW = { width: 1280, height: 800 }
 
 /** Signs in without Cognito: puts the made-up person's tokens where the app keeps its own (app/src/auth/session.ts). */

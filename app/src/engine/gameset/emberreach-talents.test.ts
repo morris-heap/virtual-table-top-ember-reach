@@ -127,11 +127,14 @@ describe('a talent that costs something', () => {
 
 describe('talents that hold a foe back', () => {
   it('Taunt gives a Peril on attacks against anyone else, until the end of the foe\'s next turn', () => {
-    const state = take(fight({ talents: ['taunt'] }), 'hero', 'taunt', { target: 'foe1' })
+    const state = take(fight({ talents: ['taunt'] }), 'hero', 'taunt', { targets: ['foe1', 'foe2'] })
     expect([value(state, 'hero', 'actions'), value(state, 'hero', 'ember')]).toEqual([0, 6 - ember('taunt')])
     strike(state, 'hero', [[15, 20]])
     strike(state, 'ally', [[15, 20], [2, 4]])
     expect(has(emit(state, 'end-of-turn', 'foe1'), 'foe1', 'taunted')).toBe(false)
+    // Every foe named is taunted for the one cost, each until the end of its own next turn (VTTER-374).
+    expect([has(state, 'foe1', 'taunted'), has(state, 'foe2', 'taunted')]).toEqual([true, true])
+    expect(has(emit(state, 'end-of-turn', 'foe1'), 'foe2', 'taunted')).toBe(true)
   })
 
   it('Mockery gives a Peril on the next attack only', () => {

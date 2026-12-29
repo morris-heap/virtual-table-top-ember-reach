@@ -1578,6 +1578,26 @@ main.table .account { flex-wrap: nowrap; }
 .stack { min-width: 56px; min-height: 80px; display: grid; align-content: end; justify-items: center; gap: 4px; padding: 4px; border: 1px solid transparent; border-radius: 10px; background: none; font-size: .8rem; }
 .stack[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .stack:disabled { opacity: 1; }
+/* One of them is on your roll (VTTER-374). */
+.stack.staked { border: 1px dashed var(--accent); }
+.all-in { align-self: center; min-height: 48px; margin-left: 8px; }
+/* What a stack opens (VTTER-374): everything it does, then what it can be gambled on. */
+.tray-pop.token-menu { display: grid; gap: 10px; align-items: start; }
+.token-menu [role="group"] { display: grid; gap: 8px; }
+.token-menu .pop-head { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 1.05rem; }
+.token-menu .pop-close { margin-left: auto; width: 44px; height: 44px; padding: 0; border: 0; background: none; font-size: 1.4rem; line-height: 1; }
+.token-menu > .muted { margin: 0; }
+.token-menu .token-ways { display: flex; flex-wrap: wrap; gap: 8px; text-transform: capitalize; }
+/* What everyone reads of the pot, on the bar across the top (VTTER-374). */
+.pot-now { display: flex; align-items: center; gap: 4px 10px; flex: none; }
+.pot-now .discs { flex-direction: row; }
+.pot-now .discs i { width: 24px; height: 24px; box-shadow: none; }
+.pot-now .discs i + i { margin: 0 0 0 -12px; }
+.pot-now .stack { min-width: 0; min-height: 0; display: flex; align-items: center; padding: 0; }
+.pot-now button.stack { min-width: 44px; min-height: 44px; justify-content: center; padding: 0 4px; }
+.pot-now .tray-pop { bottom: auto; top: calc(100% + 8px); right: 0; width: min(420px, 100%); max-height: 60vh; overflow: auto; }
+.pot-bar { justify-content: flex-end; }
+.play-bar + .pot-bar { margin-top: 8px; }
 /* The pot is a number, not colours, so its discs are the app's own. */
 .pot { --disc: var(--accent); --disc-ink: #1a0d06; }
 .discs { display: flex; flex-direction: column-reverse; align-items: center; }
@@ -1602,6 +1622,9 @@ main.table .account { flex-wrap: nowrap; }
 .card-menu { width: max-content; max-width: min(640px, 70vw); }
 .fan-area .card-menu { left: 50%; translate: -50% 0; }
 .stacks .tray-pop { left: 0; width: 380px; max-height: 55vh; overflow: auto; }
+/* On a computer what to spend it on and the gambles stand side by side, so neither is out of sight. */
+.ts-wide .stacks .token-menu:has([role="group"] ~ [role="group"]) { width: 640px; grid-template-columns: 1fr 1fr; }
+.ts-wide .stacks .token-menu > p { grid-column: 1 / -1; }
 .token-actions.tray-pop p { width: 100%; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .token-actions.tray-pop :is(button, select) { margin: 0; min-height: 44px; max-width: 100%; padding: 6px 12px; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
 .token-actions.tray-pop .pop-close { margin-left: auto; width: 44px; padding: 0; border: 0; background: none; font-size: 1.4rem; line-height: 1; }
@@ -1639,15 +1662,29 @@ main.table .account { flex-wrap: nowrap; }
 .turn-pip .dot { width: 10px; height: 10px; border-radius: 999px; background: var(--good); }
 .turn-pip.spent { text-decoration: line-through; }
 .turn-pip:is(.spent, .stuck) .dot { background: none; border: 2px solid var(--muted); }
-.turn-holds { margin-left: auto; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 10px; background: none; }
-.turn-holds .peek-cards .card { height: 34px; }
+.btn.turn-end { margin-left: auto; min-height: 44px; border-color: #b3261e; background: #b3261e; color: #fff; font-weight: 600; }
+/* Your turn and what you hold, as one bar (VTTER-374). */
+.ts-one { position: relative; display: grid; align-content: start; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+.ts-one > .turn-now, .ts-one > .ts-hand { border: 0; background: none; }
+.ts-one > .turn-now { padding-bottom: 4px; }
 .ts-phone .turn-now { padding: 8px; gap: 8px; }
 .ts-phone .turn-hint { flex: 1; font-size: .92rem; }
 .ts-phone .turn-pips { order: 1; flex: 1 1 100%; }
 .ts-phone .turn-pip { flex: 1; padding: 6px 4px; }
 .ts-side .turn-now { padding: 4px 8px; }
 .ts-side .turn-hint .muted { display: none; }
-.turn-now + .ts-peek, .turn-now ~ .ts-peek { margin-top: 4px; }
+.ts-side .turn-now + .ts-peek, .ts-phone .turn-now ~ .ts-peek { margin-top: 4px; }
+/* An upright phone has it all in sight: the stacks and All in on one line, the sleeve and small cards on the next. */
+.ts-phone .ts-one > .ts-hand { --card-w: 56px; position: static; max-height: none; overflow: visible; padding: 4px 8px 8px; gap: 8px; align-items: center; box-shadow: none; }
+.ts-phone .ts-one .stacks { order: -2; flex: 1 1 100%; position: static; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.ts-phone .ts-one .stacks > .tray-label { display: grid; }
+.ts-phone .ts-one .stack { min-height: 48px; min-width: 48px; }
+.ts-phone .ts-one .stack-row { min-width: 0; align-items: center; }
+.ts-phone .ts-one .all-in { min-height: 44px; margin-left: 0; padding-inline: 10px; }
+.ts-phone .ts-one .sleeves { position: static; display: flex; align-items: center; }
+.ts-phone .ts-one .sleeve { --card-w: 52px; width: 56px; height: 76px; }
+.ts-phone .ts-one .fan-area { order: 0; flex: 1 1 0; position: static; }
+.ts-phone .ts-one .tray-pop { position: absolute; z-index: 7; left: 0; right: 0; bottom: 100%; width: auto; max-height: 58vh; max-height: 58dvh; overflow: auto; box-shadow: 0 -6px 18px rgba(0, 0, 0, .3); }
 .turn-sheet { position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; max-height: 58vh; max-height: 58dvh; overflow: auto; overscroll-behavior: contain; display: grid; gap: 10px; padding: 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 -6px 18px rgba(0, 0, 0, .3); }
 .turn-sheet:focus { outline: none; }
 .ts-wide .turn-sheet { left: auto; width: 380px; bottom: calc(100% + 8px); }
@@ -1671,19 +1708,28 @@ main.table .account { flex-wrap: nowrap; }
 .turn-skip .btn { width: 100%; min-height: 44px; }
 /* A phone on its side is too low to keep it in sight. */
 .ts-side .turn-skip { position: static; }
-.turn-beside { display: flex; align-items: center; gap: 8px; }
+.turn-beside { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.turn-beside > .fine { flex: 1 1 100%; }
+
 .turn-beside > .muted { flex: 1; }
 .beside-option { min-width: 48px; height: 48px; display: grid; place-items: center; border: 2px solid var(--border); border-radius: 12px; background: var(--bg); }
-.beside-option.on { border-color: var(--accent); opacity: 1; }
 .beside-option .discs i { width: 26px; height: 26px; }
 /* The list of tokens gives up its place on a small screen, so who the sheet is about stays in sight. */
 :is(.ts-side, .ts-phone):has(.turn-sheet) .stage-pieces { display: none; }
-.turn-hand { min-height: 44px; justify-self: start; }
 .turn-any-time summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 /* One slim row across the top of a phone: who goes when, then the round. */
 .ts-phone .fight-bar { flex-direction: row; align-items: center; gap: 8px; }
-.ts-phone .turn-strip { flex: 1 1 0; }
-.ts-phone .fight-now { order: 1; flex: 0 1 auto; max-width: 45%; flex-direction: column; align-items: flex-end; gap: 0; overflow: hidden; }
+.ts-phone .fight-now { flex-direction: column; align-items: flex-end; gap: 0; overflow: hidden; }
+/* Its round and the pot are one over the other, beside the turns. */
+.ts-phone .fight-bar:not(.pot-bar) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-columns: auto; }
+.ts-phone .turn-strip { grid-area: 1 / 1 / span 2; }
+.ts-phone .turn-none { grid-area: 1 / 1 / span 2; }
+.ts-phone .fight-now { grid-area: 1 / 2; justify-self: end; max-width: 45vw; }
+.ts-phone .pot-now { grid-area: 2 / 2; justify-self: end; gap: 0 6px; }
+.ts-phone .fight-add { grid-area: 1 / 3 / span 2; }
+.ts-phone .pot-now .discs i { width: 18px; height: 18px; }
+.ts-phone .pot-now .discs i + i { margin-left: -9px; }
+:is(.ts-side, .ts-phone) .pot-now .tray-pop { position: absolute; left: 0; right: 0; width: auto; max-height: 60vh; max-height: 60dvh; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
 .ts-phone .fight-now > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
 /* Home (VTTER-320). */

@@ -11,7 +11,7 @@ import CastFace from './CastFace.tsx'
 import LazyPractice from './characters/LazyPractice.tsx'
 import { SheetRoll, type ReadyRoll } from './CheckRoll.tsx'
 import { lineRow } from './engine/gameset/attackRow.ts'
-import { characterNames } from './engine/live.ts'
+import { characterNames, maySet } from './engine/live.ts'
 import { workedAttack, type Attack } from './engine/equipment.ts'
 import { inFold, liveMarks, playLayout, rowRolls } from './engine/playSheet.ts'
 import { characterColour } from './engine/pieces.ts'
@@ -94,7 +94,7 @@ function LiveControl({ p, character, who, view, set }: {
   const name = `${who} ${p.label}`
   const value = character.state[p.id]
   const max = character.max[p.id] ?? null
-  const edit = character.canEdit
+  const edit = maySet(character, p.id)
   switch (p.type) {
     case 'count':
       return <Tracker name={name} label={p.label} value={typeof value === 'number' ? value : 0} max={max} cap={max ?? p.limit} edit={edit} onChange={set} />

@@ -204,3 +204,10 @@ Each character in the live view may carry `stats`: `{ numbers, totals }`, the nu
 (`screen.json`), worked out from the live sheet on every read as `max` is, and never stored. Every member gets them for
 every character, so the docked sheet draws anyone's without their sheet. The rest of a sheet
 is read on its own, without its private fields ([ADR 0025](0025-characters-at-the-table.md)), and a layout may name none of those.
+
+## Amendment 2026-12-29: values and token actions a player may not take (VTTER-374)
+
+A live property may say `setBy: "gm"` in `character.json`. A `character` change that sets one is then a 403 for its owner,
+and so is a token action that gains one or says how a gamble came out. The GM may still do both. A property without it works as before.
+What each token can do now is worked out by the API (`api/src/token-menu.ts`) and sent only to whoever may use it, each use with why it can't be done, so
+the page never prices one. A use that needs a choice (which Wound) is asked for by `answers`, picked from the `ways` the API gave.

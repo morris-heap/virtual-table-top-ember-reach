@@ -349,7 +349,7 @@ export function checkSections(def: GameSetDefinition): string[] {
   let tokensDef: TokensDef | undefined
   if (tokens) {
     const before = problems.length
-    checkTokens(tokens, { character, sheet, roller }, (at, message) => say(at ? `tokens.${at}` : 'tokens', message))
+    checkTokens(tokens, { character, sheet, roller, ...(isObject(def.actions) ? { actions: def.actions } : {}) }, (at, message) => say(at ? `tokens.${at}` : 'tokens', message))
     if (problems.length === before && live) tokensDef = using('tokens', () => readTokens(id, tokens, live))
   }
 

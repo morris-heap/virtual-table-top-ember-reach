@@ -54,7 +54,7 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   GameSet's** (`live` and `table` in `data/gamesets/<id>/character.json`, read by `api/src/live-props.ts` with a fixed set of
   property types): shared live code and the page name no game's stats (`api/test/live-agnostic.test.ts`,
   `app/src/engine/live-agnostic.test.ts`). A Game records its `gameSet`, fixed once made, and its `settings` (VTTER-220: the GM's picks from the GameSet's `gameSettings`; read them through `settingValues`, and a change to one without `anyTime` is a 409 while a fight is under way). Only `/games/:id/live` reads or changes it, through the member
-  pointer; a character's owner or the GM sets that character (and takes its token actions), only the GM sets the table's values (Dread, which every member sees), takes the pot's actions (`GM_ACTIONS` in `tokens.ts`) and sets the stage (VTTER-222: the current scene and
+  pointer; a character's owner or the GM sets that character (and takes its token actions), but **a value the GameSet marks `setBy: "gm"` is a 403 for its owner** (VTTER-374; `token-menu.ts` says what each token can do), only the GM sets the table's values (Dread, which every member sees), takes the pot's actions (`GM_ACTIONS` in `tokens.ts`) and sets the stage (VTTER-222: the current scene and
   the map on it; only the GM's view names the scene), and a request names values, never a result.
   `POST /games/:id/live/end` (GM only, VTTER-229) writes each character back as changes, once per `<gameId>#<runId>` key kept on
   the character (`writeBacks`, never sent), and so does a member leaving; an entry's `memberId` (a Cognito id), `start` and `entered` never leave the API.

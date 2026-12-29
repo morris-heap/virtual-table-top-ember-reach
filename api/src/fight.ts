@@ -135,6 +135,7 @@ export function parseFightBody(raw: unknown): FightBody {
     case 'leave': return { do: 'leave', entity: key(b.entity, 'entity') }
     case 'end': case 'endTurn': case 'finish': case 'endRound': case 'throw': case 'cancel': return { do: b.do }
     case 'roll': return { do: b.do, ...byHand }
+    case 'agree': return { do: 'agree', yes: flag(b.yes, 'yes') }
     case 'skip': return { do: 'skip', property: prop(b.property, 'property') }
     case 'share': {
       if (!Array.isArray(b.rolls) || !b.rolls.length || b.rolls.length > MAX_SHARED) fail(`fight.rolls must list 1 to ${MAX_SHARED} rolls`)

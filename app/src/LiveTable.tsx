@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react'
 import { tokensDefinition } from '../../api/src/tokens.ts'
 import type { Game, LiveCharacter, LiveValue } from './api/types.ts'
-import { canTakeToken, liveDefinition, stepTokens, tokenCount, tokensOf, tokenWorth, type LiveProp } from './engine/live.ts'
+import { canTakeToken, liveDefinition, maySet, stepTokens, tokenCount, tokensOf, tokenWorth, type LiveProp } from './engine/live.ts'
 import { CharacterActions } from './TokenActions.tsx'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
@@ -142,7 +142,7 @@ function CharacterRow({ props, character, name, characters, inPot, set, children
   const wide = (p: LiveProp) => p.type === 'set' || p.type === 'tokens'
   const one = (p: LiveProp) => (
     <Prop
-      key={p.id} p={p} value={character.state[p.id]} max={character.max[p.id] ?? null} who={name} edit={character.canEdit}
+      key={p.id} p={p} value={character.state[p.id]} max={character.max[p.id] ?? null} who={name} edit={maySet(character, p.id)}
       characters={characters} character={character} inPot={inPot} set={v => set({ [p.id]: v })}
     />
   )
@@ -190,7 +190,7 @@ export default function LiveTable({ game, table }: { game: Game; table: Live }) 
                         key={h.characterId} props={def.character.filter(p => !p.quiet)} character={h} name={name} characters={live.characters}
                         inPot={live.tokens?.apart} set={patch => void change({ character: { id: h.characterId, set: patch } })}
                       >
-                        {tokens && h.canEdit && (
+                        {tokens && maySet(h, tokens.prop.id) && (
                           <CharacterActions def={tokens} character={h} name={name} busy={table.busy} act={a => void change({ tokens: a })} />
                         )}
                       </CharacterRow>

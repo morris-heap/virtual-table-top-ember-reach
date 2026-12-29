@@ -74,13 +74,12 @@ describe('on a computer', () => {
     expect(list()).toBeNull()
     fireEvent.click(toggle())
     expect(toggle()).toHaveAttribute('aria-pressed', 'true')
-    expect(names()).toEqual(['Bryn', 'Wolf 1, Wolf 2', 'Game Master'])
+    expect(names()).toEqual(['Bryn', 'Wolf 1, Wolf 2'])
     expect(row('Bryn')).toHaveTextContent('Hand: 7×, 4×')
     expect(row('Bryn')).toHaveTextContent('Sleeve: 1 face-down card')
     expect(row('Bryn')).toHaveTextContent(`${prop.label} 2 / 6`)
     expect(row('Wolf 1, Wolf 2')).toHaveTextContent('Hand: 1 face-down card')
     expect(row('Wolf 1, Wolf 2')).toHaveTextContent('Sleeve: empty')
-    expect(row('Game Master')).toHaveTextContent(`${pot!.label} 2`)
 
     await show(live(fightOf([mine, { ...BRYN, cards: ['4:x'], sleeved: [] }, WOLVES]), { rev: 2 }))
     expect(row('Bryn')).toHaveTextContent('Sleeve: empty')
@@ -89,7 +88,7 @@ describe('on a computer', () => {
     cleanup()
     await open(game('player'), live(null))
     // Outside a fight, tokens only.
-    expect(names()).toEqual(['Bryn', 'Game Master'])
+    expect(names()).toEqual(['Bryn'])
     expect(list()).not.toHaveTextContent(/Hand|Sleeve/)
     fireEvent.click(toggle())
     expect(list()).toBeNull()
@@ -147,22 +146,21 @@ describe('on a phone', () => {
     expect(list()).not.toHaveTextContent(/Hand|Sleeve/)
     expect(list()).not.toHaveTextContent(`${first!.label}: `)
     expect(row('Bryn')).toHaveTextContent(`${prop.label} 2 / 6`)
-    expect(row('Game Master')).toHaveTextContent(`${pot!.label} 2`)
     fireEvent.click(screen.getByRole('button', { name: 'Close panel' }))
     fireEvent.click(screen.getByRole('button', { name: /^Bryn: next/ }))
     expect(panel()).toBeNull()
   })
 
-  it('has a row for each of six characters and two groups, then the pot', async () => {
+  it('has a row for each of six characters and two groups, and none for the pot, which is on the top bar', async () => {
     const hands = [...NAMES.map((n, i) => hand(`c${i}`, 'us', n)), hand('w1', 'them', 'Wolf 1', { cards: [null] }), hand('w2', 'them', 'Wolf 2', { cards: [null] })]
     await open(game('gm', 6), live(fightOf(hands, 6), { canSetTable: true }, 6))
     fireEvent.click(within(screen.getByRole('group', { name: 'Panels' })).getByRole('button', { name: 'Table' }))
-    expect(names()).toEqual([...NAMES, 'Wolf 1', 'Wolf 2', 'Game Master'])
+    expect(names()).toEqual([...NAMES, 'Wolf 1', 'Wolf 2'])
   })
 })
 
 describe('another GameSet', () => {
-  it('has tokens and no cards or sleeves where that is what it has, and its pot that is a number is the GM\'s alone', () => {
+  it('has tokens and no cards or sleeves where that is what it has, and no row for its pot', () => {
     const colours = [{ id: 'brass', label: 'Brass', worth: 2 }]
     const none = { label: 'x', items: [] }
     const undoLive = registerLiveDefinition(readLiveDefinition('favourset', {
@@ -185,7 +183,7 @@ describe('another GameSet', () => {
       expect(names()).toEqual(['Bryn'])
       expect(row('Bryn')).toHaveTextContent('Favours 2 / 4Brass: 2')
       expect(list()).not.toHaveTextContent(/Hand|Sleeve|draw/)
-      expect(rowsOf(game('gm'), { ...l, canSetTable: true }).at(-1)).toMatchObject({ own: true, tokens: { label: 'Trouble', total: 3 } })
+      expect(rowsOf(game('gm'), { ...l, canSetTable: true }).some(r => r.tokens?.label === 'Trouble')).toBe(false)
     } finally {
       undoTokens()
       undoLive()

@@ -8,6 +8,7 @@ import pocketwarden from '../../data/adventures/pocketwarden.json'
 import roller from '../../data/gamesets/emberreach/roller.json'
 import creation from '../../data/creation.json'
 import { edgesAround } from '../../app/src/engine/hex.ts'
+import { liveDefinition } from '../src/live-props.ts'
 import { maximaOf, type LiveState } from '../src/live.ts'
 import { gameSettingsOf } from '../src/game-settings.ts'
 import { toLogView, type LogRecord } from '../src/table-log.ts'
@@ -53,7 +54,7 @@ describe('GET /games/:id/live', () => {
     const w = world()
     w.characters.set(`${ANA}/${ANA_CHARACTER}`, character(ANA, ANA_CHARACTER, 'Ash', 3))
     const high = maximaOf(character(ANA, ANA_CHARACTER, 'Ash', 3)).grit!
-    expect((await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: high } } })).status).toBe(200)
+    expect((await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: high } } })).status).toBe(200)
     w.characters.set(`${ANA}/${ANA_CHARACTER}`, character(ANA, ANA_CHARACTER, 'Ash', 1))
     const r = await w.call('GET', `/games/${G1}/live`, ANA)
     expect(r.body.characters.find((h: { characterId: string }) => h.characterId === ANA_CHARACTER).state.grit).toBe(anaMax.grit)
@@ -110,24 +111,37 @@ describe('POST /games/:id/live: who may change what (decision 2026-12-06)', () =
     expect((await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, action: 'deal 5 to Ash' })).status).toBe(400)
   })
 
+  it('leaves the values the GameSet locks to the GM, and says which (VTTER-374)', async () => {
+    const w = world()
+    const locked = liveDefinition().character.filter(p => p.setBy === 'gm').map(p => p.id)
+    expect(locked.length).toBeGreaterThan(0)
+    const row = async (who: string) => (await w.call('GET', `/games/${G1}/live`, who)).body.characters.find((h: { characterId: string }) => h.characterId === ANA_CHARACTER)
+    expect((await row(ANA)).gmSets).toEqual(locked)
+    for (const who of [GM, BEN]) expect(await row(who)).not.toHaveProperty('gmSets')
+    for (const set of [{ grit: 2 }, { ember: 1 }, { wounds: ['Might'] }, { chips: { white: 2 } }, { conditions: ['prone'], grit: 2 }]) {
+      expect((await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set } })).status, JSON.stringify(set)).toBe(403)
+    }
+    expect(w.states.size).toBe(0)
+  })
+
   it('#7 the owner sets their own character and the GM sets any, each recorded with who made it', async () => {
     const w = world()
-    const own = await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: 2, chips: { white: 2, red: 1 } } } })
+    const own = await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set: { deathFails: 2, stable: true } } })
     expect(own.status).toBe(200)
     expect(own.body.rev).toBe(1)
-    expect(own.body.characters.find((h: { characterId: string }) => h.characterId === ANA_CHARACTER).state).toMatchObject({ grit: 2, chips: { white: 2, red: 1, blue: 0, mythic: 0 } })
-    expect(own.body.lastChange).toMatchObject({ playerId: 'EMBER-BAAA2', what: 'Ash: Grit, Chips changed' })
+    expect(own.body.characters.find((h: { characterId: string }) => h.characterId === ANA_CHARACTER).state).toMatchObject({ deathFails: 2, stable: true })
+    expect(own.body.lastChange).toMatchObject({ playerId: 'EMBER-BAAA2', what: 'Ash: Death roll failures, Stable changed' })
     const gm = await w.call('POST', `/games/${G1}/live`, GM, { rev: 1, character: { id: BEN_CHARACTER, set: { down: true } } })
     expect(gm.status).toBe(200)
     expect(gm.body.lastChange.playerId).toBe('EMBER-AAAA2')
-    expect(w.states.get(`${GM}/${G1}`)!.characters[ANA_CHARACTER].values.grit).toBe(2) // Ana's change is kept
+    expect(w.states.get(`${GM}/${G1}`)!.characters[ANA_CHARACTER].values.deathFails).toBe(2) // Ana's change is kept
   })
 
   it('#8 the same character in two Games has two states, and the character record is never written', async () => {
     const w = world()
     w.addGame(G2, [ANA])
     w.chosen.set(`${ANA}/${G2}`, ANA_CHARACTER)
-    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: 1 } } })
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: 1 } } })
     const other = await w.call('GET', `/games/${G2}/live`, ANA)
     expect(other.body.characters[0].state.grit).toBe(anaMax.grit)
     expect(w.characterSaves()).toBe(0)
@@ -137,7 +151,7 @@ describe('POST /games/:id/live: who may change what (decision 2026-12-06)', () =
   it('#9 a change sent from an older number gets 409 with the fresh state, and nothing is written', async () => {
     const w = world()
     await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, table: { dread: pile(5) } })
-    const stale = await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: 1 } } })
+    const stale = await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: 1 } } })
     expect(stale.status).toBe(409)
     expect(stale.body.live).toMatchObject({ rev: 1, table: { dread: pile(5) } })
     expect(w.states.get(`${GM}/${G1}`)!.characters[ANA_CHARACTER].values.grit).toBe(anaMax.grit)
@@ -156,7 +170,7 @@ describe('POST /games/:id/live: who may change what (decision 2026-12-06)', () =
     const w = world()
     const texts = [
       (await w.call('GET', `/games/${G1}/live`, GM)).text,
-      (await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: 1 } } })).text,
+      (await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: 1 } } })).text,
       (await w.call('POST', `/games/${G1}/live`, BEN, { rev: 0, table: { dread: pile(1) } })).text,
       (await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, table: { dread: pile(1) } })).text,
       (await w.call('POST', `/games/${G1}/live/ticket`, BEN)).text,
@@ -189,8 +203,8 @@ describe('POST /games/:id/live: limits', () => {
     const w = world()
     const other = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
     expect((await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: other, set: { grit: 1 } } })).status).toBe(404)
-    expect((await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: anaMax.grit! + 1 } } })).status).toBe(400)
-    expect((await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set: { chips: { white: anaMax.chips! + 1 } } } })).status).toBe(400)
+    expect((await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: anaMax.grit! + 1 } } })).status).toBe(400)
+    expect((await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: ANA_CHARACTER, set: { chips: { white: anaMax.chips! + 1 } } } })).status).toBe(400)
   })
 
   it('allows only as many Mythic chips across the table as exist', async () => {
@@ -271,7 +285,7 @@ describe('the rest of a character’s live state (VTTER-229)', () => {
 
   it('never sends the member id or the starting values it keeps for the write-back', async () => {
     const w = world()
-    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: 1 } } })
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: 1 } } })
     expect(w.states.get(`${GM}/${G1}`)!.characters[ANA_CHARACTER]).toMatchObject({ memberId: ANA, start: { wounds: [] } })
     for (const who of [GM, ANA, BEN]) {
       const r = await w.call('GET', `/games/${G1}/live`, who)
@@ -292,7 +306,7 @@ describe('the rest of a character’s live state (VTTER-229)', () => {
 describe('POST /games/:id/live/end: the write-back (decision 2026-12-06, point 7)', () => {
   async function wounded(w: ReturnType<typeof world>) {
     // Ash takes a Might Wound and spends a Supply step; Bryn is lost to chaos.
-    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set: { wounds: ['Might'], supplyDie: 'd6', grit: 0, conditions: ['prone'] } } })
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: ANA_CHARACTER, set: { wounds: ['Might'], supplyDie: 'd6', grit: 0, conditions: ['prone'] } } })
     await w.call('POST', `/games/${G1}/live`, GM, { rev: 1, character: { id: BEN_CHARACTER, set: { leftPlay: 'lost-to-chaos' } } })
   }
 
@@ -378,7 +392,7 @@ describe('POST /games/:id/live/end: the write-back (decision 2026-12-06, point 7
 
   it('writes nothing for a character whose adventure changed nothing on the sheet', async () => {
     const w = world()
-    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: 1, conditions: ['prone'] } } })
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: 1, conditions: ['prone'] } } })
     const r = await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 1 })
     expect(r.body.characters).toEqual([])
     expect(w.writeBacks).toHaveLength(0)
@@ -424,7 +438,7 @@ describe('POST /games/:id/live/end: the write-back (decision 2026-12-06, point 7
 describe('leaving or being removed writes the character back (decision 2026-12-06, point 7)', () => {
   it('writes back a player who leaves, and drops their character from the table', async () => {
     const w = world()
-    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set: { wounds: ['Grace'] } } })
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: ANA_CHARACTER, set: { wounds: ['Grace'] } } })
     const r = await w.call('DELETE', `/games/${G1}/members/${w.profiles[ANA].playerId}`, ANA)
     expect(r.status).toBe(204)
     expect(w.characters.get(`${ANA}/${ANA_CHARACTER}`)!.wounds).toEqual(['Grace'])
@@ -472,24 +486,81 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
   it('keeps what the pot holds through a change that has nothing to do with it', async () => {
     const w = world()
     const chips = { white: 1, red: 0, blue: 0, mythic: 1 }
-    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set: { chips } } })
-    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 1, tokens: { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' } })
-    const lost = await w.call('POST', `/games/${G1}/live`, ANA, { rev: 2, tokens: { action: 'bet', characterId: ANA_CHARACTER, colour: 'mythic', result: 'lost' } })
-    const later = await w.call('POST', `/games/${G1}/live`, ANA, { rev: 3, character: { id: ANA_CHARACTER, set: { grit: 1 } } })
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: ANA_CHARACTER, set: { chips } } })
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 1, tokens: { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' } })
+    const lost = await w.call('POST', `/games/${G1}/live`, GM, { rev: 2, tokens: { action: 'bet', characterId: ANA_CHARACTER, colour: 'mythic', result: 'lost' } })
+    const later = await w.call('POST', `/games/${G1}/live`, GM, { rev: 3, character: { id: ANA_CHARACTER, set: { grit: 1 } } })
     expect(later.status).toBe(200)
     expect(later.body.tokens).toEqual(lost.body.tokens)
     expect(later.body.tokens.apart).toBe(1)
   })
 
-  it('lets a player bet their own and not another’s, and shows the pot by colour', async () => {
+  it('takes the GM’s word for a lost bet, never a player’s, and shows the pot by colour', async () => {
     const w = world({ status: 'paused' })
     w.deps.live!.rng = () => 0
     await resume(w, 0)
-    expect((await post(w, BEN, 1, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })).status).toBe(403)
-    const r = await post(w, ANA, 1, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })
+    for (const who of [ANA, BEN]) expect((await post(w, who, 1, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })).status).toBe(403)
+    const r = await post(w, GM, 1, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })
     expect(r.status).toBe(200)
     expect(r.body.table.dread).toEqual(pile(gmDraw + 1))
     expect(r.body.lastChange.what).toBe('Ash: Gamble (white) lost to Dread')
+  })
+
+  it('refuses a player who gives themselves a chip, or says how a gamble or an all in went (VTTER-374)', async () => {
+    const w = world()
+    for (const action of [
+      { action: 'gain', characterId: ANA_CHARACTER, id: 'draw' }, { action: 'spend', characterId: ANA_CHARACTER, id: 'heal' },
+      { action: 'menu', characterId: ANA_CHARACTER, id: 'legend' }, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'won' },
+      { action: 'allIn', characterId: ANA_CHARACTER, result: 'won' },
+    ]) expect((await post(w, ANA, 0, action)).status, action.action).toBe(403)
+    expect(w.states.size).toBe(0)
+    expect((await post(w, GM, 0, { action: 'gain', characterId: ANA_CHARACTER, id: 'draw' })).status).toBe(200)
+  })
+
+  it('does what a chip buys as it is spent, and says why one can’t be (VTTER-374)', async () => {
+    const w = world()
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: 1, wounds: ['Might'], chips: { white: 1, red: 1, blue: 0, mythic: 0 } } } })
+    const use = (who: string, rev: number, id: string, from = 'spend') => post(w, who, rev, { action: 'use', characterId: ANA_CHARACTER, from, id })
+    const seen = (await w.call('GET', `/games/${G1}/live`, ANA)).body
+    expect(seen.tokens.menu.characterId).toBe(ANA_CHARACTER)
+    const { why } = seen.tokens.menu
+    expect(why).not.toHaveProperty('spend:heal')
+    expect(why).toMatchObject({ 'spend:plunder': 'Pick it as you roll', 'spend:clean': 'You are asked as the roll lands', 'spend:ember': 'It takes a blue or better', 'menu:legend': 'You have no mythic to use', allIn: 'Only on your turn in a fight' })
+    // Nobody else learns what they may do, the GM included.
+    for (const who of [BEN, GM]) expect((await w.call('GET', `/games/${G1}/live`, who)).body.tokens.menu?.characterId).not.toBe(ANA_CHARACTER)
+    expect((await use(BEN, 1, 'heal')).status).toBe(403)
+    const refused = await use(ANA, 1, 'plunder')
+    expect([refused.status, refused.body.error]).toEqual([400, 'Pick it as you roll'])
+    expect((await use(ANA, 1, 'nothing')).status).toBe(400)
+    const healed = await use(ANA, 1, 'heal')
+    expect(healed.status, healed.text).toBe(200)
+    const state = (body: { characters: { characterId: string; state: Record<string, unknown> }[] }) => body.characters.find(c => c.characterId === ANA_CHARACTER)!.state
+    expect(state(healed.body)).toMatchObject({ wounds: [], chips: { white: 0, red: 1 } })
+    const rested = await use(ANA, 2, 'recover')
+    expect(rested.status, rested.text).toBe(200)
+    expect(state(rested.body).grit).toBeGreaterThan(1)
+    expect(state(rested.body).chips).toMatchObject({ white: 0, red: 0 })
+    // Its die lands on every stage.
+    expect(rested.body.throws.at(-1).rolls).toHaveLength(1)
+    const none = await use(ANA, 3, 'heal')
+    expect(none.status).toBe(400)
+  })
+
+  it('asks which of two different Wounds a chip heals, and never where it makes no odds (VTTER-374)', async () => {
+    const w = world()
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: ANA_CHARACTER, set: { wounds: ['Might', 'Lore'], chips: { white: 1, red: 1, blue: 0, mythic: 0 } } } })
+    const { ways } = (await w.call('GET', `/games/${G1}/live`, ANA)).body.tokens.menu
+    // Two of two heals both, whichever comes first.
+    expect(ways).toEqual({ 'spend:heal': [['might'], ['lore']] })
+    const use = (rev: number, id: string, answers?: unknown) => post(w, ANA, rev, { action: 'use', characterId: ANA_CHARACTER, from: 'spend', id, ...(answers ? { answers } : {}) })
+    for (const answers of [undefined, ['grace'], 'lore', [{}]]) expect((await use(1, 'heal', answers)).status, String(answers)).toBe(400)
+    const one = await use(1, 'heal', ['lore'])
+    expect(one.status, one.text).toBe(200)
+    expect(one.body.characters.find((c: { characterId: string }) => c.characterId === ANA_CHARACTER).state.wounds).toEqual(['Might'])
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 2, character: { id: ANA_CHARACTER, set: { wounds: ['Might', 'Lore'] } } })
+    const both = await use(3, 'heal-two')
+    expect(both.status, both.text).toBe(200)
+    expect(both.body.characters.find((c: { characterId: string }) => c.characterId === ANA_CHARACTER).state).toMatchObject({ wounds: [], chips: { white: 0, red: 0 } })
   })
 
   it('keeps every move of the GM’s chips from a player, who still sees them (VTTER-281)', async () => {
@@ -555,7 +626,7 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
 
   it('reads a Game saved with Dread as a number, already drawn, and keeps it as chips from the next change', async () => {
     const w = world()
-    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: 1 } } })
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: 1 } } })
     const key = `${GM}/${G1}`
     const saved = w.states.get(key)!
     w.states.set(key, { ...saved, table: { dread: 5 }, pot: { lost: { [ANA_CHARACTER]: { red: 1 } }, apart: 1 }, play: { ...saved.play!, status: 'paused' } } as LiveState)
@@ -569,7 +640,7 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
 
   it('refuses what can’t be done with 400, a stranger with 404 and a stale number with 409', async () => {
     const w = world()
-    expect((await post(w, ANA, 0, { action: 'allIn', characterId: ANA_CHARACTER, result: 'won' })).status).toBe(400)
+    expect((await post(w, GM, 0, { action: 'allIn', characterId: ANA_CHARACTER, result: 'won' })).status).toBe(400)
     expect((await post(w, EVE, 0, { action: 'loot' })).status).toBe(404)
     expect((await post(w, GM, 7, { action: 'loot' })).status).toBe(409)
     // A session starts only by starting the adventure or resuming it, so nobody can draw twice.
@@ -580,7 +651,7 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
 
 describe('a token for something that happens to a character (VTTER-185)', () => {
   const set = (w: ReturnType<typeof world>, rev: number, values: object) =>
-    w.call('POST', `/games/${G1}/live`, ANA, { rev, character: { id: ANA_CHARACTER, set: values } })
+    w.call('POST', `/games/${G1}/live`, GM, { rev, character: { id: ANA_CHARACTER, set: values } })
   const chips = (body: { characters: { characterId: string; state: { chips: Record<string, number> } }[] }) =>
     body.characters.find(h => h.characterId === ANA_CHARACTER)!.state.chips
   // Emberreach gives none since VTTER-369. Another GameSet may, so the rule is one of the test's own.
@@ -679,8 +750,8 @@ describe('the table log (VTTER-88)', () => {
     await resume(w, 0)
     expect(w.logLines()[0]).toMatch(/Ash drew \d.*Bryn drew \d/)
     // The draw is random and may deal Ash no white, so hand Ash the one to bet.
-    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 1, character: { id: ANA_CHARACTER, set: { chips: { white: 1 } } } })
-    await post(w, ANA, 2, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 1, character: { id: ANA_CHARACTER, set: { chips: { white: 1 } } } })
+    await post(w, GM, 2, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })
     expect(w.logLines()[1]).toBe('Ash: Gamble (white) lost to Dread')
     const staged = await w.call('POST', `/games/${G1}/live`, GM, { rev: 3, stage: { sceneId: 'caught-in-the-drift', mapId: null } })
     expect(staged.status).toBe(200)
@@ -690,7 +761,7 @@ describe('the table log (VTTER-88)', () => {
 
   it('logs a Wound taken, but not one healed or another value changing', async () => {
     const w = world()
-    const set = (rev: number, values: object) => w.call('POST', `/games/${G1}/live`, ANA, { rev, character: { id: ANA_CHARACTER, set: values } })
+    const set = (rev: number, values: object) => w.call('POST', `/games/${G1}/live`, GM, { rev, character: { id: ANA_CHARACTER, set: values } })
     await set(0, { grit: 1 })
     await set(1, { wounds: ['Might'] })
     await set(2, { wounds: [] })
@@ -918,7 +989,7 @@ describe('POST /games/:id/live: dice thrown freely (VTTER-266)', () => {
   it('keeps only the newest throws, through changes that have nothing to do with them', async () => {
     const w = world()
     for (let rev = 0; rev < 7; rev++) expect((await post(w, ANA, rev, { throw: { d6: 1 } })).status).toBe(200)
-    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 7, character: { id: ANA_CHARACTER, set: { grit: 1 } } })
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 7, character: { id: ANA_CHARACTER, set: { grit: 1 } } })
     expect((await throws(w, BEN)).map((t: { n: number }) => t.n)).toEqual([3, 4, 5, 6, 7])
   })
 
@@ -949,7 +1020,7 @@ describe('POST /games/:id/live: checks the GM calls for (VTTER-228)', () => {
     const check = (who: string, c: object) => post(who, { check: c })
     const ok = async (who: string, c: object) => { const r = await check(who, c); expect(r.status, r.text).toBe(200); return r.body }
     const log = async (who: string) => (await w.call('GET', `/games/${G1}/log`, who)).body.entries
-    const chips = (id: string, set: object) => post(id === ANA_CHARACTER ? ANA : BEN, { character: { id, set: { chips: { white: 0, red: 0, blue: 0, mythic: 0, ...set } } } })
+    const chips = (id: string, set: object) => post(GM, { character: { id, set: { chips: { white: 0, red: 0, blue: 0, mythic: 0, ...set } } } })
     const call = async (over: object = {}) => {
       const body = await ok(GM, { do: 'call', call: { label: LABEL, attribute: 'Might', skill: '', kind: 'single', dc: DC, characterIds: [ANA_CHARACTER], ...over } })
       return body.calls.called.at(-1).n as number
@@ -1092,7 +1163,7 @@ describe('POST /games/:id/live: checks the GM calls for (VTTER-228)', () => {
   it('adds a Peril for each Wound to the Attribute and for each Oathbreak on Spirit, cancelled one for one', async () => {
     const t = await table()
     const [d4, d6] = core.plunderDice
-    await t.post(ANA, { character: { id: ANA_CHARACTER, set: { wounds: ['Might', 'Might', 'Grace'], oathbreaks: 1 } } })
+    await t.post(GM, { character: { id: ANA_CHARACTER, set: { wounds: ['Might', 'Might', 'Grace'], oathbreaks: 1 } } })
     const n = await t.call()
     expect((await t.view(ANA)).calls.prompts[0]).toMatchObject({ ups: 0, downs: 2, weighs: [{ live: 'wounds', count: 2 }] })
     const rolled = dice(t.w, [20, 10], [d6, 5])
@@ -1327,7 +1398,7 @@ describe('POST /games/:id/live: checks the GM calls for (VTTER-228)', () => {
       const t = await table()
       here(t, ANA)
       await set(t, ANA, true)
-      await t.post(ANA, { character: { id: ANA_CHARACTER, set: { wounds: ['Might'] } } })
+      await t.post(GM, { character: { id: ANA_CHARACTER, set: { wounds: ['Might'] } } })
       const had = held(await t.view(ANA)).white
       dice(t.w, [20, 20], [core.plunderDice[0], 1])
       await t.call()
@@ -1338,7 +1409,7 @@ describe('POST /games/:id/live: checks the GM calls for (VTTER-228)', () => {
     it('calls for the sheet\'s own rolls, weighed on by the Wounds to their Attribute', async () => {
       const t = await table()
       const { name, attribute } = roller.table.rolls[1]
-      await t.post(ANA, { character: { id: ANA_CHARACTER, set: { wounds: [attribute] } } })
+      await t.post(GM, { character: { id: ANA_CHARACTER, set: { wounds: [attribute] } } })
       const n = await t.call({ attribute: name })
       expect((await t.view(ANA)).calls.prompts).toMatchObject([{ attribute: name, skill: '', downs: 1 }])
       dice(t.w, [20, 10], [core.plunderDice[0], 1])

@@ -47,6 +47,8 @@ export interface LiveProp {
   worthLabel?: string
   /** Kept for the rules alone, such as what is used up for the adventure: no page lists it (VTTER-359). */
   quiet?: true
+  /** Only the rules and the GM change it: its player reads it (VTTER-374). */
+  setBy?: 'gm'
   /** What the table log says of a character when this goes up, after their name (VTTER-88). Unset logs nothing. */
   logGain?: string
 }
@@ -64,7 +66,7 @@ const title = (id: string) => id[0].toUpperCase() + id.slice(1).replace(/-/g, ' 
 interface RawProp {
   id: string; label: string; type: string; max?: string; limit?: unknown; length?: unknown; options?: unknown; blank?: boolean
   start?: string; perPlayer?: unknown; writeBack?: string; colours?: unknown; apart?: { id: string; label: string; tableTotal: unknown; tint?: Tint }
-  worthLabel?: string; logGain?: unknown; quiet?: unknown
+  worthLabel?: string; logGain?: unknown; quiet?: unknown; setBy?: unknown
 }
 interface RawCharacterFile { leftPlay: { causes: { id: string; label: string }[] }; live: { properties: RawProp[] }; table: { properties: RawProp[] } }
 
@@ -99,6 +101,7 @@ function readProp(raw: RawProp, file: RawCharacterFile, where: string): LiveProp
   if (raw.logGain !== undefined && (typeof raw.logGain !== 'string' || !['count', 'list', 'set', 'flag'].includes(type))) {
     throw new Error(`${at}: logGain is a line of words, on a count, list, set or flag`)
   }
+  if (raw.setBy !== undefined && raw.setBy !== 'gm') throw new Error(`${at}: setBy is gm, or left out`)
   return {
     id: raw.id,
     label: raw.label,
@@ -116,6 +119,7 @@ function readProp(raw: RawProp, file: RawCharacterFile, where: string): LiveProp
     worthLabel: raw.worthLabel,
     logGain: raw.logGain as string | undefined,
     ...(raw.quiet === true ? { quiet: true as const } : {}),
+    ...(raw.setBy === 'gm' ? { setBy: 'gm' as const } : {}),
   }
 }
 

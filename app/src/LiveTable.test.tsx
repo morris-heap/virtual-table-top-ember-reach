@@ -1,5 +1,5 @@
 // The live table on a Game page (VTTER-87): who sees which controls, and how the page follows the socket.
-import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, gamesApi } from './api/client.ts'
 import type { Game, LiveCharacter, LiveView } from './api/types.ts'
@@ -121,10 +121,8 @@ describe('token actions (VTTER-217)', () => {
     const change = vi.fn(async () => true)
     render(<PotStack game={game} table={table(gmView({ canSetTable: false }), change)} />)
     const pot = screen.getByRole('group', { name: 'Dread' })
-    const stacks = [...pot.querySelectorAll('button')]
-    expect(stacks.map(b => b.getAttribute('aria-label'))).toEqual(['White: 2', 'Red: 1', 'Blue: 0'])
-    expect(stacks.every(b => b.disabled)).toBe(true)
-    stacks.forEach(b => fireEvent.click(b))
+    expect(within(pot).getAllByRole('img').map(b => b.getAttribute('aria-label'))).toEqual(['White: 2', 'Red: 1'])
+    expect(within(pot).queryByRole('button')).toBeNull()
     expect(screen.queryByRole('group', { name: 'Dread actions' })).toBeNull()
     expect(change).not.toHaveBeenCalled()
   })

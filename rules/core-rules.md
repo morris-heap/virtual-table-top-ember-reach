@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.50)
+# Emberreach — Core Rules (v0.51)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -223,7 +223,7 @@ to an attack or a spell, or that works on its own, costs nothing more.
 - **Signature: Bulwark.** As a Reaction, when an ally within reach is attacked, you take the hit instead
   and roll your own dodge with a Plunder.
 - **Talents**
-  - *Taunt* (Action, 1 Ember): one foe must target you on its next turn or take a Peril on every attack.
+  - *Taunt* (Action, 1 Ember): every foe within Near must target you on its next turn or take a Peril on every attack.
   - *Shield Wall*: allies adjacent to you get +1 Dodge.
   - *Unbreakable*: once per rest, when you'd take a Wound, take it as 5 Grit damage instead.
   - *Shove*: when you hit, also push the target one zone or knock it prone.
@@ -793,7 +793,8 @@ Push in **every chip you hold** (at least 3) on one attack.
 - **In a Clash** (§6.13), you and the GM agree before the roll whether a failed all in also takes you Down.
 
 **Crew all in.** **Once per adventure,** the whole crew can go all in together, on **one attack by one of you**. Every
-player pushes in **every chip they hold**, and each needs **at least 3**, a hero who is Down included. Agree before the roll.
+player pushes in **every chip they hold**, and each needs **at least 3**, a hero who is Down included. Any of you can call
+for it, and it only happens if every player agrees before the roll.
 
 - **On a hit:** add **+1 exploding damage die per chip**, the attacker's weapon die. A critical doesn't double them. A
   Tough Boss takes full damage (§6.12).

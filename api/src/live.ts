@@ -24,7 +24,7 @@ import { parseStory, STORY_KINDS, type Story, type StoryRequest } from './story.
 import { parseCheck, tableRules, type CalledCheck, type CheckRequest } from './table-checks.ts'
 import type { UndoEntry } from './undo.ts'
 import { sheetMaxima, type Maxima } from './sheet-maxima.ts'
-import { BET_RESULTS, GAMBLE_RESULTS, potFromNumber, tokensDefinition, type Counts, type Pot, type TokenAction } from './tokens.ts'
+import { BET_RESULTS, GAMBLE_RESULTS, potFromNumber, tokensDefinition, type Counts, type Pot, type TokenAction, type TokenUse } from './tokens.ts'
 import { fail, int, obj, type CharacterSheet } from './sheet.ts'
 
 export const LIVE = gameData.live
@@ -238,7 +238,7 @@ export type LiveChangeRequest =
   | { rev: number; kind: 'person'; personId: string; shown: boolean }
   /** Shows the image on the stage or hides it, or puts up another slide, counted from 0 (VTTER-223). */
   | { rev: number; kind: 'slide'; at?: number; shown?: boolean }
-  | { rev: number; kind: 'tokens'; tokens: TokenAction }
+  | { rev: number; kind: 'tokens'; tokens: TokenAction | TokenUse }
   | { rev: number; kind: 'move'; piece: string; to: number }
   | { rev: number; kind: 'show'; pieces: string[]; shown: boolean }
   | { rev: number; kind: 'mark'; piece: string; mark: string; value: boolean | string | null }
@@ -395,7 +395,7 @@ function parsePieces(p: Record<string, unknown>): PiecesRequest {
 }
 
 /** Reads a token action, field by field. Whether it can be done is `applyTokens`' to say. */
-function parseTokenAction(t: Record<string, unknown>, gameSet: string): TokenAction {
+function parseTokenAction(t: Record<string, unknown>, gameSet: string): TokenAction | TokenUse {
   if (!tokensDefinition(gameSet)) fail('This game has no tokens')
   const word = (v: unknown, field: string) => (typeof v === 'string' && SCENE_ID.test(v) ? v : fail(`${field} must be a name`)) as string
   const uuid = (v: unknown) => (typeof v === 'string' && UUID.test(v) ? v.toLowerCase() : fail('tokens.characterId must be a UUID')) as string
@@ -418,6 +418,7 @@ function parseTokenAction(t: Record<string, unknown>, gameSet: string): TokenAct
       action: t.action, colour: word(t.colour, 'tokens.colour'), result: one(t.result, GAMBLE_RESULTS, 'tokens.result'),
       ...(t.characterId === undefined || t.characterId === null ? {} : { characterId: uuid(t.characterId) }),
     }
+    case 'use': return { action: t.action, characterId: uuid(t.characterId), from: one(t.from, ['spend', 'menu'] as const, 'tokens.from'), id: word(t.id, 'tokens.id'), ...(t.answers === undefined ? {} : { answers: Array.isArray(t.answers) && t.answers.length <= 20 ? t.answers.map(a => word(a, 'tokens.answers')) : fail('tokens.answers must be a list of at most 20') as never }) }
     case 'villain': return { action: t.action, id: word(t.id, 'tokens.id') }
     default: return fail('tokens.action is unknown') as never
   }

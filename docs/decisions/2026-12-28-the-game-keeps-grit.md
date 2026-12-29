@@ -9,7 +9,8 @@
 3. **Away from a Game it reads as that maximum or number,** worked out from the sheet each time. The API sets it, whatever a request sends or an older save holds,
    so nothing has to be filled in when a character is made, and it can't go stale.
 4. **In a Game it is the live value,** which starts there and carries over between sessions. The character's player and the GM may still set it
-   at the table, where the log shows it.
+   at the table, where the log shows it. *Amended 2026-12-29 ([VTTER-374](2026-12-29-one-turn-bar.md)):* not its player, where
+   the GameSet locks it to the rules and the GM, as Emberreach does.
 5. **The creation guide has no Numbers step** in Emberreach: there is nothing left to do in it.
 
 **Why:** Cameron asked on 2026-12-28. Making a character needed a button press for numbers the app already knew, and boxes for them on the sheet looked like a

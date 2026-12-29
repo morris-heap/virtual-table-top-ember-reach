@@ -183,7 +183,7 @@ describe('the GM style (VTTER-220)', () => {
     const dodge = bram.attributes.grace + equipment.armor.find(a => a.id === bram.armor)!.dodge + (bram.shield ? characterData.shieldDodge : 0)
     for (const who of [ANA, BEN, GM]) {
       const [first] = (await w.live(who)).body.characters
-      expect(Object.keys(first).sort()).toEqual(['canEdit', 'characterId', 'max', 'numbers', 'state', 'stats'])
+      expect(Object.keys(first).sort()).toEqual(['canEdit', 'characterId', ...(who === ANA ? ['gmSets'] : []), 'max', 'numbers', 'state', 'stats'])
       expect(first.stats).toEqual({ numbers: { attributes: bram.attributes }, totals: { Dodge: dodge, Will: bram.attributes.spirit, Speed: expect.any(Number), 'Spark Test': null } })
     }
   })
@@ -322,7 +322,7 @@ describe('the GM\'s chips in a fight (VTTER-281)', () => {
     for (const who of [GM, ANA, BEN]) expect((await w.live(who)).body.table.dread).toEqual(chips(0, 1))
   })
 
-  it('has the GM alone set off the crew all in, and only once an adventure', async () => {
+  it('asks every other player before a crew all in, and allows it only once an adventure (VTTER-374)', async () => {
     const w = world(7)
     await w.fight(GM, START)
     const hero = await untilCharacterActs(w)
@@ -331,10 +331,25 @@ describe('the GM\'s chips in a fight (VTTER-281)', () => {
     for (const id of [ANA_CHARACTER, BEN_CHARACTER]) await set(w, { character: { id, set: { chips: hand } } })
     const act = { do: 'act', entity: hero, action: 'crew-all-in', target: 'pocketwarden' }
     const names = async (who: string) => (await w.live(who)).body.fight.can.actions.map((a: { action: string }) => a.action)
-    expect(await names(GM)).toContain('crew-all-in')
-    expect(await names(player)).not.toContain('crew-all-in')
-    expect((await w.fight(player, act)).status).toBe(403)
-    const r = await w.fight(GM, act)
+    const other = player === ANA ? BEN : ANA
+    const held = async () => (await w.live(GM)).body.characters.map((c: { state: { chips: object } }) => c.state.chips)
+    expect(await names(player)).toContain('crew-all-in')
+    expect((await w.fight(other, act)).status).toBe(403)
+    // Nothing is taken while they are asked, and one no drops it.
+    const asked = await w.fight(player, act)
+    expect(asked.status, asked.text).toBe(200)
+    expect(asked.body.fight.waiting).toMatchObject({ kind: 'other', cancel: true })
+    expect(await held()).toEqual([hand, hand])
+    const theirs = (await w.live(other)).body.fight.waiting
+    expect(theirs).toMatchObject({ kind: 'agree', cancel: false })
+    expect(theirs.text).not.toContain('{')
+    for (const who of [GM, player]) expect((await w.fight(who, { do: 'agree', yes: true })).status).toBe(403)
+    const no = await w.fight(other, { do: 'agree', yes: false })
+    expect(no.body.fight.waiting).toBeNull()
+    expect(await held()).toEqual([hand, hand])
+    expect(no.body.tokens.used ?? []).not.toContain('crewAllIn')
+    await w.fight(player, act)
+    const r = await w.fight(other, { do: 'agree', yes: true })
     expect(r.status, r.text).toBe(200)
     expect(r.body.tokens.used).toContain('crewAllIn')
     // The table's own button is spent with it.

@@ -11,6 +11,7 @@
 3. **It can't give anything away.** The grid covers every hex of the map, blank or not, and is drawn from the map's size alone.
 4. **The grid is the one the map's GameSet uses.** A map with no grid has no button. Choosing hexes, squares or none for a map is VTTER-327.
 5. **Each line is a dark and a pale one together**, so it reads on light and dark ground. It lies over the ground and bridges, under walls, doors and tokens.
+   *Amended 2026-12-29 ([VTTER-374](2026-12-29-one-turn-bar.md)):* it lies over walls and doors too, under tokens.
 
 This adds to point 5 of [maps drawn as art](2026-11-27-maps-drawn-as-art.md): the grid is still hidden for viewing until you ask for it.
 
