@@ -340,16 +340,20 @@ function offersIn(run: Run, entity: string): Offer[] {
   return offers
 }
 
+/** A run that only reads: it never changes the state, so it needs no copy of it, and it rolls nothing. */
+const reader = (engine: Engine, state: BattleState, space: Space, why: string) =>
+  new Run(engine, state, space, () => { throw new RuleError(why) }, [], undefined, true)
+
 /** What an action takes from an Entity's Properties now, for showing it before it is taken. */
 export function costs(engine: Engine, state: BattleState, space: Space, entity: string, offer: Pick<Offer, 'action' | 'row'>): [string, number][] {
-  const run = new Run(engine, state, space, () => { throw new RuleError('Reading rolls no dice') })
+  const run = reader(engine, state, space, 'Reading rolls no dice')
   const action = engine.actions[offer.action]!
   return amounts(run, action, context(run, action, run.entity(entity), offer.row)).filter(([, amount]) => amount > 0)
 }
 
 /** What the active Entity can do now. */
 export function offers(engine: Engine, state: BattleState, space: Space, entity: string): Offer[] {
-  return offersIn(new Run(engine, state, space, () => { throw new RuleError('Offers roll no dice') }), entity)
+  return offersIn(reader(engine, state, space, 'Offers roll no dice'), entity)
 }
 
 // --- What can't be done now (VTTER-354) ---
@@ -399,7 +403,7 @@ export function refusalsOf(engine: Engine, state: BattleState, space: Space, ent
 
 function refused(engine: Engine, state: BattleState, space: Space, entity: string, known: readonly { when: string; why: string }[],
   asked: (action: Engine['actions'][string], name: string) => boolean): Refusal[] {
-  const run = new Run(engine, state, space, () => { throw new RuleError('Offers roll no dice') })
+  const run = reader(engine, state, space, 'Offers roll no dice')
   const s = run.state
   const self = run.entity(entity)
   if (s.over || !self.inPlay) return []
@@ -484,13 +488,15 @@ export function act(engine: Engine, state: BattleState, space: Space, request: A
 
 /** A Property of an Entity as the rules see it now, its modifiers included. */
 export function read(engine: Engine, state: BattleState, space: Space, entity: string, name: string): Value {
-  const run = new Run(engine, state, space, () => { throw new RuleError('Reading rolls no dice') })
-  return run.prop(run.entity(entity), name)
+  const run = reader(engine, state, space, 'Reading rolls no dice')
+  const value = run.prop(run.entity(entity), name)
+  // A list is the state's own, so whoever asked gets a copy.
+  return typeof value === 'object' && value !== null ? structuredClone(value) : value
 }
 
 /** What a formula gives for an Entity now, such as the number a sheet's own is held against. */
 export function reckon(engine: Engine, state: BattleState, space: Space, entity: string, formula: string): Value {
-  const run = new Run(engine, state, space, () => { throw new RuleError('Reading rolls no dice') })
+  const run = reader(engine, state, space, 'Reading rolls no dice')
   return run.evaluate(formula, { self: run.entity(entity), locals: new Map() }) as Value
 }
 
