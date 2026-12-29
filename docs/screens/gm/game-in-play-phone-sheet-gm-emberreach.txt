@@ -38,13 +38,13 @@
     - status
     - button "End combat"
     - button "Call a check"
+    - button "People"
     - button "Players' view"
   - group "Panels":
     - button "Sheet" [expanded]
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - group "Sheet":
     - button "Close panel": ×

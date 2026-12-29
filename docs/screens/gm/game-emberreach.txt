@@ -44,6 +44,7 @@
       - button "Clear"
       - button "Fold your dice away": ▾
     - status
+    - button "People"
     - button "Others"
     - button "Players' view"
   - group "Panels":
@@ -51,7 +52,6 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - group "Sheet":
     - region "Bram Ashguard's sheet":

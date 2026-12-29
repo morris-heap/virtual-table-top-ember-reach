@@ -30,13 +30,13 @@
     - status
     - button "End combat"
     - button "Call a check"
+    - button "People"
     - button "Players' view"
   - group "Panels":
     - button "Sheet"
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - group "Bloatmice 1's turn":
     - paragraph: Bloatmice 1's turn · tap a token or a hex

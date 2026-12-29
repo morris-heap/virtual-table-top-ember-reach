@@ -35,13 +35,13 @@
       - button "Clear"
       - button "Fold your dice away": ▾
     - status
+    - button "People"
     - button "Others"
   - group "Panels":
     - button "Sheet" [pressed]
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]

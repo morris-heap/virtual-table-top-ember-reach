@@ -18,6 +18,7 @@
       - text: The first map
     - button "Open your dice": Dice
     - status
+    - button "People"
     - group "A rest is on offer":
       - paragraph: Short rest
       - paragraph: About an hour. Half your Grit and half your Ember.
@@ -28,7 +29,6 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
   - 'button "Chips: 4 Heat 4 Dread: 1 white, 1 red"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master

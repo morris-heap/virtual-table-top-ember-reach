@@ -31,12 +31,12 @@
       - text: The first map
     - button "Open your dice": Dice
     - status
+    - button "People"
   - group "Panels":
     - button "Sheet"
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
   - button "Put away" [expanded]
   - group "Your sleeve":
     - button "Peek at the card up your sleeve"

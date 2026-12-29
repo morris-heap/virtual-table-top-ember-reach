@@ -28,12 +28,12 @@
       - button "Cancel"
       - group: Pick from a list
     - status
+    - button "People"
   - group "Panels":
     - button "Sheet"
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - 'button "Heat 2 Dread: 2 red"'
   - list "Who is at the table":

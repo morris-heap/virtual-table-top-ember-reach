@@ -41,6 +41,7 @@
               - checkbox "Bloatmice 3"
               - text: Bloatmice 3 Not shown yet
     - status
+    - button "People"
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · Robin Hart":
@@ -50,7 +51,6 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - group "Sheet":
     - region "Bram Ashguard's sheet":

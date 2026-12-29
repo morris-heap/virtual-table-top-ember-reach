@@ -65,6 +65,7 @@
     - status
     - button "End combat"
     - button "Call a check" [expanded]
+    - button "People"
     - button "Others"
     - button "Players' view"
     - dialog "Call a check":
@@ -118,7 +119,6 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - group "Sheet":
     - region "Bram Ashguard's sheet":

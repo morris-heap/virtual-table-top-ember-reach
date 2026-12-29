@@ -56,13 +56,13 @@
       - button "Clear"
       - button "Fold your dice away": ▾
     - status
+    - button "People"
     - button "Others"
   - group "Panels":
     - button "Sheet"
     - button "Dice" [pressed]
     - button "Chat"
     - button "Table"
-    - button "People"
   - group "Dice":
     - region "Dice settings":
       - heading "Dice settings" [level=2]

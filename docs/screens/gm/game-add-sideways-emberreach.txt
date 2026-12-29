@@ -36,6 +36,7 @@
       - group: Pick from a list
       - group: Add foes who aren't here yet
     - status
+    - button "People"
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · Robin Hart":
@@ -45,7 +46,6 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - group "Sheet":
     - region "Bram Ashguard's sheet":

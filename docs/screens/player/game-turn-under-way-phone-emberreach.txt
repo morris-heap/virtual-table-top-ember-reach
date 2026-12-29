@@ -30,12 +30,12 @@
       - text: The first map
     - button "Open your dice": Dice
     - status
+    - button "People"
   - group "Panels":
     - button "Sheet"
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
   - group "Your turn":
     - paragraph: Your turn · tap a foe, yourself or a hex
     - group "Left this turn":

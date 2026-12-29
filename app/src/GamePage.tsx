@@ -60,7 +60,7 @@ import { RestPrompt, SheetRests } from './Rests.tsx'
 import TableLog from './TableLog.tsx'
 import TablePanel from './TablePanel.tsx'
 import People, { PeopleToggle } from './People.tsx'
-import PeoplePanel from './PeoplePanel.tsx'
+import PeopleButton from './PeopleButton.tsx'
 import PremadeCharacters from './PremadeCharacters.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import { RulesButton } from './RulesButton.tsx'
@@ -367,27 +367,34 @@ export function PlayView({ game, table, maps, onChange }: {
         <div className="fight-ended" role="status">
           {ended && <p className="notice"><b>{ended.text}</b> <button type="button" className="chip" aria-label="Clear how the fight ended" onClick={() => setRead(ended.n)}>×</button></p>}
         </div>
-        {!picking && ((isGm && !game.solo && !hand) || canCall || canEnd || combat.offered || (!small && rows.length > 0)) && (
-          <div className="stage-view">
-            {asPlayer && <span role="status">You see what players see.</span>}
-            {combat.offered && (
-              <div className="stage-start">
-                <button ref={startButton} type="button" className="account-btn primary" disabled={table.busy} onClick={() => { setCallOpen(false); setToPlace(null); combat.press() }}>Start combat</button>
-                {combat.hasScene && <button type="button" className="account-btn stage-who" aria-label="Choose who" title="Choose who" disabled={table.busy} onClick={() => { setCallOpen(false); setToPlace(null); combat.choose() }}><span aria-hidden="true">▾</span></button>}
-              </div>
-            )}
-            {canEnd && (
-              <button type="button" className="account-btn" disabled={table.busy} onClick={() => {
-                if (running!.fight!.over || window.confirm('End combat now? Everyone\'s values stay as they are.')) void table.change({ fight: { do: 'end' } })
-              }}>
-                End combat
-              </button>
-            )}
-            {canCall && <button ref={callButton} type="button" className="account-btn primary" aria-expanded={callShown} onClick={() => setCallOpen(!callShown)}>Call a check</button>}
-            {!small && rows.length > 0 && <OthersToggle on={othersOn} onChange={setOthersOn} />}
-            {isGm && !game.solo && !hand && <button type="button" className="account-btn" onClick={() => setChecking(!asPlayer)}>{asPlayer ? 'Back to your view' : 'Players\' view'}</button>}
-          </div>
-        )}
+        <div className="stage-view">
+          {!picking && (
+            <>
+              {asPlayer && <span role="status">You see what players see.</span>}
+              {combat.offered && (
+                <div className="stage-start">
+                  <button ref={startButton} type="button" className="account-btn primary" disabled={table.busy} onClick={() => { setCallOpen(false); setToPlace(null); combat.press() }}>Start combat</button>
+                  {combat.hasScene && <button type="button" className="account-btn stage-who" aria-label="Choose who" title="Choose who" disabled={table.busy} onClick={() => { setCallOpen(false); setToPlace(null); combat.choose() }}><span aria-hidden="true">▾</span></button>}
+                </div>
+              )}
+              {canEnd && (
+                <button type="button" className="account-btn" disabled={table.busy} onClick={() => {
+                  if (running!.fight!.over || window.confirm('End combat now? Everyone\'s values stay as they are.')) void table.change({ fight: { do: 'end' } })
+                }}>
+                  End combat
+                </button>
+              )}
+              {canCall && <button ref={callButton} type="button" className="account-btn primary" aria-expanded={callShown} onClick={() => setCallOpen(!callShown)}>Call a check</button>}
+            </>
+          )}
+          <PeopleButton game={seen.game} table={seen.table} faces={faces} portraits={seen.portraits} asked={promptKey} />
+          {!picking && (
+            <>
+              {!small && rows.length > 0 && <OthersToggle on={othersOn} onChange={setOthersOn} />}
+              {isGm && !game.solo && !hand && <button type="button" className="account-btn" onClick={() => setChecking(!asPlayer)}>{asPlayer ? 'Back to your view' : 'Players\' view'}</button>}
+            </>
+          )}
+        </div>
         {callShown && !picking && <CallCheck game={game} view={running!} busy={table.busy} change={table.change} onRoll={roll => void table.change(roll.change)} onClose={() => { setCallOpen(false); callButton.current?.focus() }} />}
         {running && !asPlayer && !hand && <CheckPrompts view={running} own={own} busy={table.busy} change={table.change} onRoll={rollCheck} />}
         {running && !asPlayer && !hand && !prompt && !calls?.helps.length && <RestPrompt view={running} own={own} busy={table.busy} change={table.change} />}
@@ -419,7 +426,6 @@ export function PlayView({ game, table, maps, onChange }: {
             {people.length > 0 && <PeopleToggle on={peopleOn} onChange={setPeopleOn} />}
           </TablePanel>
         ),
-        gallery: open => <PeoplePanel game={seen.game} table={seen.table} faces={faces} portraits={seen.portraits} open={open} />,
         gm: isGm ? () => (
           <GmPanel
             game={game} table={table} held={held} portraits={portraits} mapName={mapName}

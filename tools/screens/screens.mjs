@@ -48,7 +48,7 @@ const FOES_TURN = { css: '.turn-strip li:nth-child(2) button', name: 'second tur
 const OTHERS = { css: '.others-toggle', name: 'Others' }
 const STAT = { css: 'button.play-stat', name: 'stat on the sheet' }
 const MORE = { css: '.play-fold > summary', name: 'More on the sheet' }
-const NPC = { css: '.gallery:last-child .gallery-pick', name: 'an NPC in the People tab' }
+const NPC = { css: '.gallery:last-child .gallery-pick', name: 'an NPC in the People list' }
 const REST = { css: '.table-panel > .table-fold:last-child > summary', name: 'what is folded in the Table panel' }
 const ADD = { css: '.play-tags button[aria-expanded]', name: 'Add beside what applies' }
 const STEPS = { css: '.cs-progress-bar', name: 'progress of the creation guide' }
@@ -188,7 +188,7 @@ export function screens(ids) {
     add('game-in-play-chat', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Chat'] })
     add('game-in-play-narrow', 'game', s.play, `/games/${s.play}`, BOTH, { view: NARROW, click: ['Table'] })
     add('game-in-play-table', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Table'] })
-    // The People tab, and a portrait up close (VTTER-350). In the scene the GM made up, the NPC was met earlier.
+    // The People button's list, and a portrait up close (VTTER-350, VTTER-373). In the scene the GM made up, the NPC was met earlier.
     for (const [size, view] of [['', {}], ['-phone', { view: PHONE }], ['-sideways', { view: SIDEWAYS }]]) {
       add(`game-people${size}`, 'game', s.play, `/games/${s.play}`, BOTH, { ...view, click: ['People'] })
       add(`game-people-close-up${size}`, 'game', s.play, `/games/${s.play}`, size ? ['player'] : BOTH, { ...view, click: ['People', NPC] })

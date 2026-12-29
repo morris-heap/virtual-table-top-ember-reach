@@ -37,13 +37,13 @@
     - status
     - button "End combat"
     - button "Call a check"
+    - button "People"
     - button "Players' view"
   - group "Panels":
     - button "Sheet"
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - 'button "Heat 4 Dread: 1 white, 1 blue Cards: Q♥ Your move"'
   - list "Who is at the table":

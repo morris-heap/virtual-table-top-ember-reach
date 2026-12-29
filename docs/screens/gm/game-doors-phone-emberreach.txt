@@ -74,13 +74,13 @@
     - button "Start combat"
     - button "Choose who"
     - button "Call a check"
+    - button "People"
     - button "Players' view"
   - group "Panels":
     - button "Sheet"
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - 'button "Heat 4 Dread: 2 white"'
   - list "Who is at the table":

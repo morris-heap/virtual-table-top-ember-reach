@@ -25,6 +25,7 @@
     - button "Start combat"
     - button "Choose who"
     - button "Call a check"
+    - button "People"
     - button "Players' view"
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
@@ -35,7 +36,6 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - group "Sheet":
     - region "Bram Ashguard's sheet":

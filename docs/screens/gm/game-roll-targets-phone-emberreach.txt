@@ -25,13 +25,13 @@
     - button "Start combat"
     - button "Choose who"
     - button "Call a check"
+    - button "People"
     - button "Players' view"
   - group "Panels":
     - button "Sheet"
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
     - button "GM"
   - 'button "Heat 6 Dread: 1 white, 2 red"'
   - list "Who is at the table":

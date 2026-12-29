@@ -31,12 +31,12 @@
       - text: The first map
     - button "Open your dice": Dice
     - status
+    - button "People"
   - group "Panels":
     - button "Sheet" [expanded]
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
   - group "Sheet":
     - button "Close panel": ×
     - region "Bram Ashguard's sheet":

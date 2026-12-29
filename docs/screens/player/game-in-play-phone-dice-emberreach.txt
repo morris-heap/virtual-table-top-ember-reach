@@ -31,12 +31,12 @@
       - text: The first map
     - button "Open your dice": Dice
     - status
+    - button "People"
   - group "Panels":
     - button "Sheet"
     - button "Dice" [expanded]
     - button "Chat"
     - button "Table"
-    - button "People"
   - group "Dice":
     - button "Close panel": ×
     - region "Dice settings":

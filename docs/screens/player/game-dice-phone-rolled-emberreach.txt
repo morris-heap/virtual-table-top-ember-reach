@@ -51,12 +51,12 @@
           - text: = 2
       - button "Clear the dice": ×
     - status
+    - button "People"
   - group "Panels":
     - button "Sheet"
     - button "Dice"
     - button "Chat"
     - button "Table"
-    - button "People"
   - 'button "A card up your sleeve. Chips: 4 Heat 4 Dread: 1 white, 1 red Cards: 9♥, 8♠"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
