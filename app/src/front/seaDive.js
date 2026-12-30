@@ -809,11 +809,15 @@ vec4 bubble(vec2 p, float q, vec2 up, vec3 lit){          // a pocket of air: un
       H.add(mesh(fg, finM))
     }
     const flip = s => {
-        const g2 = grid(14, 10, (u, v) => {
-            const k = 1 - u
-            return V(s * k * 11.5, 0.3 * sin(v * PI) * (1 - k) - k * k * 2.6, (v - 0.5) * lerp(4.4, 2.6, k) - k * k * 6.4)
+        // a broad paddle, swept back and hanging down, so it shows its face from the side and not its edge
+        const g2 = grid(20, 14, (u, v) => {
+            const k = 1 - u,
+              wide = 4.2 + 6.4 * sin(PI * pow(k, 0.7) * 0.86) // narrow at the shoulder, widest a third of the way out
+            return V(s * (k * 16 - k * k * 2.5 - 1), 1.1 * sin(v * PI) * (1 - k * 0.7) - k * 8 - k * k * 6, (v - 0.5) * wide - k * k * 13)
           }),
+          rib = g2.attributes.uv,
           h = new THREE.Group()
+        for (let i = 0; i < rib.count; i++) rib.setX(i, rib.getX(i) * 0.5) // ribs as broad as the back fin's
         h.add(mesh(g2, finM))
         return h
       },
@@ -1163,8 +1167,9 @@ vec4 bubble(vec2 p, float q, vec2 up, vec3 lit){          // a pocket of air: un
       above.add(m)
       return m
     })
-    r1 = skyRiver([V(-230, 96, -120), V(-120, 62, -30), V(-52, 40, 46), V(0, 36, 74), V(50, 47, 52), V(120, 76, -30), V(230, 120, -130)], 6.4)
-    r2 = skyRiver([V(190, 150, -190), V(92, 108, -112), V(34, 76, -78), V(-14, 50, -60), V(-26, 24, -34), V(-13, 4, -16), V(3, -14, -11)], 5)
+    // the rivers run in front of the islands and never through one: the water swells to 1.7 times its radius, and the islands bob
+    r1 = skyRiver([V(-230, 94, -70), V(-130, 57, 26), V(-60, 39, 55), V(0, 35, 76), V(52, 43, 66), V(122, 74, -10), V(230, 120, -120)], 6.4)
+    r2 = skyRiver([V(190, 150, -80), V(92, 108, -22), V(34, 73, -20), V(-14, 50, -60), V(-26, 24, -34), V(-13, 4, -16), V(3, -14, -11)], 5)
     above.add(r1, r2)
     schools = [
       [r1, 6.4, phone ? 90 : 135, 1],
