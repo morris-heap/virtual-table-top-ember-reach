@@ -638,13 +638,14 @@ export type PausableRequest =
 
 export type FightRequest =
   | PausableRequest
-  | { do: 'play'; hand: string; card: string }
-  | { do: 'combo'; cards: [ComboCard, ComboCard] }
+  /** With `byHand` on one of these, so are the dice of a turn of theirs that it starts. */
+  | { do: 'play'; hand: string; card: string; byHand?: true }
+  | { do: 'combo'; cards: [ComboCard, ComboCard]; byHand?: true }
   | { do: 'bonus'; entity: string }
-  | { do: 'endTurn' }
+  | { do: 'endTurn'; byHand?: true }
   /** Gives up what is left of one thing the turn has to spend (VTTER-310). */
-  | { do: 'skip'; property: string }
-  | { do: 'finish' }
+  | { do: 'skip'; property: string; byHand?: true }
+  | { do: 'finish'; byHand?: true }
   | { do: 'hold'; hand: string; card: string; replace?: string }
   | { do: 'pass'; hand: string; card: string; to: string }
   | { do: 'joker'; hand: string; target: string }
@@ -1237,6 +1238,7 @@ export function applyFight(rules: FightRules, was: Fight, request: FightRequest,
       return trimLog(afterAct(rules, pausable(engine, showsAim(rules, free, p.request), p.request, p.by, rng, [], [], thrower, field?.at), p.request, rng))
     }
     case 'cancel': {
+      if (startsAlone(rules, fight.pending)) throw new FightError(400, 'That turn has started')
       const { pending: dropped, ...rest } = fight
       return dropped?.kind === 'question' && dropped.after ? { ...rest, pending: dropped.after } : rest
     }
@@ -1288,12 +1290,31 @@ function cleared(rules: FightRules, engine: Engine, s: BattleState, rng: Rng): B
   return turnRule(rules, s, members[0] ?? null) ? putAway(engine, s) : s
 }
 
+/** Whether what waits is the start of a turn that starts by itself: called off, it would only start again. */
+const startsAlone = (rules: FightRules, p: Pending | undefined) => !!rules.def.byItself?.turns && p?.kind === 'question' && p.request.do === 'begin'
+
+/** Whose turn on the card in play comes next with nothing to choose, or undefined: with several still to act, the table says who goes first. */
+function nextUp(s: BattleState): string | undefined {
+  const play = s.cards?.plays.at(-1)
+  if (!play || s.over || s.turn.active !== null) return undefined
+  const due = play.waiting.filter((id) => s.entities.some((e) => e.id === id && e.inPlay))
+  return inARow(s, play) ?? (due.length === 1 ? due[0] : undefined)
+}
+
+/** Whoever throws their own dice in this request (VTTER-301), so that a turn of theirs it starts waits for those too. */
+export function throwerOf(fight: Fight | undefined, request: { do: string; byHand?: true }, viewer: Viewer): Viewer | undefined {
+  if (request.byHand) return viewer
+  const p = fight?.pending
+  return request.do === 'throw' && p?.kind === 'question' && p.hand ? { id: p.hand.id, gm: p.hand.gm } : undefined
+}
+
 /**
- * The fight gone on as far as it goes with nobody asking, by the GameSet's `byItself`: hands drawn that draw by themselves, and a
- * spent round ended. `auto` are the members who have theirs drawn for them. The same fight comes back when there is nothing to do.
+ * The fight gone on as far as it goes with nobody asking, by the GameSet's `byItself`: hands drawn that draw by themselves, the
+ * turn of whoever is next on the card in play started, and a spent round ended. `auto` are the members who have theirs drawn for
+ * them, and `thrower` throws their own dice. The same fight comes back when there is nothing to do.
  * It stops for whatever waits on someone, and for a further turn that can still be bought.
  */
-export function runOn(rules: FightRules, fight: Fight, auto: readonly string[], rng: Rng): Fight {
+export function runOn(rules: FightRules, fight: Fight, auto: readonly string[], rng: Rng, thrower?: Viewer): Fight {
   const alone = rules.def.byItself
   if (!alone) return fight
   let now = alone.end ? settled(fight) : fight
@@ -1307,8 +1328,17 @@ export function runOn(rules: FightRules, fight: Fight, auto: readonly string[], 
     }
   }
   if (now.state.over || now.pending || !now.state.cards) return now
-  if (alone.rounds) {
-    for (let s = cleared(rules, engine, now.state, rng); s !== now.state; s = cleared(rules, engine, now.state, rng)) to(s)
+  const clear = () => {
+    if (alone.rounds) for (let s = cleared(rules, engine, now.state, rng); s !== now.state; s = cleared(rules, engine, now.state, rng)) to(s)
+  }
+  clear()
+  // Whoever falls as their turn starts leaves it to the next.
+  for (let id = alone.turns ? nextUp(now.state) : undefined; id !== undefined; id = nextUp(now.state)) {
+    const owner = now.owners[id]
+    const throws = thrower && (owner === undefined ? thrower.gm : owner === thrower.id)
+    now = pausable(engine, now, { do: 'begin', entity: id }, owner ?? '', rng, [], [], throws ? { ...thrower, thrown: [], rolls: [] } : undefined)
+    if (now.pending) return trimLog(now)
+    clear()
   }
   drawn()
   // Once a change at most: a round in which nobody holds a card would never stop.
@@ -1599,16 +1629,17 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
   canView.actions = answersIn(rules, engine, fight, viewer, field)
   if (!busy) {
     canView.draw = myHands.filter((h) => !h.drawn).map((h) => h.key)
+    // During a turn too: a card up a sleeve gets in between its actions.
+    canView.play = playable(engine, s, space).filter((p) => myHands.some((h) => h.key === p.hand) && (!p.sleeved || ownsSleeve(fight, viewer, p.hand)))
+    canView.combos = pairs(engine, s, space, seen).filter((p) => p.playable && p.cards.every((c) => !c.sleeved || ownsSleeve(fight, viewer, c.hand))).flatMap((p) => {
+      const [a, b] = p.cards
+      const first = a.members.find(mine) ?? (viewer.gm ? a.members[0] : undefined)
+      const partner = b.members.find((m) => m !== first) ?? b.members[0]
+      if (first === undefined || partner === undefined) return []
+      const combo: [ComboCard, ComboCard] = [{ hand: a.hand, card: a.card, member: first }, { hand: b.hand, card: b.card, member: partner }]
+      return [{ cards: combo, text: `${cardText(def, a.card)} ${name(first)} + ${cardText(def, b.card)} ${name(partner)}` }]
+    })
     if (!s.turn.active) {
-      canView.play = playable(engine, s, space).filter((p) => myHands.some((h) => h.key === p.hand) && (!p.sleeved || ownsSleeve(fight, viewer, p.hand)))
-      canView.combos = pairs(engine, s, space, seen).filter((p) => p.playable && p.cards.every((c) => !c.sleeved || ownsSleeve(fight, viewer, c.hand))).flatMap((p) => {
-        const [a, b] = p.cards
-        const first = a.members.find(mine) ?? (viewer.gm ? a.members[0] : undefined)
-        const partner = b.members.find((m) => m !== first) ?? b.members[0]
-        if (first === undefined || partner === undefined) return []
-        const combo: [ComboCard, ComboCard] = [{ hand: a.hand, card: a.card, member: first }, { hand: b.hand, card: b.card, member: partner }]
-        return [{ cards: combo, text: `${cardText(def, a.card)} ${name(first)} + ${cardText(def, b.card)} ${name(partner)}` }]
-      })
       if (play) {
         canView.begin = play.waiting.filter((id) => present(id) && mine(id) && (inARow(s, play) ?? id) === id)
         if (play.bonus) canView.bonus = cards.hands[play.hand]!.members.filter((id) => present(id) && mine(id))
@@ -1672,7 +1703,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
   let waiting: FightView['waiting'] = null
   const p = fight.pending
   if (p) {
-    const cancel = (viewer.gm || p.by === viewer.id) && !hasThrown(p)
+    const cancel = (viewer.gm || p.by === viewer.id) && !hasThrown(p) && !startsAlone(rules, p)
     if (p.kind === 'question' && p.question.kind === 'throw') {
       const { entity, dice } = p.question
       if (p.hand?.id === viewer.id) {

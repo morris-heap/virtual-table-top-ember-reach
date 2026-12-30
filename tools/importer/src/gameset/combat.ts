@@ -163,6 +163,11 @@ export const DRAWS = ['always', 'choice'] as const
 export interface ByItselfRule {
   /** A round ends, and the next begins, once its last card is spent. It waits where a further turn can still be bought. */
   rounds?: boolean
+  /**
+   * The turn of whoever is next on the card in play starts at once. With several still to act on it, such as a pair or a group, someone
+   * picks who goes first.
+   */
+  turns?: boolean
   /** The fight closes once fewer than two Sides are left in it. */
   end?: boolean
   /** By Side. A Side left out draws by hand. */
@@ -573,14 +578,14 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
       })
     })
   }
-  const alone = object(file.byItself ?? {}, 'byItself', ['rounds', 'end', 'draws'])
-  for (const k of ['rounds', 'end']) if (alone[k] !== undefined && typeof alone[k] !== 'boolean') say(`byItself.${k}`, 'is true or false')
+  const alone = object(file.byItself ?? {}, 'byItself', ['rounds', 'turns', 'end', 'draws'])
+  for (const k of ['rounds', 'turns', 'end']) if (alone[k] !== undefined && typeof alone[k] !== 'boolean') say(`byItself.${k}`, 'is true or false')
   for (const [side, how] of Object.entries(object(alone.draws ?? {}, 'byItself.draws'))) {
     if (!sides.includes(side)) say('byItself.draws', `no Side "${side}"`)
     if (!(DRAWS as readonly unknown[]).includes(how)) say(`byItself.draws.${side}`, `is one of ${DRAWS.join(', ')}`)
   }
-  // Rounds and hands to draw are the card turn order's.
-  if ((alone.rounds || alone.draws) && version.turnOrder !== 'card-hands') say('byItself', 'rounds and draws need the card-hands turn order')
+  // Rounds, turns and hands to draw are the card turn order's.
+  if ((alone.rounds || alone.turns || alone.draws) && version.turnOrder !== 'card-hands') say('byItself', 'rounds, turns and draws need the card-hands turn order')
   if (file.arrivals !== undefined && !(ARRIVALS as readonly unknown[]).includes(file.arrivals)) say('arrivals', `is one of ${ARRIVALS.join(', ')}`)
   if (file.targetRolls !== undefined) {
     const t = object(file.targetRolls, 'targetRolls', ['game', 'is', 'label'])

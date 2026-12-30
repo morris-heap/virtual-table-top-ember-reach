@@ -431,12 +431,11 @@ describe('a Spark’s Ignited Feat at the table (VTTER-359)', () => {
     for (let turn = 1; turn <= 3; turn++) {
       await t.send(ANA, { fight: { do: 'endTurn' } })
       const { can, active, playing } = (await t.view(GM)).body.fight
-      expect([active, can.begin, can.play, playing.length], `turn ${turn}`).toEqual([null, [ANA_CHARACTER], [], card])
-      await t.send(ANA, { fight: { do: 'begin', entity: ANA_CHARACTER } })
-      expect((await t.view(GM)).body.fight.active).toBe(ANA_CHARACTER)
+      // The next starts by itself (VTTER-376).
+      expect([active, can.begin, can.play, playing.length], `turn ${turn}`).toEqual([ANA_CHARACTER, [], [], card])
     }
     await t.send(ANA, { fight: { do: 'endTurn' } })
-    expect((await t.view(GM)).body.fight.can.begin).not.toContain(ANA_CHARACTER)
+    expect((await t.view(GM)).body.fight.active).not.toBe(ANA_CHARACTER)
   })
 
   it('Cauldron catches every foe within Far that is there, and none beyond it', async () => {

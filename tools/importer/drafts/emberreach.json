@@ -1,10 +1,8 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.50",
+  "version": "0.35.51",
   "notes": [
-    {"about":["action.taunt", "section.sheet"],"text":"Taunt reaches every foe within Near, for the same cost: an Action and 1 Ember. Each must target you on its next turn, or take a Peril on every attack."},
-    {"about":["section.tokens","section.combat","action.flare-plunder"],"text":"Tapping a chip lists everything that chip can do, and the dice decide a gamble or an all in. Before a crew all in, every other player is asked, and no chips are taken until everyone agrees."},
-    {"about":["section.character.live.chips","section.character.live.grit","section.character.live.ember","section.character.live.wounds"],"text":"Players no longer set their Grit, Ember, Wounds or chips by hand. The rules change them, and the GM can put them right."}
+    {"about":["section.combat"],"text":"Playing a card starts the turn it gives at once. When several could act on it, such as a pair or a group, someone still picks who goes first. A card up a sleeve can get in at any point of a turn."}
   ],
   "playedFrom": ["adventure"],
   "gm": "required",

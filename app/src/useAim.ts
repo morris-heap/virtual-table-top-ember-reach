@@ -40,9 +40,13 @@ export interface Aiming {
   cancel: () => void
 }
 
+/** What may roll dice, for itself or for the turn it starts. */
+const THROWS = ['act', 'begin', 'roll', 'draw', 'play', 'combo', 'endTurn', 'skip', 'finish'] as const
+const mayThrow = (fight: FightBody): fight is Extract<FightBody, { do: (typeof THROWS)[number] }> => (THROWS as readonly string[]).includes(fight.do)
+
 /** Sends a fight change, saying when whoever sends it throws their own dice for it. */
 export const sender = (table: Live, byHand: boolean) => (fight: FightBody) =>
-  void table.change({ fight: byHand && (fight.do === 'act' || fight.do === 'begin' || fight.do === 'roll' || fight.do === 'draw') ? { ...fight, byHand } : fight })
+  void table.change({ fight: byHand && mayThrow(fight) ? { ...fight, byHand } : fight })
 
 const same = (a: Action, b: Pick<Action, 'entity' | 'action' | 'row'>) => a.entity === b.entity && a.action === b.action && a.row === b.row
 

@@ -6,7 +6,7 @@ import fights from '../../data/gamesets/fights.json'
 import {
   applyFight, type Arrivals, buildFight, drawsByChoice, enterFight, type Fight, type FightAlly, type FightCharacter, FightError, type FightField, type FightFoe, fightLive, fightNews,
   type FightRequest, type FightRules, fightTakesLive, fightView, type FightView, type LiveShapes, loadFightRules, mayMove, mayUnlock, moveByGm, movedBy, moveFighter, openTargets, passesFoes, raisedBy,
-  removeFoes, requestText, runOn, strideOf, unlockFighter, type Viewer,
+  removeFoes, requestText, runOn, strideOf, throwerOf, unlockFighter, type Viewer,
 } from '../../app/src/engine/gameset/fight.ts'
 import { RuleError } from '../../app/src/engine/gameset/run.ts'
 import { hexCount, type Grid } from '../../app/src/engine/hex.ts'
@@ -25,7 +25,7 @@ import type { RollCard } from './table-log.ts'
 import { raise } from './walls.ts'
 import { addCounts, bagLeft, emptyPot, potHolds, tokensDefinition, type Counts, type Once, type Pot } from './tokens.ts'
 
-export { FightError, RuleError }
+export { FightError, RuleError, throwerOf }
 export type { Fight }
 
 const FILES = (fights as { gameSets: Record<string, { combat: unknown; version: unknown }> }).gameSets
@@ -133,24 +133,24 @@ export function parseFightBody(raw: unknown): FightBody {
       }
     }
     case 'leave': return { do: 'leave', entity: key(b.entity, 'entity') }
-    case 'end': case 'endTurn': case 'finish': case 'endRound': case 'throw': case 'cancel': return { do: b.do }
-    case 'roll': return { do: b.do, ...byHand }
+    case 'end': case 'endRound': case 'throw': case 'cancel': return { do: b.do }
+    case 'roll': case 'endTurn': case 'finish': return { do: b.do, ...byHand }
     case 'agree': return { do: 'agree', yes: flag(b.yes, 'yes') }
-    case 'skip': return { do: 'skip', property: prop(b.property, 'property') }
+    case 'skip': return { do: 'skip', property: prop(b.property, 'property'), ...byHand }
     case 'share': {
       if (!Array.isArray(b.rolls) || !b.rolls.length || b.rolls.length > MAX_SHARED) fail(`fight.rolls must list 1 to ${MAX_SHARED} rolls`)
       return { do: 'share', rolls: (b.rolls as unknown[]).map((n, i) => whole(n, `rolls[${i}]`, 0, Number.MAX_SAFE_INTEGER)) }
     }
     case 'draw': return { do: b.do, hand: key(b.hand, 'hand'), ...byHand }
     case 'extra': return { do: b.do, hand: key(b.hand, 'hand') }
-    case 'play': return { do: 'play', hand: key(b.hand, 'hand'), card: key(b.card, 'card') }
+    case 'play': return { do: 'play', hand: key(b.hand, 'hand'), card: key(b.card, 'card'), ...byHand }
     case 'hold': return { do: 'hold', hand: key(b.hand, 'hand'), card: key(b.card, 'card'), ...(b.replace === undefined ? {} : { replace: key(b.replace, 'replace') }) }
     case 'pass': return { do: 'pass', hand: key(b.hand, 'hand'), card: key(b.card, 'card'), to: key(b.to, 'to') }
     case 'joker': return { do: 'joker', hand: key(b.hand, 'hand'), target: key(b.target, 'target') }
     case 'combo': {
       if (!Array.isArray(b.cards) || b.cards.length !== 2) fail('fight.cards must be two cards')
       const [a, c] = b.cards as unknown[]
-      return { do: 'combo', cards: [card(a, 'cards[0]'), card(c, 'cards[1]')] }
+      return { do: 'combo', cards: [card(a, 'cards[0]'), card(c, 'cards[1]')], ...byHand }
     }
     case 'begin': return { do: b.do, entity: key(b.entity, 'entity'), ...byHand }
     case 'bonus': return { do: b.do, entity: key(b.entity, 'entity') }
@@ -465,13 +465,13 @@ function movedOn(rules: FightRules, before: Fight, after: Fight, ctx: { gameSet:
 }
 
 /**
- * The fight gone on by itself after any change at the table, as far as its GameSet says it does (VTTER-360): hands drawn, and a
- * spent round ended. Null with nothing to do.
+ * The fight gone on by itself after any change at the table, as far as its GameSet says it does (VTTER-360): hands drawn, a turn
+ * started, and a spent round ended. Null with nothing to do.
  */
-export function fightGoesOn(state: LiveState, ctx: { gameSet: string; settings: Record<string, string>; rng: () => number }): ReturnType<typeof runFightChange> | null {
+export function fightGoesOn(state: LiveState, ctx: { gameSet: string; settings: Record<string, string>; rng: () => number; thrower?: Viewer }): ReturnType<typeof runFightChange> | null {
   const rules = fightRulesOf(ctx.gameSet)
   if (!rules || !state.fight) return null
-  const next = runOn(rules, state.fight, state.autoDraw ?? [], ctx.rng)
+  const next = runOn(rules, state.fight, state.autoDraw ?? [], ctx.rng, ctx.thrower)
   return next === state.fight ? null : movedOn(rules, state.fight, next, { ...ctx, state })
 }
 

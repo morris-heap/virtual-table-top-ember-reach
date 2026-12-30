@@ -361,7 +361,7 @@
     ]
   },
   "arrivals": "next-round",
-  "byItself": { "rounds": true, "end": true, "draws": { "foes": "always", "characters": "choice" } },
+  "byItself": { "rounds": true, "turns": true, "end": true, "draws": { "foes": "always", "characters": "choice" } },
   "answers": {
     "swallow": ["foe-attack", "land-big-attack"],
     "slack": ["foe-attack", "land-big-attack"],
