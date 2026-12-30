@@ -19,7 +19,7 @@ import {
 import { emptyValue, liveDefinition } from './live-props.ts'
 import { endScene, IMPROVISED_ID, runScene, scenesView, setStage, type ImprovisedScene, type SceneContext } from './scenes.ts'
 import {
-  canMoveInFight, choosesDraw, closeFight, dropTokens, fightRulesOf, liveShapes, fightChangeName, fightEndView, fightFollowsTable, FightError, fightFoes, fightGoesOn, fightMarks, fightSetupView, fightViewFor, foesToBring, joinFightTokens, joiningView, markFightTokens, moveInFight, RuleError, runFightChange, stridesInFight, type FightCast,
+  canMoveInFight, choosesDraw, closeFight, dropTokens, fightRulesOf, liveShapes, fightChangeName, fightEndView, fightFollowsTable, FightError, fightFoes, fightGoesOn, fightMarks, fightSetupView, fightViewFor, foesToBring, joinFightTokens, joiningView, markFightTokens, moveInFight, RuleError, runFightChange, stridesInFight, throwerOf, type FightCast,
 } from './fight.ts'
 import { doorsView, lockTried, runDoor } from './doors.ts'
 import { takeDown, wallsPass, wallsView } from './walls.ts'
@@ -1589,7 +1589,8 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     && !(change.kind === 'undo' || change.kind === 'dice' || change.kind === 'rolling' || (change.kind === 'fight' && change.fight.do === 'share'))
   if (byItself) {
     const gs = gameSetOfGame(game)
-    const on = fightGoesOn(next, { gameSet: gs, settings: settingValues(game, gs), rng: live.rng ?? cryptoRng })
+    const thrower = change.kind === 'fight' ? throwerOf(current.fight, change.fight, { id: owner, gm }) : undefined
+    const on = fightGoesOn(next, { gameSet: gs, settings: settingValues(game, gs), rng: live.rng ?? cryptoRng, thrower })
     if (on) {
       put(on.state)
       events = [...events, ...on.events]

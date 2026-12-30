@@ -61,12 +61,13 @@ export function handsOf(view: Hands, own?: string): { mine: FightView['hands']; 
 
 /**
  * The one hand on screen: the one they picked, else one of their own with a card to draw or play, else the one whose
- * card is being played, else their first.
+ * card is being played, else one with a card up its sleeve that could get in now, else their first.
  */
 export function handToShow(view: Hands, picked: string | null, own?: string): FightView['hands'][number] | undefined {
   const { mine, others } = handsOf(view, own)
   const playing = view.playing.at(-1)?.hand
-  return [...mine, ...others].find(h => h.key === picked) ?? mine.find(h => handHasMove(view, h.key)) ?? mine.find(h => h.key === playing) ?? mine[0]
+  return [...mine, ...others].find(h => h.key === picked) ?? mine.find(h => view.can.draw.includes(h.key) || view.can.play.some(p => p.hand === h.key && !p.sleeved))
+    ?? mine.find(h => h.key === playing) ?? mine.find(h => handHasMove(view, h.key)) ?? mine[0]
 }
 
 /** Is the fight waiting for this member to do something? What they may do on anyone's turn doesn't count. */

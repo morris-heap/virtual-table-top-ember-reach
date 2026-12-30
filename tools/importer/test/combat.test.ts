@@ -51,11 +51,11 @@ describe('checkCombat', () => {
     const with_ = (byItself: unknown, more: (g: Made) => void = () => {}) => problems((g) => { Object.assign(g.combat, { byItself }); more(g) })
     const cards = (g: Made) => { Object.assign(g.version, { turnOrder: 'card-hands' }) }
     expect(with_({ end: true })).toEqual([])
-    expect(with_({ rounds: true, end: false, draws: { drones: 'always', crew: 'choice' } }, cards)).toEqual([])
+    expect(with_({ rounds: true, turns: true, end: false, draws: { drones: 'always', crew: 'choice' } }, cards)).toEqual([])
     expect(with_({ rounds: 'yes', draws: { ghosts: 'always', crew: 'maybe' }, tea: true }, cards)).toEqual([
       expect.stringContaining('tea'), 'byItself.rounds: is true or false', 'byItself.draws: no Side "ghosts"', 'byItself.draws.crew: is one of always, choice',
     ])
-    expect(with_({ rounds: true }, (g) => { Object.assign(g.version, { turnOrder: 'sides' }) })).toEqual(['byItself: rounds and draws need the card-hands turn order'])
+    expect(with_({ rounds: true }, (g) => { Object.assign(g.version, { turnOrder: 'sides' }) })).toEqual(['byItself: rounds, turns and draws need the card-hands turn order'])
   })
 
   it('passes a made-up GameSet', () => {

@@ -130,6 +130,8 @@ seeing only what is theirs to see: never a foe's hidden cards, a foe's numbers o
   After every change while the table is running, and in the same write, the API draws the hands that need nobody, ends a spent round and closes a fight that is over (`runOn`,
   `closeFight`). It ends at most one round for each change, and nothing while a request waits. Who has theirs drawn for them is `autoDraw`, Cognito ids like `autoRoll`. A closed fight
   leaves `ended`: how it ended and the dice that did it, kept once for the GM and once for players, until the next fight, scene or map. An undo that brings the fight back takes it away.
+- *Built 2026-12-30 (VTTER-376):* **a turn starts with its card where the GameSet says so** (`byItself.turns`, [decision](../decisions/2026-12-30-turns-start-with-their-card.md)), in `runOn` like the rest. A request
+  that can set a turn going (`play`, `combo`, `endTurn`, `skip`, `finish`) may say `byHand`, so the dice that turn starts with wait for the player who asked. It counts only for a turn of their own.
 - *Built 2026-12-22 (VTTER-220):* **the GM style is a setting of the Game**, not a choice made at each fight. A GameSet lists
   such settings under `gameSettings` in its `character.json`, with their options and default; a setup choice in `combat.json` with
   the same name takes the Game's value and isn't asked for again. Only the GM changes one, through `PUT /games/:id`, and the

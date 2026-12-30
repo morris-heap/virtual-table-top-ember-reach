@@ -1,7 +1,7 @@
 // What a fight does with nobody asking (VTTER-360): hands drawn as a round starts, a spent round ended, and the fight over once one
 // Side is left. The GameSet says which; on a made-up one, which none of the code names.
 import { describe, expect, it } from 'vitest'
-import { applyFight, buildFight, drawsByChoice, type Fight, type FightRequest, type FightRules, fightView, loadFightRules, removeFoes, runOn, type Viewer } from './fight.ts'
+import { applyFight, buildFight, drawsByChoice, type Fight, type FightRequest, type FightRules, fightView, loadFightRules, removeFoes, runOn, throwerOf, type Viewer } from './fight.ts'
 import type { Rng } from './types.ts'
 
 const dice: Rng = () => 0.5
@@ -204,6 +204,99 @@ describe('hands drawn as a round starts', () => {
     const thrown = applyFight(t.rules, held, { do: 'throw' }, ada, dice)
     expect(drawnBy(thrown)).toContain('ada')
     expect(cardsOf(thrown, 'ada')).toEqual(cardsOf(t.go(f, { do: 'draw', hand: keyOf(f, 'ada') }), 'ada'))
+  })
+})
+
+describe('a turn that starts with its card', () => {
+  const TURNS = { byItself: { turns: true } }
+  const active = (f: Fight) => f.state.turn.active
+
+  it('starts at once, whether the card is played first or after others', () => {
+    const t = table(TURNS)
+    const start = deal(t.fight, { ada: ['9:cogs'], bo: ['3:cogs'] })
+    const first = t.on(t.go(start, play(start, 'ada', '9:cogs')))
+    expect(active(first)).toBe('ada')
+    // A turn under way is never started again.
+    expect(t.on(first)).toBe(first)
+    const over = t.on(t.go(first, { do: 'endTurn' }, { do: 'finish' }))
+    expect(active(over)).toBeNull()
+    expect(active(t.on(t.go(over, play(over, 'bo', '3:cogs'))))).toBe('bo')
+  })
+
+  it('is started by hand where the GameSet says nothing of it', () => {
+    const t = table({ byItself: { rounds: true } })
+    const start = deal(t.fight, { ada: ['9:cogs'] })
+    const played = t.on(t.go(start, play(start, 'ada', '9:cogs')))
+    expect(active(played)).toBeNull()
+    expect(fightView(t.rules, played, GM).can.begin).toEqual(['ada'])
+  })
+
+  it('leaves who goes first to the table where several act on a card, then starts the last of them', () => {
+    const t = table(TURNS, [drone('d', 2)])
+    const start = deal(t.fight, { 'd-1': ['9:cogs'] })
+    const played = t.go(start, play(start, 'd-1', '9:cogs'))
+    expect(t.on(played)).toBe(played)
+    expect(fightView(t.rules, played, GM).can.begin).toEqual(['d-1', 'd-2'])
+    const next = t.on(t.go(played, { do: 'begin', entity: 'd-2' }, { do: 'endTurn' }))
+    expect(active(next)).toBe('d-1')
+  })
+
+  it('leaves a bonus action to be taken or passed', () => {
+    const t = table(TURNS)
+    const start = deal(t.fight, { d: ['7:bolts', '4:bolts'] })
+    const f = t.go(t.on(t.go(start, play(start, 'd', '7:bolts'))), { do: 'endTurn' }, { do: 'finish' })
+    const bonus = t.go(f, play(f, 'd', '4:bolts'))
+    expect(t.on(bonus)).toBe(bonus)
+  })
+
+  it('can be interrupted from a sleeve once it has started, and goes on after', () => {
+    const t = table(TURNS)
+    const start = deal(t.fight, { d: ['7:bolts'], bo: ['2:cogs'] })
+    start.state.cards!.hands[keyOf(start, 'ada')]!.sleeved = ['9:cogs']
+    start.state.cards!.hands[keyOf(start, 'bo')]!.sleeved = ['1:cogs']
+    const turn = t.on(t.go(start, play(start, 'd', '7:bolts')))
+    expect(active(turn)).toBe('d')
+    const plays = (id: string) => fightView(t.rules, turn, { id: `player of ${id}`, gm: false }).can.play
+    expect(plays('ada')).toEqual([{ hand: keyOf(turn, 'ada'), card: '9:cogs', sleeved: true }])
+    // One that doesn't outrank the card in play waits, and so does everything in a hand.
+    expect(plays('bo')).toEqual([])
+    const cut = t.on(applyFight(t.rules, turn, play(turn, 'ada', '9:cogs'), { id: 'player of ada', gm: false }, dice))
+    expect(active(cut)).toBe('ada')
+    expect(active(t.go(cut, { do: 'endTurn' }, { do: 'finish' }))).toBe('d')
+  })
+
+  describe('with dice to roll as it starts', () => {
+    const rolls = { ...version, handlers: [{ on: 'start-of-turn', when: "side == 'crew'", apply: 'warm-up' }], effects: { 'warm-up': [{ do: 'roll', dice: '1d6', as: 'heat', by: 'player' }] } }
+    const ada: Viewer = { id: 'player of ada', gm: false }
+    const made = () => {
+      const rules = loadFightRules({ combat: { ...combat, ...TURNS }, version: rolls })
+      const fight = deal(buildFight(rules, { characters: [person('ada'), person('bo')], foes: [drone('d')], table: { live: {}, bag: {}, pot: {}, apartHeld: 0, apartPot: 0 }, setup: {} }, dice), { ada: ['9:cogs'] })
+      return { rules, played: applyFight(rules, fight, play(fight, 'ada', '9:cogs'), ada, dice) }
+    }
+
+    it('waits for whoever throws their own, and can\'t be called off', () => {
+      const { rules, played } = made()
+      const thrower = throwerOf(undefined, { do: 'play', byHand: true }, ada)
+      const held = runOn(rules, played, [], dice, thrower)
+      expect(fightView(rules, held, ada).waiting).toMatchObject({ kind: 'throw', cancel: false, dice: [{ sides: 6, count: 1 }] })
+      expect(() => applyFight(rules, held, { do: 'cancel' }, ada, dice)).toThrow('That turn has started')
+      expect(runOn(rules, held, [], dice)).toBe(held)
+      const thrown = applyFight(rules, held, { do: 'throw' }, ada, dice)
+      expect(active(thrown)).toBe('ada')
+    })
+
+    it('rolls for everyone else, the GM\'s own dice included', () => {
+      const { rules, played } = made()
+      for (const thrower of [undefined, GM, { id: 'player of bo', gm: false }]) expect(active(runOn(rules, played, [], dice, thrower))).toBe('ada')
+    })
+
+    it('knows who is throwing from the dice they have just thrown', () => {
+      const { rules, played } = made()
+      const held = runOn(rules, played, [], dice, ada)
+      expect(throwerOf(held, { do: 'throw' }, GM)).toEqual(ada)
+      expect(throwerOf(held, { do: 'answer' }, GM)).toBeUndefined()
+      expect(throwerOf(undefined, { do: 'play' }, ada)).toBeUndefined()
+    })
   })
 })
 

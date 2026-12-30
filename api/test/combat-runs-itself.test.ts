@@ -49,7 +49,7 @@ describe('a round that ends by itself', () => {
     await t.fight(START)
     t.deal({ [ANA_CHARACTER]: ['9:spades'] })
     await t.fight({ do: 'play', hand: ANA_CHARACTER, card: '9:spades' }, ANA)
-    let v = await t.fight({ do: 'begin', entity: ANA_CHARACTER }, ANA)
+    let v = await t.view(ANA)
     for (const s of v.fight.turn.spends) {
       expect(v.fight.round).toBe(1)
       v = await t.fight({ do: 'skip', property: s.id }, ANA)
@@ -92,6 +92,35 @@ describe('a round that ends by itself', () => {
     expect(gm.can.extra).toHaveLength(1)
     expect(gm.can.endRound).toBe(true)
     expect((await t.fight({ do: 'endRound' })).fight.round).toBe(2)
+  })
+})
+
+describe('a turn that starts with its card (VTTER-376)', () => {
+  it('is under way as soon as the card is played, for everyone, and one undo takes back both', async () => {
+    const t = table()
+    await t.fight(START)
+    t.deal({ [ANA_CHARACTER]: ['9:spades'], [BEN_CHARACTER]: ['4:clubs'] })
+    const v = await t.fight({ do: 'play', hand: ANA_CHARACTER, card: '9:spades' }, ANA)
+    expect(v.fight).toMatchObject({ active: ANA_CHARACTER, can: { begin: [], stop: true } })
+    for (const who of [GM, BEN]) expect((await t.view(who)).fight.active).toBe(ANA_CHARACTER)
+    const back = await t.send({ undo: { n: (await t.view()).undo.n } })
+    expect(back.fight.active).toBeNull()
+    expect(back.fight.hands.find((h: any) => h.key === ANA_CHARACTER).cards).toEqual(['9:spades'])
+  })
+
+  it('waits for the dice a turn starts with, where its player throws their own', async () => {
+    for (const byHand of [true, false]) {
+      const t = table()
+      await t.fight(START)
+      t.deal({ [ANA_CHARACTER]: ['9:spades'] })
+      const ana = t.state().fight!.state.entities.find(e => e.id === ANA_CHARACTER)!
+      ana.conditions.push({ name: 'aflame', carried: {} })
+      t.state().characters[ANA_CHARACTER]!.values.conditions = ['aflame']
+      const v = await t.fight({ do: 'play', hand: ANA_CHARACTER, card: '9:spades', ...(byHand ? { byHand } : {}) }, ANA)
+      if (!byHand) { expect(v.fight.active).toBe(ANA_CHARACTER); continue }
+      expect(v.fight).toMatchObject({ active: null, waiting: { kind: 'throw', cancel: false } })
+      expect((await t.fight({ do: 'throw' }, ANA)).fight.active).toBe(ANA_CHARACTER)
+    }
   })
 })
 
