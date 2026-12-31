@@ -6,6 +6,7 @@ import mapData from '../../data/map.json'
 import materialData from '../../data/materials.json'
 import { migrateFoeRef } from './migrate.ts'
 import { findGameSet, gameSetOf, hasMaterial, propertyOf, refFields, typeOf, type GameSet, type ValueSpec } from './gameset.ts'
+import { boundsOn, scaleProblem, type MapScale } from '../../app/src/engine/mapUnits.ts'
 import { fail, int, list, obj, oneOf, text } from './sheet.ts'
 
 const L = mapData.limits
@@ -67,6 +68,9 @@ export interface MapDraft {
   width: number
   height: number
   objects: MapObject[]
+  /** The unit its measured values are in, and how much of it one hex covers (VTTER-273). Left out of a save, the stored ones stay. */
+  unit?: string
+  scale?: number
   /** The author's Mythos it belongs to (VTTER-340), or null. Left out of a save, the stored one stays. For the author alone. */
   mythosId?: string | null
 }
@@ -198,12 +202,20 @@ function isAudioLink(v: string): boolean {
   return url.protocol === 'https:' && !url.username && !url.password
 }
 
-function value(spec: ValueSpec, v: unknown, where: string): PropValue {
+/** What a measured value is checked against: its GameSet's units and the map's own. */
+interface Measuring { units: GameSet['units']; map: Partial<MapScale> }
+
+function value(spec: ValueSpec, v: unknown, where: string, on: Measuring): PropValue {
   switch (spec.type) {
     case 'flag':
       if (typeof v !== 'boolean') fail(`${where} must be true or false`)
       return v
     case 'number':
+      if (spec.measured) {
+        const { min, max } = boundsOn(on.units, spec, on.map)
+        if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max) fail(`${where} must be a number from ${min} to ${max}`)
+        return v
+      }
       return int(v, where, spec.min ?? 0, spec.max ?? 1000)
     case 'text':
       if (typeof v !== 'string') fail(`${where} must be a string`)
@@ -222,8 +234,8 @@ function value(spec: ValueSpec, v: unknown, where: string): PropValue {
       const out: Record<string, PropScalar> = {}
       for (const [k, x] of Object.entries(o)) {
         const field = spec.fields?.[k]
-        if (field) out[k] = value(field, x, `${where}.${k}`) as PropScalar
-        else if (spec.grants?.includes(k)) out[k] = value({ type: 'flag' }, x, `${where}.${k}`) as PropScalar
+        if (field) out[k] = value(field, x, `${where}.${k}`, on) as PropScalar
+        else if (spec.grants?.includes(k)) out[k] = value({ type: 'flag' }, x, `${where}.${k}`, on) as PropScalar
         else fail(`${where} has an unknown field "${k}"`)
       }
       return out
@@ -247,7 +259,7 @@ function runs(v: unknown, where: string, limit: number): number[] {
   return r as number[]
 }
 
-function objectOf(raw: unknown, i: number, grid: { width: number; height: number }, gameSet: GameSet): MapObject {
+function objectOf(raw: unknown, i: number, grid: { width: number; height: number }, gameSet: GameSet, scale: Partial<MapScale>): MapObject {
   const hexes = grid.width * grid.height
   const where = `objects[${i}]`
   const o = obj(raw, where)
@@ -311,7 +323,7 @@ function objectOf(raw: unknown, i: number, grid: { width: number; height: number
       if (def.requires === 'opens' && !type.opens) fail(`${where}.props.${name} only goes on something that opens`)
       const v = props[name]
       // `false` turns off a flag the type gives by default.
-      out.props[name] = v === false && def.value.type === 'flag' ? false : value(def.value, v, `${where}.props.${name}`)
+      out.props[name] = v === false && def.value.type === 'flag' ? false : value(def.value, v, `${where}.props.${name}`, { units: gameSet.units, map: scale })
     }
   }
   if (o.variant !== undefined && o.variant !== '') {
@@ -356,7 +368,11 @@ export function parseMap(body: unknown): MapDraft {
   const name = text(b.name, 'name', { min: 1, max: L.nameMax })
   const gameSet = (typeof b.gameSet === 'string' ? findGameSet(b.gameSet) : undefined) ?? fail('gameSet is not a known game')
 
-  const objects = list(b.objects, 'objects', L.objects).map((o, i) => objectOf(o, i, { width, height }, gameSet))
+  const badScale = scaleProblem(gameSet.units, { unit: b.unit, scale: b.scale })
+  if (badScale) fail(badScale)
+  const scale: Partial<MapScale> = b.unit === undefined ? {} : { unit: b.unit as string, scale: b.scale as number }
+
+  const objects = list(b.objects, 'objects', L.objects).map((o, i) => objectOf(o, i, { width, height }, gameSet, scale))
   const byId = new Map<string, MapObject>()
   for (const o of objects) {
     if (byId.has(o.id)) fail(`Object id "${o.id}" is used twice`)
@@ -381,7 +397,7 @@ export function parseMap(body: unknown): MapDraft {
     }
   }
 
-  const draft: MapDraft = { schemaVersion: SCHEMA_VERSION, gameSet: gameSet.id, name, size, width, height, objects }
+  const draft: MapDraft = { schemaVersion: SCHEMA_VERSION, gameSet: gameSet.id, name, size, width, height, ...scale, objects }
   if (b.mythosId === null) draft.mythosId = null
   else if (b.mythosId !== undefined) {
     if (typeof b.mythosId !== 'string' || !UUID.test(b.mythosId.toLowerCase())) fail('mythosId must be a UUID or null')

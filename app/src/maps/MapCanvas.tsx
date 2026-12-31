@@ -577,6 +577,8 @@ interface Props {
   /** Whether someone keeps the grid on, and how they change it: the button beside the zoom buttons (VTTER-346). Without `onGrid` there is none. */
   gridOn?: boolean
   onGrid?: () => void
+  /** What a hex covers, in words, and what it counts as in a fight where that isn't the same (VTTER-273). */
+  scale?: { text: string; fights: string | null }
   paint: Paint
   selectedId: string | null
   /** Which of the selected object's drawn shapes is being worked on: its handles show, and a drag changes only it. */
@@ -611,7 +613,7 @@ function css(el: Element, name: string, fallback: string) {
 /** The height a whole map is fitted into: above your dice, where they lie along the bottom of the stage (VTTER-345, `--tray-fit`). */
 const clearOf = (el: Element | null, height: number) => height - Math.min(el ? parseFloat(css(el, '--tray-fit', '0')) || 0 : 0, height * 0.4)
 
-export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints, walls, onOver, carry, aimed, spot, whole = false }: Props) {
+export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid, scale, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints, walls, onOver, carry, aimed, spot, whole = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [box, setBox] = useState({ width: 600, height: 420 })
@@ -1565,6 +1567,7 @@ export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid
         onContextMenu={e => e.preventDefault()}
       />
       <div className="map-tools">
+        {scale && <p className="map-scale-tag">{scale.text}{scale.fights && <small>In a fight: {scale.fights}</small>}</p>}
         {onGrid && (
           <button type="button" className="account-btn map-grid" aria-pressed={gridOn} title="Keep the grid over the map" onClick={onGrid}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z" /></svg>

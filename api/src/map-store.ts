@@ -10,6 +10,8 @@
 import { DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
 import { DatabaseUnavailable, MapLimitReached, type MapStore } from './handler.ts'
 import mapData from '../../data/map.json'
+import { withScale } from '../../app/src/engine/mapUnits.ts'
+import { findGameSet } from './gameset.ts'
 import { migrateMap, MAPS_PER_USER, type MapDraft, type MapRecord, type MapSummary } from './map.ts'
 import { guard, isConditionFailure, setExpression } from './store.ts'
 
@@ -182,6 +184,8 @@ export class DynamoMapStore implements MapStore {
  */
 function toMap(item: Record<string, unknown>): MapRecord {
   const m = migrateMap(item as unknown as MapRecord)
+  // A map saved before VTTER-273 is in its GameSet's first unit, at its scale.
+  const { unit, scale } = withScale(findGameSet(m.gameSet)?.units, { unit: m.unit, scale: m.scale })
   return {
     id: String(item.id).slice(MAP_PREFIX.length),
     schemaVersion: m.schemaVersion,
@@ -190,6 +194,7 @@ function toMap(item: Record<string, unknown>): MapRecord {
     size: m.size,
     width: m.width,
     height: m.height,
+    ...(unit === undefined ? {} : { unit, scale }),
     objects: m.objects ?? [],
     // A map saved before VTTER-340 names no Mythos.
     mythosId: m.mythosId ?? null,

@@ -6,6 +6,7 @@
  */
 import { checkRule, DICE, TURN_ORDERS, type Facts } from '../rules/check.ts'
 import { FormulaError, namesIn, parseFormula } from '../rules/formula.ts'
+import { unitProblems, type MapUnit } from '../../../../app/src/engine/mapUnits.ts'
 import { cardsOf, checkCards, comboEffects } from './cards.ts'
 import { movementOf, paysIn } from '../rules/records.ts'
 import { definitionReads, storedReads, unresolvedNames, unusedProblems } from './resolve.ts'
@@ -122,6 +123,8 @@ export interface MapRules {
   /** What the app calls it, what a hex is in the game's words, what slow ground costs and how tokens move on it. */
   label?: string
   scale?: string
+  /** The units a map can be in (VTTER-273), checked by `unitProblems`. */
+  units?: MapUnit[]
   movement?: Record<string, unknown>
   pieces?: unknown
   properties: { name: string; material?: boolean }[]
@@ -531,7 +534,7 @@ function declaredNames(def: Obj): Set<string> {
  */
 export function checkMap(map: unknown, context: Context, say: (at: string, message: string) => void, declared?: Set<string>) {
   if (!isObject(map)) return say('map', 'must be an object')
-  for (const key of Object.keys(map)) if (!['label', 'scale', 'movement', 'pieces', 'properties', 'materials', 'types', 'generators'].includes(key)) say('map', `unknown key "${key}"`)
+  for (const key of Object.keys(map)) if (!['label', 'scale', 'units', 'movement', 'pieces', 'properties', 'materials', 'types', 'generators'].includes(key)) say('map', `unknown key "${key}"`)
   for (const key of ['label', 'scale']) if (map[key] !== undefined && (typeof map[key] !== 'string' || !map[key])) say(`map.${key}`, 'must be text')
   if (map.movement !== undefined) {
     const movement = isObject(map.movement) ? map.movement : {}
@@ -553,6 +556,11 @@ export function checkMap(map: unknown, context: Context, say: (at: string, messa
       }
     }
   }
+  if (map.units !== undefined) {
+    const measure = isObject(map.pieces) && isObject(map.pieces.measure) ? map.pieces.measure : undefined
+    for (const problem of unitProblems(map.units, measure)) say('map.units', problem)
+  }
+  checkMeasured(map, properties, say)
   const own = isObject(map.materials) ? Object.entries(map.materials).filter(([, m]) => isOwnMaterial(m)).map(([id]) => id) : []
   const materials = new Set([...context.materials, ...own])
   const types = checkMapTypes(map.types, properties, materials, say)
@@ -587,6 +595,28 @@ export const isOwnMaterial = (rules: unknown) => isObject(rules) && typeof rules
   typeof rules.look.color === 'string' && typeof rules.look.texture === 'string'
 
 type Say = (at: string, message: string) => void
+
+const isMeasured = (spec: unknown): boolean => isObject(spec) && (spec.measured !== undefined || (isObject(spec.fields) && Object.values(spec.fields).some(isMeasured)))
+
+/**
+ * A `measured` value is a number in its map's unit (VTTER-273), so the GameSet needs units, and only a map object of an author's may hold
+ * one: what a type or a material gives is the same on every map, whatever its unit.
+ */
+function checkMeasured(map: Obj, properties: Map<string, Obj>, say: Say) {
+  const names = new Set([...properties].filter(([, p]) => isMeasured(p.value)).map(([name]) => name))
+  const wrong = (spec: unknown): boolean => isObject(spec) && ((spec.measured !== undefined && (spec.measured !== true || spec.type !== 'number')) || Object.values(isObject(spec.fields) ? spec.fields : {}).some(wrong))
+  for (const name of names) {
+    if (map.units === undefined) say(`map.${name}`, 'has a measured value, so the map needs units')
+    if (wrong(properties.get(name)!.value)) say(`map.${name}`, 'measured is true, on a number')
+    if (properties.get(name)!.material === true) say(`map.${name}`, 'is measured, so a material can\'t give it')
+  }
+  for (const row of Array.isArray(map.types) ? map.types : []) {
+    if (!isObject(row)) continue
+    for (const name of [row.props, row.whenOpen].flatMap((p) => (isObject(p) ? Object.keys(p) : []))) {
+      if (names.has(name)) say(`type.${String(row.id)}`, `"${name}" is measured, so a type can't give it`)
+    }
+  }
+}
 
 function checkMapEffect(property: Obj, say: Say, declared?: Set<string>) {
   const at = `map.${String(property.name)}`
@@ -697,7 +727,7 @@ function pointersIn(value: unknown, at = ''): { at: string; pointer: string }[] 
 }
 
 /** The map's own ids, which a note about `section.map` covers. */
-const MAP_IDS = /^(map|type|generator|material)\./
+const MAP_IDS = /^(map|unit|type|generator|material)\./
 export const inSection = (id: string, section: string) =>
   id === section || id.startsWith(`${section}.`) || (section === 'section.map' && MAP_IDS.test(id))
 
@@ -713,7 +743,7 @@ function sectionIds(name: string, section: Obj): [string, unknown][] {
     (Array.isArray(rows) ? rows : []).flatMap((row) => (isObject(row) && typeof row.id === 'string' ? [[`${id}.${kind}${row.id}`, row]] : []))
   const at = (key: string) => (isObject(section[key]) ? section[key] as Obj : {})
   if (name === 'map') {
-    const { properties: _properties, types: _types, generators: _generators, materials: _materials, ...rest } = section
+    const { properties: _properties, units: _units, types: _types, generators: _generators, materials: _materials, ...rest } = section
     return [[id, rest]]
   }
   if (name === 'sheet') return [[id, { ...section, fields: null }], ...stored('', section.fields)]
@@ -733,7 +763,7 @@ function sectionIds(name: string, section: Obj): [string, unknown][] {
  * Every named thing in a GameSet, by the id a patch note's `about` uses, with its definition. A Property is
  * `<table>.<property>`, `<group>.<property>` or `game.<property>`; a row is `<table>.<row>`; a setting is
  * `settings.<name>`; a map property is `map.<name>`, a map type `type.<id>`, a
- * generator `generator.<id>` and a material's rules `material.<id>`. The rest take their kind:
+ * unit `unit.<id>`, a generator `generator.<id>` and a material's rules `material.<id>`. The rest take their kind:
  * `effect.<name>`, `condition.`, `feature.`, `check.` (a DiceCheck), `formula.`, `action.` and `event.`. A section is
  * `section.<name>`, and what saved data keeps by id in it `section.<name>.<id>`.
  */
@@ -768,7 +798,7 @@ export function definitionIds(def: GameSetDefinition, say?: (at: string, message
     if (Array.isArray(def.map.properties)) {
       for (const property of def.map.properties) if (isObject(property) && typeof property.name === 'string') add(`map.${property.name}`, property)
     }
-    for (const [prefix, rows] of [['type', def.map.types], ['generator', def.map.generators]] as const) {
+    for (const [prefix, rows] of [['unit', def.map.units], ['type', def.map.types], ['generator', def.map.generators]] as const) {
       for (const row of Array.isArray(rows) ? rows : []) if (isObject(row) && typeof row.id === 'string') add(`${prefix}.${row.id}`, row)
     }
     for (const [id, rules] of Object.entries(isObject(def.map.materials) ? def.map.materials : {})) add(`material.${id}`, rules)

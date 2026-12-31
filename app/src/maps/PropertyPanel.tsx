@@ -4,9 +4,10 @@ import { useState } from 'react'
 import { gameSetOf, materialOf, materialsOf, type MapModifier } from '../engine/gameSets.ts'
 import {
   chainOf, effectiveCovers, footprint, isAudioLink, isPatrol, KIND_LABELS, linkPortals, MAP_LIMITS, materialIdOf, objectLabel, patrolOf, picksMaterial,
-  propertyAllowed, propertyDef, setPatrol, sourcedProps, STATIC_SIZES, typeDef, typesOfKind, variantLabel, variantSetOf,
+  propertyAllowed, propertyDef, setPatrol, sourcedProps, STATIC_SIZES, typeDef, typesOfKind, unitsOf, valueOn, variantLabel, variantSetOf,
   type MapDoc, type MapObject, type PropertyDef, type PropScalar, type PropValue, type ValueSpec,
 } from '../engine/mapModel.ts'
+import { boundsOn, unitOf } from '../engine/mapUnits.ts'
 import { buriedUnder } from '../engine/mapRules.ts'
 import { encodeRuns, decodeRuns } from '../engine/runs.ts'
 import { middleHex } from '../engine/mapView.ts'
@@ -104,7 +105,10 @@ function AudioInput({ value, max, label, onChange }: { value: string; max: numbe
   )
 }
 
-function ValueInput({ spec, value, label, onChange }: { spec: ValueSpec; value: PropValue | undefined; label: string; onChange(v: PropValue): void }) {
+/** The map a value is on: its unit is what a measured one is in (VTTER-273). */
+type OnMap = Pick<MapDoc, 'gameSet' | 'unit' | 'scale'>
+
+function ValueInput({ spec, value, label, on, onChange }: { spec: ValueSpec; value: PropValue | undefined; label: string; on: OnMap; onChange(v: PropValue): void }) {
   switch (spec.type) {
     case 'flag':
       return (
@@ -113,6 +117,17 @@ function ValueInput({ spec, value, label, onChange }: { spec: ValueSpec; value: 
         </label>
       )
     case 'number':
+      if (spec.measured) {
+        const { min, max } = boundsOn(unitsOf(on.gameSet), spec, on)
+        const unit = unitOf(unitsOf(on.gameSet), on)?.label
+        return (
+          <label className="field">
+            <span>{label}{unit && ` (${unit})`}</span>
+            <input type="number" min={min} max={max} step="any" value={typeof value === 'number' ? value : ''}
+              onChange={e => onChange(e.target.value === '' ? min : Number(e.target.value))} />
+          </label>
+        )
+      }
       return (
         <label className="field">
           <span>{label}</span>
@@ -143,10 +158,10 @@ function ValueInput({ spec, value, label, onChange }: { spec: ValueSpec; value: 
       return (
         <div className="map-fields">
           {Object.entries(spec.fields ?? {}).map(([k, f]) => (
-            <ValueInput key={k} spec={f} label={k} value={v[k]} onChange={x => onChange({ ...v, [k]: x as PropScalar })} />
+            <ValueInput key={k} spec={f} on={on} label={k} value={v[k]} onChange={x => onChange({ ...v, [k]: x as PropScalar })} />
           ))}
           {spec.grants?.map(g => (
-            <ValueInput key={g} spec={{ type: 'flag' }} label={`grants ${g}`} value={v[g]}
+            <ValueInput key={g} spec={{ type: 'flag' }} on={on} label={`grants ${g}`} value={v[g]}
               onChange={x => { const next = { ...v }; if (x === true) next[g] = true; else delete next[g]; onChange(next) }} />
           ))}
         </div>
@@ -156,7 +171,7 @@ function ValueInput({ spec, value, label, onChange }: { spec: ValueSpec; value: 
 }
 
 export default function PropertyPanel({ map, object, onChange, onEditMap, onRemove }: {
-  map: Pick<MapDoc, 'objects' | 'width' | 'height' | 'gameSet'>
+  map: Pick<MapDoc, 'objects' | 'width' | 'height' | 'gameSet' | 'unit' | 'scale'>
   object: MapObject
   onChange(patch: Partial<MapObject>): void
   /** A change to more than this object: linking two paired portals sets both. */
@@ -320,7 +335,7 @@ export default function PropertyPanel({ map, object, onChange, onEditMap, onRemo
                 While it starts open: {openChange === false ? 'off' : String(openChange)}.
               </p>
             )}
-            {def.value.type !== 'flag' && !off && <ValueInput spec={def.value} label="Value" value={value} onChange={v => setProp(name, v)} />}
+            {def.value.type !== 'flag' && !off && <ValueInput spec={def.value} on={map} label="Value" value={value} onChange={v => setProp(name, v)} />}
             <div className="row-actions">
               {def.value.type === 'flag'
                 ? <button type="button" className="link-btn" onClick={() => setProp(name, off ? (under ? undefined : true) : (under ? false : undefined))}>{off ? 'Turn on' : 'Turn off'}</button>
@@ -337,7 +352,7 @@ export default function PropertyPanel({ map, object, onChange, onEditMap, onRemo
             {missing.map(p => <option key={p.name} value={p.name}>{p.label} ({ACTS_LABEL[p.acts]})</option>)}
           </select>
         </label>
-        <button type="button" className="account-btn" disabled={!adding} onClick={() => { setProp(adding, firstValue(propertyDef(adding, map.gameSet)!, object.kind)); setAdding('') }}>Add</button>
+        <button type="button" className="account-btn" disabled={!adding} onClick={() => { const def = propertyDef(adding, map.gameSet)!; setProp(adding, valueOn(def.value, firstValue(def, object.kind), map)); setAdding('') }}>Add</button>
       </div>
       {covers.length > 0 && <p className="muted">Covers {covers.join(', ')} for anyone standing on it.</p>}
 

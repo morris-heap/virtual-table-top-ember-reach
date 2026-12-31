@@ -5,6 +5,7 @@
 import shipped from '../../../data/gamesets/shipped.json'
 import mapData from '../../../data/map.json'
 import materialData from '../../../data/materials.json'
+import type { MapUnit } from './mapUnits.ts'
 
 export type PropScalar = boolean | number | string
 export type PropValue = PropScalar | { [k: string]: PropScalar }
@@ -12,6 +13,8 @@ export type PropValue = PropScalar | { [k: string]: PropScalar }
 export interface ValueSpec {
   /** `audio` is an https link to an audio file (VTTER-290). The API never sends one to a player. */
   type: 'flag' | 'number' | 'text' | 'enum' | 'object' | 'audio'
+  /** A number in the map's own unit (VTTER-273), whole or not. Its `min` and `max` are in the GameSet's first unit. */
+  measured?: boolean
   min?: number
   max?: number
   options?: string[]
@@ -214,6 +217,8 @@ export interface GameSet {
   movement: { difficultCost: number; difficultCap?: number }
   /** What a hex is and what slow ground costs, in the game's words; `{cost}` is the cost. */
   scale?: string
+  /** The units a map can be in (VTTER-273). A map starts in the first. */
+  units?: MapUnit[]
   properties: PropertyDef[]
   materials: Record<string, MaterialRules>
   types: TypeDef[]

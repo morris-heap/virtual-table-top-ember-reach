@@ -18,7 +18,9 @@ function asRecorded(map: Omit<MapDoc, 'id' | 'updatedAt'>) {
     if ((o.shapes?.length ?? 0) > 1) throw new Error(`${o.id} has more than one shape`)
     return Object.fromEntries(Object.entries(o).map(([k, v]) => (k === 'shapes' ? ['shape', (v as unknown[])[0]] : [k, v])))
   }
-  return { ...map, schemaVersion: 2, objects: map.objects.map(old) }
+  // A map had no unit or scale then (VTTER-273).
+  const { unit: _unit, scale: _scale, ...rest } = map
+  return { ...rest, schemaVersion: 2, objects: map.objects.map(old) }
 }
 
 describe('a seed an author wrote down', () => {

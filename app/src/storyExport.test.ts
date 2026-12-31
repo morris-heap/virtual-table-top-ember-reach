@@ -76,7 +76,7 @@ beforeEach(() => {
     [`/adventures/${CAVE}/images`]: { images: [] },
     [`/adventures/${WRECK}/portraits`]: { portraits: { 'enemies/crab': link('crab') } },
     [`/adventures/${CAVE}/portraits`]: { portraits: {} },
-    [`/maps/${DECK}`]: { ...account, id: DECK, schemaVersion: 3, gameSet: GAME, name: 'Deck', size: 'small', width: 10, height: 10, objects: [{ id: 'o1', kind: 'space', type: 'room', at: [1, 2] }], mythosId: WORLD },
+    [`/maps/${DECK}`]: { ...account, id: DECK, schemaVersion: 3, gameSet: GAME, name: 'Deck', size: 'small', width: 10, height: 10, unit: 'span', scale: 3, objects: [{ id: 'o1', kind: 'space', type: 'room', at: [1, 2] }], mythosId: WORLD },
   })
   for (const name of ['hull', 'tide', 'crab']) fetched[link(name)] = () => new Response(webp(name))
   vi.stubGlobal('fetch', vi.fn(async (url: string) => fetched[url]?.() ?? new Response('', { status: 403 })))
@@ -119,7 +119,7 @@ describe('what goes in', () => {
     const file = (ref: { $file: string }) => p.files.get(ref.$file)
     const image = (id: string) => a.images.find((x: any) => x.id === id)
     const [one, two, three, four] = a.scenes
-    expect(at(p, one.stage.map).name).toBe('Deck')
+    expect(at(p, one.stage.map)).toMatchObject({ name: 'Deck', unit: 'span', scale: 3 })
     expect(at(p, one.stage.map).mythos).toBeNull()
     expect(one).toMatchObject({ gmNotes: 'It wakes.', enemies: [{ id: 'crab', count: 2 }], npcs: ['pilot'] })
     expect(image(two.stage.imageId).name).toBe('The hull')

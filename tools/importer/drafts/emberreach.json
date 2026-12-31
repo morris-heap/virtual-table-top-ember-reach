@@ -1,8 +1,8 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.51",
+  "version": "0.35.52",
   "notes": [
-    {"about":["section.combat"],"text":"Playing a card starts the turn it gives at once. When several could act on it, such as a pair or a group, someone still picks who goes first. A card up a sleeve can get in at any point of a turn."}
+    {"about": ["section.map", "map.object-height"], "text": "A map has a unit, feet or miles, and a scale: how much ground one hex covers. A new map starts at 5 feet to a hex, and every map saved before reads that way. A thing's Height is in its map's unit. Moves and ranges in a fight still count hexes, so no rule has changed."}
   ],
   "playedFrom": ["adventure"],
   "gm": "required",

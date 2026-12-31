@@ -88,6 +88,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-31 | [Each map has a unit and a scale (VTTER-273)](decisions/2026-12-31-map-scale.md) | Both come from the GameSet's `units`; an older map reads in the first. A new unit keeps things' real size. Fights still count hexes. |
 | 12-30 | [A turn starts with its card (VTTER-376)](decisions/2026-12-30-turns-start-with-their-card.md) | Playing a card starts its turn, with no Start button. Someone picks who goes first only where several act on one card. A sleeved card can interrupt a turn under way. |
 | 12-29 | [Who an action is aimed at is picked on the map (VTTER-375)](decisions/2026-12-29-pick-on-the-map.md) | With a map up you tap a token in range. Only fighters with no token there are listed, folded away. On a small screen nothing lies over the map meanwhile. |
 | 12-29 | [One bar for a turn, and chips the dice decide (VTTER-374)](decisions/2026-12-29-one-turn-bar.md) | Players never set their own Grit, Ember, Wounds or chips. What a chip does is on the chip, with no take-backs. Turn, cards and chips share one bar, with a red End turn. |

@@ -124,7 +124,7 @@ GM-only objects still act. A hidden trap fires on a hero who hasn't spotted it. 
 | `temperature` | text or a number | From VTTER-84. Shown only |
 | `sound` | text (*echoing*, *muffled*) | From VTTER-84. Shown only. A later Stealth or Notice rule could use it |
 | `audio-file` (Audio) | an `https` link to an audio file, up to 500 characters | VTTER-290. Its value has the type `audio`. The author plays it in the editor. A player never receives the link until playing it at the table is built (VTTER-283). Both GameSets have it. Unlike `sound`, which is words |
-| `object-height` (Height) | feet, 1–1000 | VTTER-207. How tall a thing is (a giant tree). Shown only; fog of war may use it for sight. Not the map grid's `height` above |
+| `object-height` (Height) | a measured number in the map's unit, 1–1000 feet | VTTER-207, VTTER-273. How tall a thing is (a giant tree). Shown only; fog of war may use it for sight. Not the map grid's `height` above |
 
 ## Where each kind gets its properties
 

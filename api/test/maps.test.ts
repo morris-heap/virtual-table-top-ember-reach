@@ -351,6 +351,34 @@ describe('materials and GameSets (VTTER-127)', () => {
     }
   })
 
+  it("checks the unit and scale against the map's GameSet, and measured values in that unit (VTTER-273)", () => {
+    const undo = registerGameSet({
+      id: 'test-set', types: [{ id: 'mud', kind: 'space', material: 'mud' }], materials: {}, properties: [{ name: 'deep', value: { type: 'number', measured: true, min: 1, max: 50 } }],
+      units: [{ id: 'pace', one: 'pace', label: 'paces', size: 1, start: 2, max: 9 }, { id: 'day', one: 'day', label: 'days', size: 1000, start: 1, max: 3 }],
+    })
+    try {
+      const body = (more: object, deep = 20) => ({ schemaVersion: 3, gameSet: 'test-set', name: 'Yard', size: 'small', width: 30, height: 30,
+        objects: [{ id: 'o1', kind: 'space', type: 'mud', at: [0, 1], props: { deep } }], ...more })
+      expect(parseMap(body({ unit: 'pace', scale: 9 }))).toMatchObject({ unit: 'pace', scale: 9 })
+      expect(parseMap(body({ unit: 'day', scale: 3 }, 0.02)).objects[0].props).toEqual({ deep: 0.02 })
+      // Left out, the stored ones stay: nothing is written over them.
+      expect(parseMap(body({}))).not.toHaveProperty('unit')
+      for (const bad of [{ unit: 'ft', scale: 5 }, { unit: 'pace', scale: 10 }, { unit: 'pace', scale: 1.5 }, { unit: 'pace', scale: '2' }, { unit: 'pace' }, { scale: 2 }, { unit: null, scale: 2 }, { unit: '__proto__', scale: 1 }]) {
+        expect(() => parseMap(body(bad)), JSON.stringify(bad)).toThrow(ValidationError)
+      }
+      expect(() => parseMap(body({ unit: 'day', scale: 1 }, 20))).toThrow(/must be a number from 0.001 to 0.05/)
+      for (const deep of ['20', NaN, Infinity, 0]) expect(() => parseMap(body({}, deep as number)), String(deep)).toThrow(/must be a number/)
+    } finally {
+      undo()
+    }
+    expect(() => parseMap({ ...forge(), unit: 'pace', scale: 1 })).toThrow(/unit must be one of/)
+  })
+
+  it("sends a player the map's unit and scale", () => {
+    const [unit] = emberreach.units
+    expect(playerViewOfMap(parseMap({ ...forge(), unit: unit.id, scale: 7 }))).toMatchObject({ unit: unit.id, scale: 7 })
+  })
+
   it('only ships GameSet materials that give properties marked for materials', () => {
     for (const [id, rules] of Object.entries(emberreach.materials)) {
       for (const props of Object.values(rules)) {

@@ -7,7 +7,8 @@ import type { LiveChange, LiveView } from '../api/types.ts'
 import { paintOf } from '../engine/mapView.ts'
 import { doorAt, withDoors, type DoorStates } from '../engine/doors.ts'
 import { distance, hexCount } from '../engine/hex.ts'
-import { joinsCombat, onEdges, type StageDoc } from '../engine/mapModel.ts'
+import { joinsCombat, onEdges, unitsOf, type StageDoc } from '../engine/mapModel.ts'
+import { countsAs, scaleText } from '../engine/mapUnits.ts'
 import { wallText } from '../engine/walls.ts'
 import CastFace from '../CastFace.tsx'
 import { characterColour, fillsHex, hasGrid, initials, isOut, moves, plainName, TONES, outMark, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
@@ -165,6 +166,8 @@ function Board({ doc, paint, gm, pieces = [], doors, walls, change, busy, portra
   const door = doors.find(d => d.id === tapped?.id && d.can.length > 0)
   const rules = useMemo(() => pieceRulesOf(doc.gameSet ?? ''), [doc.gameSet])
   const grid = hasGrid(doc.gameSet)
+  const units = unitsOf(doc.gameSet)
+  const scale = scaleText(units, doc)
   const selected = pieces.find(p => p.id === selectedId)
   const pickedId = selected?.id ?? null
   const onPicked = turn?.onPicked
@@ -292,7 +295,7 @@ function Board({ doc, paint, gm, pieces = [], doors, walls, change, busy, portra
 
   return (
     <>
-      <MapCanvas map={doc} mapId={doc.id} showGrid={grid && (gridOn || selected !== undefined || actor !== undefined || aim !== undefined || !!placing)} gridOn={gridOn} onGrid={grid ? onGrid : undefined} paint={paint} selectedId={null} edgeTarget={false}
+      <MapCanvas map={doc} mapId={doc.id} showGrid={grid && (gridOn || selected !== undefined || actor !== undefined || aim !== undefined || !!placing)} gridOn={gridOn} onGrid={grid ? onGrid : undefined} scale={scale === null ? undefined : { text: scale, fights: countsAs(units, !!rules?.measure, doc) }} paint={paint} selectedId={null} edgeTarget={false}
         tool="select" onStroke={noop} onStrokeEnd={noop} onPick={pick} tokens={shownTokens} tints={aimTints ?? tints} walls={walls} onOver={placing ? undefined : aim?.onOver} carry={placing || !aim?.onOver ? undefined : aim.cells} aimed={aimed} spot={spotted} />
       {placing ? (
         <p className="notice stage-notice" role="status">

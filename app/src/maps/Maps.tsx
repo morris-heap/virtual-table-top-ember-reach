@@ -7,7 +7,8 @@ import type { Auth } from '../auth/useAuth.ts'
 import { DEFAULT_GAME_SET, gameSetOf, gameSets, generatorsOf } from '../engine/gameSets.ts'
 import { generateMap } from '../engine/mapGen.ts'
 import { mapGroups, usedInLabel } from '../engine/mapGroups.ts'
-import { ALLOWED_SIZES, MAP_LIMITS, MIN_SIDE, newMap, SIZES, sizeDef, type BuiltInMapSummary, type MapSummary } from '../engine/mapModel.ts'
+import { ALLOWED_SIZES, MAP_LIMITS, MIN_SIDE, newMap, SIZES, sizeDef, unitsOf, type BuiltInMapSummary, type MapSummary } from '../engine/mapModel.ts'
+import { scaleProblem, startScale } from '../engine/mapUnits.ts'
 import { useGame } from '../gameContext.ts'
 import GameSetTag from '../GameSetTag.tsx'
 import Link from '../Link.tsx'
@@ -17,6 +18,7 @@ import Shell, { LoadState } from '../Shell.tsx'
 import { useLoad } from '../useLoad.ts'
 import MapThumb from './MapThumb.tsx'
 import MythosField from './MythosField.tsx'
+import ScaleFields from './ScaleFields.tsx'
 
 export const NO_MAPS = "You haven't made a map yet. Draw one by hand, or generate a maze, a cave or a dungeon to start from."
 
@@ -45,11 +47,13 @@ export function NewMapForm({ atLimit, limit, autoFocus = false, mythos = null }:
   const max = sizeDef(size)?.max ?? MIN_SIDE
   const [width, setWidth] = useState(max)
   const [height, setHeight] = useState(max)
+  const [scale, setScale] = useState(() => startScale(unitsOf(gameSet)))
 
   /** Another game has its own Mythoi, and may not offer the same generators, so those choices are cleared. */
   function pickGameSet(id: string) {
     setGameSet(id)
     setMythosId(null)
+    setScale(startScale(unitsOf(id)))
     if (!generatorsOf(gameSetOf(id)).some(g => g.id === start)) setStart(BLANK)
   }
 
@@ -63,6 +67,8 @@ export function NewMapForm({ atLimit, limit, autoFocus = false, mythos = null }:
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     const title = name.trim() || 'Untitled map'
+    const badScale = scaleProblem(unitsOf(gameSet), scale)
+    if (badScale) return setError(`Fix the map's scale: ${badScale}.`)
     setBusy(true)
     setError(null)
     try {
@@ -70,7 +76,7 @@ export function NewMapForm({ atLimit, limit, autoFocus = false, mythos = null }:
         ? newMap(title, size, width, height, gameSet)
         : generateMap(start, title, size, seed.trim() || 'map', width, height, gameSet)
       const id = crypto.randomUUID()
-      await mapsApi.save(id, { ...map, mythosId })
+      await mapsApi.save(id, { ...map, ...scale, mythosId })
       navigate(`/maps/${id}`)
     } catch (err) {
       setError(err instanceof ApiError || err instanceof Error ? err.message : String(err))
@@ -111,6 +117,7 @@ export function NewMapForm({ atLimit, limit, autoFocus = false, mythos = null }:
           <input type="number" min={MIN_SIDE} max={max} value={height} onChange={e => setHeight(Number(e.target.value))} />
         </label>
       </div>
+      <ScaleFields gameSet={gameSet} value={scale} onUnit={id => setScale(startScale(unitsOf(gameSet), id))} onScale={n => setScale(s => ({ ...s, scale: n }))} />
       <label className="field">
         <span>Start from</span>
         <select value={start} onChange={e => setStart(e.target.value)}>

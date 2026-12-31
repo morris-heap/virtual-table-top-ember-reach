@@ -164,12 +164,37 @@ describe('the schema', () => {
       expect(comparePatches(before, after).join()).toMatch(/removes "type\.shed"/)
     })
 
+    describe('units and measured values (VTTER-273)', () => {
+      const pace = { id: 'pace', one: 'pace', label: 'paces', size: 1, start: 2, max: 9 }
+      const deep = { name: 'deep', value: { type: 'number', measured: true } }
+      const measured = (change: (m: any) => void) => typed((m) => { m.units = [pace]; m.properties = [...(m.properties ?? []), deep]; change(m) })
+
+      it('passes sound ones, and refuses units that cannot be used', () => {
+        expect(measured(() => {})).not.toMatch(/units|deep/)
+        expect(measured((m) => { m.units = [{ ...pace, size: 3 }] })).toMatch(/map\.units: pace: the first unit has the size 1/)
+      })
+
+      it('refuses a measured value with no units, on something that is no number, or given by a type or a material', () => {
+        expect(measured((m) => { delete m.units })).toMatch(/map\.deep: has a measured value, so the map needs units/)
+        expect(measured((m) => { m.properties = [{ name: 'deep', value: { type: 'text', measured: true } }] })).toMatch(/map\.deep: measured is true, on a number/)
+        expect(measured((m) => { m.properties = [{ ...deep, material: true }] })).toMatch(/material can't give it/)
+        expect(measured((m) => { m.types = [{ ...shed, props: { deep: 4 } }] })).toMatch(/type\.shed: "deep" is measured, so a type can't give it/)
+      })
+
+      it('refuses a patch that takes a unit away, changes its size or lowers its max', () => {
+        const patched = (units: object[]) => comparePatches(edit((d) => { d.map!.units = [pace] }), edit((d) => { d.map!.units = units as never })).join()
+        expect(patched([{ ...pace, id: 'step' }])).toMatch(/removes "unit\.pace"/)
+        expect(patched([{ ...pace, size: 2 }])).toMatch(/changes the size of "unit\.pace"/)
+        expect(patched([{ ...pace, max: 5 }])).toMatch(/lowers the max of "unit\.pace"/)
+      })
+    })
+
     it('passes every shipped map.json', () => {
       const shipped = JSON.parse(readFileSync(new URL('../../../data/gamesets/shipped.json', import.meta.url), 'utf8')) as { gameSets: Record<string, { map?: any }> }
       const materials = (JSON.parse(readFileSync(new URL('../../../data/materials.json', import.meta.url), 'utf8')) as { materials: { id: string }[] }).materials.map((m) => m.id)
       const found: string[] = []
       for (const { map } of Object.values(shipped.gameSets)) {
-        if (map) checkMap({ properties: map.properties, materials: map.materials, types: map.types, generators: map.generators }, { materials }, (at, m) => found.push(`${map.id} ${at}: ${m}`))
+        if (map) checkMap({ units: map.units, pieces: map.pieces, properties: map.properties, materials: map.materials, types: map.types, generators: map.generators }, { materials }, (at, m) => found.push(`${map.id} ${at}: ${m}`))
       }
       expect(found).toEqual([])
     })

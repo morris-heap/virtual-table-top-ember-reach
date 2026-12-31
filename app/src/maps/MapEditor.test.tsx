@@ -27,6 +27,40 @@ const addKind = (kind: string, type: string) => {
   fireEvent.click(screen.getByRole('button', { name: /^Add / }))
 }
 
+describe("a map's unit and scale (VTTER-273)", () => {
+  const units = gameSetOf('emberreach').units!
+  const height = gameSetOf('emberreach').properties.find(p => p.value.measured)!
+
+  it('are shown with its details, and a new unit keeps the real size of what is on it', () => {
+    const { onSave } = open({ ...blank(), objects: [{ id: 'o1', kind: 'static', type: 'well', at: [0, 1], props: { [height.name]: 66 } }] })
+    expect(screen.getByLabelText('One hex is')).toHaveValue(units[0].start)
+    expect(screen.queryByText(/still count each hex/)).toBeNull()
+    fireEvent.change(screen.getByLabelText('Unit'), { target: { value: units[1].id } })
+    fireEvent.change(screen.getByLabelText('One hex is'), { target: { value: '3' } })
+    expect(screen.getByText(new RegExp(`^1 hex = 3 ${units[1].label}`))).toBeInTheDocument()
+    expect(screen.getByText(new RegExp(`still count each hex as ${units[0].start} ${units[0].label}`))).toBeInTheDocument()
+    fireEvent.click(within(screen.getByRole('tree', { name: 'Layers' })).getByRole('button', { name: /Well/ }))
+    expect(screen.getByLabelText(`Value (${units[1].label})`)).toHaveValue(66 / units[1].size)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSave.mock.calls[0][0]).toMatchObject({ unit: units[1].id, scale: 3, objects: [{ props: { [height.name]: 66 / units[1].size } }] })
+  })
+
+  it('takes one undo to go back', () => {
+    open()
+    fireEvent.change(screen.getByLabelText('Unit'), { target: { value: units[1].id } })
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.getByLabelText('Unit')).toHaveValue(units[0].id)
+    expect(screen.getByLabelText('One hex is')).toHaveValue(units[0].start)
+  })
+
+  it("can't be saved with a scale that is no number", () => {
+    open()
+    fireEvent.change(screen.getByLabelText('One hex is'), { target: { value: '' } })
+    expect(screen.getByRole('alert')).toHaveTextContent("Fix the map's scale")
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+})
+
 describe('the map editor', () => {
   it('adds an object of the chosen kind and type, selects it, and lists it in the layers', () => {
     open()
@@ -42,7 +76,7 @@ describe('the map editor', () => {
   })
 
   it("offers only the types, properties and Entities of the map's game (VTTER-141)", () => {
-    const { onSave } = open({ ...blank(), gameSet: 'fissionbreak' })
+    const { onSave } = open({ ...blank(), ...newMap('Dam', 'small', 30, 30, 'fissionbreak') })
     expect(screen.getByText(/A difficult hex costs 2 hexes of movement/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Enclosure/ }))
     const types = [...screen.getByLabelText('Type', { selector: '.map-type select' }).querySelectorAll('option')].map(o => o.textContent)
