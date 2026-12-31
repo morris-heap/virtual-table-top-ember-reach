@@ -6,6 +6,8 @@
 // Each file is already what `parseMap` makes of it (api/test/built-in-map.test.ts), so nothing is checked again here.
 import builtInMaps from '../../data/gamesets/built-in-maps.json'
 import { stageMapId, type Scene } from './adventure.ts'
+import { withScale } from '../../app/src/engine/mapUnits.ts'
+import { findGameSet } from './gameset.ts'
 import type { MapDraft, MapRecord, MapSummary } from './map.ts'
 
 /** A built-in map in full. Only a Game's GM is sent this; a player gets `playerViewOfMap`. */
@@ -48,9 +50,15 @@ export function listBuiltInMaps(): BuiltInMapSummary[] {
   return ALL.map(builtInMapSummary)
 }
 
+/** Its own unit and scale, or its GameSet's where the file names none (VTTER-273). */
+function scaleOf(m: BuiltInMap): Pick<MapDraft, 'unit' | 'scale'> {
+  const { unit, scale } = withScale(findGameSet(m.gameSet)?.units, { unit: m.unit, scale: m.scale })
+  return unit === undefined ? {} : { unit, scale }
+}
+
 /** The map itself, without its id: what a copy is saved from. */
 export function builtInMapDraft(m: BuiltInMap): MapDraft {
-  return { schemaVersion: m.schemaVersion, gameSet: m.gameSet, name: m.name, size: m.size, width: m.width, height: m.height, objects: m.objects }
+  return { schemaVersion: m.schemaVersion, gameSet: m.gameSet, name: m.name, size: m.size, width: m.width, height: m.height, ...scaleOf(m), objects: m.objects }
 }
 
 /** The whole map, for the stage. */

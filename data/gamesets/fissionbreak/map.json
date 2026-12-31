@@ -1,9 +1,12 @@
 {
-  "$comment": "Fissionbreak's map rules (VTTER-141): its map properties, materials and map object types. Source of truth: rules/fissionbreak.md §11 (map types), §5 (movement) and §6 (cover and sight). `movement` points at data/fissionbreak.json. The properties it shares with the published version file have the same names and effects. `materials` adds looks this game needs; none has a rules effect. It offers no generators yet.",
+  "$comment": "Fissionbreak's map rules (VTTER-141): its map properties, materials and map object types. Source of truth: rules/fissionbreak.md §11 (map types), §5 (movement) and §6 (cover and sight). `movement` points at data/fissionbreak.json. The properties it shares with the published version file have the same names and effects. `materials` adds looks this game needs; none has a rules effect. It offers no generators yet. `units` is what a map is measured in (VTTER-273): the rules give no real distance, only spaces.",
   "id": "fissionbreak",
   "label": "Fissionbreak",
   "movement": "fissionbreak.json#movement",
-  "scale": "1 hex = 1 space. A difficult hex costs {cost} hexes of movement.",
+  "units": [
+    { "id": "space", "one": "space", "label": "spaces", "size": 1, "start": 1, "max": 1000 }
+  ],
+  "scale": "A difficult hex costs {cost} hexes of movement.",
   "properties": [
     { "name": "difficult", "label": "Difficult", "group": "movement", "effect": "enter-cost", "cost": "fissionbreak.json#movement.difficultCost", "value": { "type": "flag" }, "acts": "now", "stack": "max",
       "help": "Entering costs 2 hexes of movement (§5)." },

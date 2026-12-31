@@ -62,6 +62,8 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   character moves by and the marks a token can carry, one of which may say its token is `out` of play (VTTER-306); without it a stage map shows no tokens). `typeDef` and the rest take the map's GameSet as an argument: pass it, never assume one.
   Give a type a `texture` or `symbol` the app has, or neither, and it is drawn like its material. **Never remove or rename a type id**, because
   saved maps use it: mark it `retired`. `app/src/engine/mapGolden.test.ts` holds each seed to the map it has always made.
+- **`units` in `map.json`** (VTTER-273, [schema](../docs/object-model/schema.md#map-and-materials)) is what a map can be measured in. The first must match `pieces.measure`. A property's
+  number with `measured: true` is in its map's unit: read its bounds with `boundsOn` (`app/src/engine/mapUnits.ts`), never straight from the file.
 - **`setBy: "gm"`** on a live property in `character.json` (VTTER-374) keeps its player from setting it; the rules and the GM still do.
 - **`gameSettings` in `character.json`** (VTTER-220) is what the GM picks for a whole Game, such as Emberreach's GM style: a label, help,
   options, a default, and `shows`, the sheet's derived numbers an option adds at the table. `anyTime` lets it change during a fight, and `targets` lists the options that show players the number to meet (VTTER-333). `api/src/game-settings.ts` reads it. A

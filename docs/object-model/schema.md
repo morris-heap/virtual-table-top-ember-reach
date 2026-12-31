@@ -133,10 +133,14 @@ A table named `areas` is read by every `area`, so it must have the columns `para
 
 ### Map and Materials
 
-`map` also has a `label`, a `scale`, what slow ground costs (`movement`) and how tokens move (`pieces`).
+`map` also has a `label`, a `scale` (a line of text on what a hex is), its `units`, what slow ground costs (`movement`) and how tokens move (`pieces`).
 `pieces.enterBlank: false` keeps a player's move out of a hex with nothing drawn on it (VTTER-304); left out, it may enter.
 `pieces.measure` (VTTER-372) is the unit distances are written in and how much of it one hex is, such as `{ "unit": "ft", "hex": 5 }`. The `max` of each of
 `pieces.ranges`, and the `size` of a circle in `combat.aims`, are in that unit. Left out, they are in hexes.
+`units` (VTTER-273) is what a map can be measured in: a list of `{ id, one, label, size, start, max }`, such as `{ "id": "mi", "one": "mile", "label": "miles",
+"size": 5280, "start": 1, "max": 1000 }`. A map starts in the first, whose `size` is 1 and which must match `pieces.measure`. `size` is how many of the first one is;
+`start` and `max` are how much of it one hex covers on a new map, and at most. A map Property's number may say `measured: true`: it is then in its map's unit, with
+`min` and `max` in the first. No type or material may give one. In patch notes a unit is `unit.<id>`, and a patch may not remove one, change its `size` or lower its `max`.
 One flag in `pieces.marks` may say `out: true` (VTTER-306): a fight sets it on the token of an Entity its table's `removedWhen` took out of
 play, and clears it if the Entity comes back. `pieces.occupancy.out` is what such a token does to its hex: `fills` it (the default), lets a
 Move `pass`, or leaves it `free`.

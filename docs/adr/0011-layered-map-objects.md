@@ -90,6 +90,9 @@ undo it, which restores the state from before the trigger. A GM-only trigger is 
 
 ### 7. Versioning and untrusted input
 
+A map also has a unit and a scale (VTTER-273), from its GameSet's `units`: every measured value on it is a number in that unit
+([decision](../decisions/2026-12-31-map-scale.md)).
+
 `schemaVersion` starts at 1; the app and API migrate on read and always write the latest. Every save, and every
 pasted slab (VTTER-91), is validated against `data/map.json` and the limits (kinds, types, property names, ids that
 exist, indexes inside the grid, `on` depth and no loops). Anything malformed is refused with a clear message.

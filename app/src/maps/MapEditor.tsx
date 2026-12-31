@@ -9,10 +9,11 @@ import { difficultCost, gameSetOf, materialsOf } from '../engine/gameSets.ts'
 import { currentShape, nextPick } from '../engine/mapPick.ts'
 import {
   addObject, KIND_LABELS, KINDS, MAP_LIMITS, mapWarnings, migrateMap, objectLabel, onEdges, paint as paintRuns, removeObject, sizeDef, staticSizeDef, typeDef, footprint,
-  picksMaterial, typesOfKind, updateObject, type Kind, type MapDoc, type MapObject, type Shape,
+  picksMaterial, typesOfKind, unitsOf, updateObject, withUnit, type Kind, type MapDoc, type MapObject, type Shape,
 } from '../engine/mapModel.ts'
 import { addShape, changeShape, clampShape, hasRoom, layerPoints, removeShape, SHAPE_POINTS_MAX, toolsFor, type ShapeTool } from '../engine/mapShape.ts'
 import type { Pt } from '../engine/mapArt.ts'
+import { scaleText } from '../engine/mapUnits.ts'
 import { paintOf } from '../engine/mapView.ts'
 import { encodeRuns } from '../engine/runs.ts'
 import Link from '../Link.tsx'
@@ -23,6 +24,7 @@ import { useMedia } from '../useMedia.ts'
 import LayerTree from './LayerTree.tsx'
 import MapCanvas, { type Tool } from './MapCanvas.tsx'
 import MythosField from './MythosField.tsx'
+import ScaleFields from './ScaleFields.tsx'
 import PropertyPanel, { SizeSelect, VariantSelect } from './PropertyPanel.tsx'
 
 const KIND_ICON: Record<Kind, string> = { space: '⬢', enclosure: '▢', route: '〰', portal: '⌂', static: '♣', entity: '●' }
@@ -267,6 +269,8 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
         <MythosField gameSet={doc.gameSet} value={doc.mythosId ?? null} onPick={mythosId => change({ ...doc, mythosId }, false)} />
         <p className="muted">Game: {gameSetOf(doc.gameSet).label}. A map keeps the game it was made for.</p>
         <p className="muted">{sizeDef(doc.size)?.label} · {doc.width}×{doc.height} hexes. {gameSetOf(doc.gameSet).scale?.replace('{cost}', String(difficultCost(gameSetOf(doc.gameSet))))}</p>
+        <ScaleFields gameSet={doc.gameSet} value={doc} onUnit={id => change(withUnit(doc, id))} onScale={scale => change({ ...doc, scale }, false)} />
+        {unitsOf(doc.gameSet).length > 1 && <p className="muted">In another unit, everything on the map keeps its real size.</p>}
         <p className="muted">Select an object in the layers, or tap the map with Select, to edit it.</p>
       </div>
     )
@@ -369,7 +373,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
         <MapCanvas map={doc} mapId={doc.id} showGrid={gridOn || activeTool !== 'select'} paint={paint} selectedId={selectedId} selectedShape={shape} edgeTarget={edgeTarget}
           tool={activeTool} onStroke={onStroke} onStrokeEnd={onStrokeEnd} onPick={onPick} onShape={onShape} />
         <p className="muted map-foot">
-          {doc.objects.length} of {MAP_LIMITS.objects} objects · {Math.ceil(bytes / 1000)} KB of {MAP_LIMITS.itemBytesMax / 1000} KB
+          {scaleText(unitsOf(doc.gameSet), doc) && `${scaleText(unitsOf(doc.gameSet), doc)} · `}{doc.objects.length} of {MAP_LIMITS.objects} objects · {Math.ceil(bytes / 1000)} KB of {MAP_LIMITS.itemBytesMax / 1000} KB
         </p>
         {warnings.length > 0 && (
           <div className="notice error" role="alert">

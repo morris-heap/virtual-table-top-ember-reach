@@ -1,6 +1,7 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { DeleteCommand, DynamoDBDocumentClient, GetCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
 import { mockClient } from 'aws-sdk-client-mock'
+import emberreach from '../../data/gamesets/emberreach/map.json'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { MapLimitReached } from '../src/handler.ts'
 import { parseMap } from '../src/map.ts'
@@ -37,6 +38,18 @@ describe('DynamoMapStore', () => {
     expect(input.ConditionExpression).toBe('attribute_exists(#id)')
     expect(input.ExpressionAttributeValues?.[':kind']).toBe('map')
     expect(input.ExpressionAttributeValues?.[':objects']).toEqual(draft.objects) // a native list, not JSON text
+  })
+
+  it("keeps a map's unit and scale, and reads one saved before it had any in its GameSet's own (VTTER-273)", async () => {
+    ddb.on(GetCommand).resolves({ Item: stored })
+    const [first, second] = emberreach.units
+    expect(await maps.get(A, MAP)).toMatchObject({ unit: first.id, scale: first.start })
+    ddb.on(GetCommand).resolves({ Item: { ...stored, unit: second.id, scale: 6 } })
+    expect(await maps.get(A, MAP)).toMatchObject({ unit: second.id, scale: 6 })
+    // A save that leaves them out writes neither.
+    ddb.on(UpdateCommand).resolves({ Attributes: stored })
+    await maps.save(A, MAP, draft)
+    expect(updates()[0].UpdateExpression).not.toMatch(/unit|scale/)
   })
 
   it('creates a new map by claiming a slot below the cap first', async () => {

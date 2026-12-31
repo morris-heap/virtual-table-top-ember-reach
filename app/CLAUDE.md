@@ -77,6 +77,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   `StartCombat.tsx`, over `engine/fightStart.ts`. Who may be picked is the API's `skip`. The form in the GM panel shares its fields (`FightFields.tsx`).
 - **Adding to a fight** (VTTER-353, [decision](../docs/decisions/2026-12-27-add-to-a-fight.md)): `useAddFighters.ts` and `AddFighters.tsx`, opened from the turn bar. The pick itself is
   `useFighterPick.ts`, shared with starting one. Who may be added, and when they first act, is the view's `joining`.
+- **A map's unit and scale** (VTTER-273, [decision](../docs/decisions/2026-12-31-map-scale.md)): `engine/mapUnits.ts`, shared with the API and the importer. Read them with `unitOf` and
+  `scaleText`, since an older map has none of its own, and change the unit with `withUnit`, which keeps the real size of what is on the map. No rule reads the scale yet.
 - **The grid over a map** (VTTER-346, [decision](../docs/decisions/2026-12-26-grid-button.md)): `useGridChoice.ts` keeps this device's choice, and `gridLines` in `engine/mapView.ts` draws from the
   map's size alone. Never let what is on a map change the grid: a player could read something hidden from it.
 - **Doors on the map** (VTTER-209): `StageMap.tsx` lays the live view's `doors` over the map it read, and reads the map again only when the stage's `found` goes up.

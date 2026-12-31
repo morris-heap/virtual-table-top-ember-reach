@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { LiveView } from '../api/types.ts'
 import { findGameSet, registerGameSet } from '../engine/gameSets.ts'
 import { addObject, newMap } from '../engine/mapModel.ts'
+import { gameSetOf } from '../engine/gameSets.ts'
 import { pieceRulesOf } from '../engine/pieces.ts'
 import { edgeBetween, edgeSegment } from '../engine/hex.ts'
 import { encodeRuns } from '../engine/runs.ts'
@@ -21,10 +22,11 @@ let tap = 0
 const read = vi.fn(async () => doc)
 vi.mock('../api/client.ts', () => ({ gamesApi: { stageMap: () => read() } }))
 let point: [number, number] | undefined
-vi.mock('./MapCanvas.tsx', () => ({ default: ({ onPick, showGrid, gridOn, onGrid }: { onPick: (i: number, at?: [number, number]) => void; showGrid: boolean; gridOn?: boolean; onGrid?: () => void }) => (
+vi.mock('./MapCanvas.tsx', () => ({ default: ({ onPick, showGrid, gridOn, onGrid, scale }: { scale?: { text: string; fights: string | null }; onPick: (i: number, at?: [number, number]) => void; showGrid: boolean; gridOn?: boolean; onGrid?: () => void }) => (
   <>
     <button type="button" data-grid={showGrid} onClick={() => onPick(tap, point)}>board</button>
     {onGrid && <button type="button" aria-pressed={gridOn} onClick={onGrid}>Grid</button>}
+    {scale && <p>{scale.text}. {scale.fights ?? 'As in a fight'}</p>}
   </>
 ) }))
 
@@ -99,6 +101,23 @@ describe('the grid over the stage map (VTTER-346)', () => {
     expect(screen.queryByRole('button', { name: 'Grid' })).not.toBeInTheDocument()
     expect(grid()).toBe('false')
     undo()
+  })
+})
+
+describe("the stage map's scale (VTTER-273)", () => {
+  const [near, far] = gameSetOf('emberreach').units!
+
+  it('shows for everyone, an older map in its game’s own', async () => {
+    const { unit: _u, scale: _s, ...old } = doc
+    read.mockResolvedValueOnce(old as typeof doc)
+    show({})
+    expect(await screen.findByText(`1 hex = ${near.start} ${near.label}. As in a fight`)).toBeInTheDocument()
+  })
+
+  it('says what a hex counts as in a fight where that is not the same', async () => {
+    read.mockResolvedValueOnce({ ...doc, unit: far.id, scale: 2 })
+    show({ gm: true })
+    expect(await screen.findByText(`1 hex = 2 ${far.label}. ${near.start} ${near.label}`)).toBeInTheDocument()
   })
 })
 

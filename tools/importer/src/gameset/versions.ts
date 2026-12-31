@@ -215,6 +215,13 @@ export function comparePatches(before: GameSetDefinition, after: GameSetDefiniti
       problems.push(`changes the type of "${id}" from ${String(old.type)} to ${String(next?.type)}, so publish a new edition`)
     }
   }
+  // Saved maps hold numbers in a unit (VTTER-273), so it goes on meaning what it did and reaching as far.
+  for (const [id, value] of now) {
+    const [old, next] = [was.get(id), value] as { size?: number; max?: number }[]
+    if (!id.startsWith('unit.') || !old) continue
+    if (old.size !== next!.size) problems.push(`changes the size of "${id}", so publish a new edition`)
+    if (next!.max! < old.max!) problems.push(`lowers the max of "${id}", so publish a new edition`)
+  }
   const covered = (id: string) => (after.notes ?? []).some((note) =>
     (note?.about ?? []).some((about) => inSection(id, about)))
   for (const [id, value] of now) {

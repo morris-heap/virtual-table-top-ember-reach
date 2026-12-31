@@ -2,9 +2,12 @@
 // (VTTER-141). The API only needs what it validates and what decides a player's view. The app's copy is app/src/engine/gameSets.ts.
 import shipped from '../../data/gamesets/shipped.json'
 import materialData from '../../data/materials.json'
+import type { MapUnit } from '../../app/src/engine/mapUnits.ts'
 
 export type ValueSpec = {
   type: string
+  /** A number in the map's own unit (VTTER-273). */
+  measured?: boolean
   min?: number
   max?: number
   options?: string[]
@@ -26,6 +29,8 @@ export type TypeDef = {
 
 export interface GameSet {
   id: string
+  /** The units a map can be in (VTTER-273). */
+  units?: MapUnit[]
   types: TypeDef[]
   properties: PropertyDef[]
   materials: Record<string, { label?: string; look?: object }>

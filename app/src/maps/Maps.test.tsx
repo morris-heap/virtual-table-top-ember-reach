@@ -15,6 +15,7 @@ vi.mock('../api/client.ts', () => ({
 }))
 vi.mock('../nav.ts', () => ({ navigate: vi.fn(), useRoute: () => ({ name: 'maps' }) }))
 
+const { gameSetOf } = await import('../engine/gameSets.ts')
 const { default: Maps, BuiltInMaps, NewMapForm } = await import('./Maps.tsx')
 const { navigate } = await import('../nav.ts')
 
@@ -33,6 +34,25 @@ describe('a new map', () => {
     expect(id).toMatch(/^[0-9a-f-]{36}$/)
     expect(body).toMatchObject({ name: 'The vent', size: 'medium', width: 50, height: 50, objects: [], schemaVersion: mapData.schemaVersion })
     expect(navigate).toHaveBeenCalledWith(`/maps/${id}`)
+  })
+
+  it("sets the unit and scale, from the chosen game's own (VTTER-273)", async () => {
+    save.mockResolvedValue({})
+    render(<NewMapForm atLimit={false} limit={3} />)
+    const [near, far] = gameSetOf('emberreach').units!
+    expect(screen.getByLabelText('Unit')).toHaveValue(near.id)
+    expect(screen.getByLabelText('One hex is')).toHaveValue(near.start)
+    fireEvent.change(screen.getByLabelText('Unit'), { target: { value: far.id } })
+    fireEvent.change(screen.getByLabelText('One hex is'), { target: { value: '6' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Make the map' }))
+    await vi.waitFor(() => expect(save).toHaveBeenCalled())
+    expect(save.mock.calls[0][1]).toMatchObject({ unit: far.id, scale: 6 })
+    cleanup()
+    render(<NewMapForm atLimit={false} limit={3} />)
+    fireEvent.change(screen.getByLabelText(/^Game/), { target: { value: 'fissionbreak' } })
+    const [own] = gameSetOf('fissionbreak').units!
+    expect(screen.getByLabelText('Unit')).toHaveValue(own.id)
+    expect(screen.getByLabelText('One hex is')).toHaveValue(own.start)
   })
 
   it('generates from a seed, and the same seed makes the same map', async () => {

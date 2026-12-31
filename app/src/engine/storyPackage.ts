@@ -82,7 +82,7 @@ export function storyParts(story: Story, version: string): { parts: PackageParts
   }
 
   const maps = new Map(story.maps.map((m, i) => [m.id, add(`content/maps/map-${i + 1}.json`, m.name, jsonFile({
-    gameSet: m.gameSet, schemaVersion: m.schemaVersion, name: m.name, size: m.size, width: m.width, height: m.height, objects: m.objects,
+    gameSet: m.gameSet, schemaVersion: m.schemaVersion, name: m.name, size: m.size, width: m.width, height: m.height, unit: m.unit, scale: m.scale, objects: m.objects,
     mythos: story.mythos && m.mythosId === story.mythos.id ? mythos : null,
   }))]))
 

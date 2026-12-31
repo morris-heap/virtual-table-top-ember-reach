@@ -1,5 +1,5 @@
 {
-  "$comment": "Emberreach's map rules (VTTER-127, VTTER-207): its map properties, what each material does in this game, its map object types and its generators (VTTER-141). A type's `texture` and `symbol` are the app's own looks; `retired` keeps a type for saved maps without offering it. Source of truth: docs/map-model/properties.md. `movement` points at data/core.json `movement` (core rules §6.3), read into data/gamesets/shipped.json. A material may only give a property marked `material`. `reactions` is reserved on a material for handlers (docs/object-model/effects.md); none exist yet. `pieces` is tokens on a Game's stage map (VTTER-112): range bands are core rules §6.3, `speed` is the derived value of sheet.json a character moves by, `enterBlank` is whether a player's move may enter a hex with nothing drawn on it (VTTER-304; allowed if left out), `doors` is how near a player's character must be to open or shut a door, and what trying its lock is called (VTTER-209; without it only the GM does), and `marks` are what the GM can put on a token (the counter toggle §10.3, the Clash Ring §6.13; their rules come later). The mark with `out` is the one a fight sets on a token whose fighter is out of play, and clears if it comes back; `occupancy.out` is what such a token does to its hex (`fills` it, lets others `pass`, or leaves it `free`, core rules §6.3) (VTTER-306). `locked` lists the Attributes of data/core.json and the skills of data/character.json, and its default DC is the Standard DC of data/core.json: a test holds them equal.",
+  "$comment": "Emberreach's map rules (VTTER-127, VTTER-207): its map properties, what each material does in this game, its map object types and its generators (VTTER-141). A type's `texture` and `symbol` are the app's own looks; `retired` keeps a type for saved maps without offering it. Source of truth: docs/map-model/properties.md. `movement` points at data/core.json `movement` (core rules §6.3), read into data/gamesets/shipped.json. A material may only give a property marked `material`. `reactions` is reserved on a material for handlers (docs/object-model/effects.md); none exist yet. `pieces` is tokens on a Game's stage map (VTTER-112): range bands are core rules §6.3, `speed` is the derived value of sheet.json a character moves by, `enterBlank` is whether a player's move may enter a hex with nothing drawn on it (VTTER-304; allowed if left out), `doors` is how near a player's character must be to open or shut a door, and what trying its lock is called (VTTER-209; without it only the GM does), and `marks` are what the GM can put on a token (the counter toggle §10.3, the Clash Ring §6.13; their rules come later). The mark with `out` is the one a fight sets on a token whose fighter is out of play, and clears if it comes back; `occupancy.out` is what such a token does to its hex (`fills` it, lets others `pass`, or leaves it `free`, core rules §6.3) (VTTER-306). `locked` lists the Attributes of data/core.json and the skills of data/character.json, and its default DC is the Standard DC of data/core.json: a test holds them equal. `units` (VTTER-273) is what a map can be measured in: a map starts in the first, which must match `pieces.measure`, `size` is how many of the first one is, and `start` and `max` are how much of it one hex covers. A `measured` value is in its map's unit, with its bounds in the first.",
   "id": "emberreach",
   "label": "Emberreach",
   "movement": "core.json#movement",
@@ -24,6 +24,10 @@
     ]
   },
   "scale": "1 hex = 1 zone. Difficult costs {cost} zones to enter.",
+  "units": [
+    { "id": "ft", "one": "foot", "label": "feet", "size": 1, "start": 5, "max": 10000 },
+    { "id": "mi", "one": "mile", "label": "miles", "size": 5280, "start": 1, "max": 1000 }
+  ],
   "properties": [
     { "name": "difficult", "label": "Difficult", "group": "movement", "effect": "enter-cost", "material": true, "value": { "type": "flag" }, "acts": "now", "stack": "max",
       "help": "Entering costs 2 zones of Speed, never more (core §6.3)." },
@@ -79,8 +83,8 @@
         "effect": { "type": "text", "max": 200 }
       } },
       "help": "Your Action: the app offers the Test, you roll, the GM applies the effect." },
-    { "name": "object-height", "label": "Height", "group": "describing", "value": { "type": "number", "min": 1, "max": 1000 }, "acts": "describes", "stack": "top",
-      "help": "How tall it is, in feet. Shown only; with fog of war it can decide what it hides." },
+    { "name": "object-height", "label": "Height", "group": "describing", "value": { "type": "number", "measured": true, "min": 1, "max": 1000 }, "acts": "describes", "stack": "top",
+      "help": "How tall it is, in the map's unit. Shown only; with fog of war it can decide what it hides." },
     { "name": "gravity", "label": "Gravity", "group": "describing", "material": true, "value": { "type": "text", "max": 40 }, "acts": "describes", "stack": "top",
       "help": "Shown only." },
     { "name": "temperature", "label": "Temperature", "group": "describing", "material": true, "value": { "type": "text", "max": 40 }, "acts": "describes", "stack": "top",

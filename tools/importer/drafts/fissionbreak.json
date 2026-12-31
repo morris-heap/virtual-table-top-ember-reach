@@ -1,8 +1,8 @@
 {
   "gameSet": "fissionbreak",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "notes": [
-    { "about": ["section.about"], "text": "A line and a picture for the app's list of games, for when Fissionbreak can be picked there. No rule has changed." }
+    {"about": ["section.map"], "text": "A map has a scale: how many spaces one hex covers, 1 unless its author says otherwise. No rule has changed."}
   ],
   "playedFrom": ["scenario"],
   "gm": "none",

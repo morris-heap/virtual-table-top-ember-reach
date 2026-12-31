@@ -9,6 +9,7 @@ import {
   DEFAULT_GAME_SET, findGameSet, gameSetOf, MATERIALS, materialOf, propertyDefOf, typeDefOf,
   type Effect, type Kind, type PropertyDef, type PropScalar, type PropValue, type Role, type TypeDef, type ValueSpec,
 } from './gameSets.ts'
+import { boundsOn, scaleProblem, startScale, unitOf, valueIn, withScale, type MapScale, type MapUnit } from './mapUnits.ts'
 import { edgeCount, hexCount, neighbours, type Grid } from './hex.ts'
 import { addToRuns, decodeRuns, removeFromRuns } from './runs.ts'
 
@@ -69,6 +70,9 @@ export interface MapDoc {
   width: number
   height: number
   objects: MapObject[]
+  /** What its measured values are in, and how much of it one hex covers (VTTER-273, `mapUnits.ts`). None in a GameSet with no units. */
+  unit?: string
+  scale?: number
   updatedAt: string
   /** The Mythos of yours it belongs to (VTTER-340), or null. Only its author is ever sent it. */
   mythosId?: string | null
@@ -268,7 +272,7 @@ export function migrateMap(raw: MapDoc): MapDoc {
   const v = raw.schemaVersion ?? 1
   if (v > MAP_SCHEMA_VERSION) throw new MapTooNewError()
   if (v < 2) raw = { ...raw, gameSet: DEFAULT_GAME_SET }
-  return { ...raw, schemaVersion: MAP_SCHEMA_VERSION, objects: (raw.objects ?? []).map(o => toCurrentKind(v < 3 ? toShapes(o) : o, raw.gameSet)) }
+  return { ...withScale(findGameSet(raw.gameSet)?.units, raw), schemaVersion: MAP_SCHEMA_VERSION, objects: (raw.objects ?? []).map(o => toCurrentKind(v < 3 ? toShapes(o) : o, raw.gameSet)) }
 }
 
 function toShapes(o: MapObject & { shape?: Shape }): MapObject {
@@ -292,7 +296,32 @@ function toCurrentKind(o: MapObject, gameSet: string): MapObject {
 export function newMap(name: string, size: string, width?: number, height?: number, gameSet = DEFAULT_GAME_SET): Omit<MapDoc, 'id' | 'updatedAt'> {
   const max = sizeDef(size)?.max ?? SIZES[0].max
   const side = (n: number | undefined) => Math.min(max, Math.max(MIN_SIDE, Math.round(n ?? max)))
-  return { schemaVersion: MAP_SCHEMA_VERSION, gameSet, name, size, width: side(width), height: side(height), objects: [] }
+  return { schemaVersion: MAP_SCHEMA_VERSION, gameSet, name, size, width: side(width), height: side(height), ...startScale(unitsOf(gameSet)), objects: [] }
+}
+
+/** The units a map of this GameSet can be in. */
+export const unitsOf = (gameSet: GameSetId): MapUnit[] => gameSetOf(gameSet).units ?? []
+
+/**
+ * The map in another unit (VTTER-273). Everything on it keeps its real size, so each measured value is written again in the new
+ * unit. The scale goes to that unit's own start, because how much ground a hex covers is what the author is changing.
+ */
+export function withUnit<M extends Editable & Partial<MapScale>>(map: M, id: string): M {
+  const units = unitsOf(map.gameSet)
+  const from = unitOf(units, map)
+  const to = units.find(u => u.id === id)
+  if (!from || !to || from === to) return map
+  const inUnit = (o: MapObject): MapObject => (o.props
+    ? { ...o, props: Object.fromEntries(Object.entries(o.props).map(([name, v]) => [name, valueIn(propertyDef(name, map.gameSet)?.value, v, from, to)])) }
+    : o)
+  return { ...map, ...startScale(units, id), objects: map.objects.map(inUnit) }
+}
+
+/** A value written in the GameSet's first unit, such as a property's own default, in the map's. */
+export function valueOn(spec: ValueSpec, value: PropValue, map: Partial<MapScale> & { gameSet?: string }): PropValue {
+  const units = unitsOf(map.gameSet)
+  const unit = unitOf(units, map)
+  return unit ? valueIn(spec, value, units[0], unit) : value
 }
 
 /** The next free short id ("o1", "o2" …). */
@@ -406,12 +435,18 @@ export function isAudioLink(v: string): boolean {
   return url.protocol === 'https:' && !url.username && !url.password
 }
 
-function checkValue(spec: ValueSpec, v: unknown, where: string, out: string[]) {
+function checkValue(spec: ValueSpec, v: unknown, where: string, out: string[], map: Partial<MapScale> & { gameSet?: string }) {
   switch (spec.type) {
     case 'flag':
       if (typeof v !== 'boolean') out.push(`${where} must be yes or no.`)
       return
     case 'number':
+      if (spec.measured) {
+        const units = unitsOf(map.gameSet)
+        const { min, max } = boundsOn(units, spec, map)
+        if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max) out.push(`${where} must be from ${min} to ${max} ${unitOf(units, map)?.label ?? ''}`.trim() + '.')
+        return
+      }
       if (typeof v !== 'number' || !Number.isInteger(v) || v < (spec.min ?? -Infinity) || v > (spec.max ?? Infinity)) {
         out.push(`${where} must be a whole number from ${spec.min} to ${spec.max}.`)
       }
@@ -433,8 +468,8 @@ function checkValue(spec: ValueSpec, v: unknown, where: string, out: string[]) {
       if (typeof v !== 'object' || v === null || Array.isArray(v)) { out.push(`${where} must be a group of values.`); return }
       for (const [k, x] of Object.entries(v)) {
         const field = spec.fields?.[k]
-        if (field) checkValue(field, x, `${where} ${k}`, out)
-        else if (spec.grants?.includes(k)) checkValue({ type: 'flag' }, x, `${where} ${k}`, out)
+        if (field) checkValue(field, x, `${where} ${k}`, out, map)
+        else if (spec.grants?.includes(k)) checkValue({ type: 'flag' }, x, `${where} ${k}`, out, map)
         else out.push(`${where} has an unknown field "${k}".`)
       }
     }
@@ -540,6 +575,8 @@ export function mapWarnings(map: Omit<MapDoc, 'id' | 'updatedAt'> & Partial<Pick
   const grid: Grid = { width: map.width, height: map.height }
   const gameSet = findGameSet(map.gameSet)
   if (!gameSet) out.push(`This app doesn't know the game "${map.gameSet}".`)
+  const badScale = gameSet && scaleProblem(gameSet.units, map)
+  if (badScale) out.push(`Fix the map's scale: ${badScale}.`)
   const ids = new Set<string>()
   for (const o of map.objects) {
     const label = o.name ? `"${o.name}"` : `${o.id} (${typeDef(o.type, map.gameSet)?.label ?? o.type})`
@@ -570,7 +607,7 @@ export function mapWarnings(map: Omit<MapDoc, 'id' | 'updatedAt'> & Partial<Pick
       if (!def) { out.push(`${label} has an unknown property "${k}".`); continue }
       if (!propertyAllowed(def, o.type, map.gameSet)) { out.push(`${label}: only something that opens can have ${def.label}.`); continue }
       if (v === false && def.value.type === 'flag') continue
-      checkValue(def.value, v, `${label} ${def.label}`, out)
+      checkValue(def.value, v, `${label} ${def.label}`, out, map)
     }
     for (const c of o.covers ?? []) if (!propertyDef(c, map.gameSet)) out.push(`${label} covers an unknown property "${c}".`)
     if ((o.links ?? []).length > L.linksPerObject) out.push(`${label} has too many links.`)
